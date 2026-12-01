@@ -73,17 +73,13 @@ test("解答中に再読み込みしても手書きと位置が残り、再開�
   await expect.poll(() => inkPixels(page)).toBeGreaterThan(50);
 });
 
-test("回の選択は最初からすべてオンで、まとめてオン・オフできる。問題数は前回の値", async ({
+test("回の選択は初めはすべてオンで、まとめてオン・オフできる", async ({
   page,
 }) => {
-  await startThreeQuestions(page);
-  await page.getByRole("button", { name: "中断" }).click();
-  await page.getByRole("button", { name: "破棄する" }).click();
-  await page.getByRole("link", { name: "出題する" }).click();
+  await page.goto("/#/setup");
   const all = page.getByLabel("すべての回");
   await expect(all).toBeChecked();
   await expect(page.getByTestId("range-count")).toHaveText("129");
-  await expect(page.getByLabel("問題数")).toHaveValue("3");
 
   await all.uncheck();
   await expect(page.getByTestId("range-count")).toHaveText("0");
@@ -91,6 +87,44 @@ test("回の選択は最初からすべてオンで、まとめてオン・オ�
   await expect(all).not.toBeChecked();
   await all.check();
   await expect(page.getByTestId("range-count")).toHaveText("129");
+});
+
+test("出題設定は前回始めたときの回の選択と問題数を引き継ぐ", async ({
+  page,
+}) => {
+  await page.goto("/#/setup");
+  await selectOnlyRound(page, 50);
+  await page.getByRole("button", { name: /第52回/ }).click();
+  await page.getByLabel("自由に決める").check();
+  await page.getByLabel("問題数").fill("3");
+  await page.getByRole("button", { name: "3 問で始める" }).click();
+  await page.getByRole("button", { name: "中断" }).click();
+  await page.getByRole("button", { name: "破棄する" }).click();
+
+  await page.getByRole("link", { name: "出題する" }).click();
+  await expect(page.getByLabel("すべての回")).not.toBeChecked();
+  for (const [round, pressed] of [
+    [49, "false"],
+    [50, "true"],
+    [51, "false"],
+    [52, "true"],
+  ] as const) {
+    await expect(
+      page.getByRole("button", { name: new RegExp(`第${round}回`) }),
+    ).toHaveAttribute("aria-pressed", pressed);
+  }
+  await expect(page.getByLabel("問題数")).toHaveValue("3");
+
+  // 再読み込みしても残る
+  await page.reload();
+  await expect(page.getByRole("button", { name: /第52回/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: /第49回/ })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
 });
 
 test("問題数: すべて、対象より多い自由な数は対象の数だけ出す", async ({

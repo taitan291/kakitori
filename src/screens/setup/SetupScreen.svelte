@@ -7,10 +7,11 @@
     priorityIds,
     resolveCount,
   } from "../../domain/picker";
+  import { listRounds } from "../../domain/questions";
   import {
-    allRoundsRange,
     describeRange,
     resolveRange,
+    restoreRange,
   } from "../../domain/range";
   import type { RangeSpec } from "../../domain/types";
   import { latestResults } from "../../domain/review";
@@ -20,9 +21,16 @@
   import { settings } from "../../state/settings.svelte";
   import RangePicker from "./RangePicker.svelte";
 
-  // 回の選択は、開くたびに「すべての回」から始める。null は「すべての回」
+  // 前回始めたときの範囲から始める（初めてなら、すべての回）。null はまだ変えていない
   let chosen = $state.raw<RangeSpec | null>(null);
-  const range = $derived(chosen ?? allRoundsRange(questions.list));
+  const range = $derived(
+    chosen ??
+      restoreRange(
+        questions.list,
+        settings.value.lastRange,
+        settings.value.lastKnownRounds,
+      ),
+  );
   let wanted = $state(settings.value.lastCount);
 
   const ids = $derived(resolveRange(questions.list, range));
@@ -46,6 +54,7 @@
     const snapshot = structuredClone(range);
     settings.update({
       lastRange: snapshot,
+      lastKnownRounds: listRounds(questions.list),
       lastCount: wanted,
       prioritizeWrong,
       prioritizeUnanswered,

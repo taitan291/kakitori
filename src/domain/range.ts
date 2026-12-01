@@ -75,3 +75,37 @@ export function sanitizeRange(value: unknown): RangeSpec | null {
 export function allRoundsRange(questions: readonly Question[]): RangeSpec {
   return { spans: [], rounds: listRounds(questions) };
 }
+
+/**
+ * 出題設定を開いたときの範囲（仕様書 9.4）。前回の範囲を、今の問題データに合わせて戻す。
+ * - 前回の範囲がなければ、すべての回
+ * - 今の問題データにない回と、1問も入らない「始まり〜終わり」は外す
+ * - 前回すべての回を選んでいたなら、そのあと増えた回も選ぶ（一部だけなら増えた回は選ばない）。
+ *   knownRounds は前回保存したときにあった回。分からなければ増えた回は選ばない
+ * - 戻した範囲に1問も入らなければ、すべての回
+ */
+export function restoreRange(
+  questions: readonly Question[],
+  saved: RangeSpec | null,
+  knownRounds: readonly number[] | null,
+): RangeSpec {
+  const all = allRoundsRange(questions);
+  if (!saved) return all;
+  const present = new Set(all.rounds);
+  const rounds = new Set(saved.rounds.filter((r) => present.has(r)));
+  if (
+    knownRounds &&
+    knownRounds.length > 0 &&
+    knownRounds.every((r) => saved.rounds.includes(r))
+  ) {
+    const known = new Set(knownRounds);
+    for (const r of all.rounds) if (!known.has(r)) rounds.add(r);
+  }
+  const restored: RangeSpec = {
+    spans: saved.spans.filter(
+      (s) => resolveRange(questions, { spans: [s], rounds: [] }).length > 0,
+    ),
+    rounds: [...rounds].sort((a, b) => a - b),
+  };
+  return resolveRange(questions, restored).length > 0 ? restored : all;
+}
