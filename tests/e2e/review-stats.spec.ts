@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { answerOne } from "./helpers";
 
-test("× で復習リストに入り、2回続けて ○ で外れる。統計にも反映される", async ({
+test("× で復習リストに入り、3回続けて ○ で外れる。統計にも反映される", async ({
   page,
 }) => {
   await page.goto("/");
@@ -9,10 +9,16 @@ test("× で復習リストに入り、2回続けて ○ で外れる。統計�
   await expect(page.getByTestId("review-count")).toHaveText("1");
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("1");
-  await expect(page.getByText("連続正解 0回: 0 / 1回: 1")).toBeVisible();
+  await expect(
+    page.getByText("連続正解 0回: 0 / 1回: 1 / 2回: 0"),
+  ).toBeVisible();
+  await answerOne(page, true, "review");
+  await expect(page.getByTestId("review-count")).toHaveText("1");
+  await expect(
+    page.getByText("連続正解 0回: 0 / 1回: 0 / 2回: 1"),
+  ).toBeVisible();
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("0");
-  await answerOne(page, true);
 
   await page.getByRole("link", { name: "統計" }).click();
   await expect(page.getByTestId("total")).toHaveText("4");

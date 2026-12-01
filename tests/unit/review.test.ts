@@ -4,6 +4,7 @@ import {
   latestResults,
   reviewBreakdown,
 } from "../../src/domain/review";
+import { DEFAULT_CONFIG } from "../../src/domain/config";
 import { att } from "./helpers";
 
 const G = 3;
@@ -98,5 +99,19 @@ describe("復習のルール（仕様書 6.1）", () => {
     expect(latest.get("49-1")).toBe(true);
     expect(latest.get("49-2")).toBe(false);
     expect(latest.has("49-3")).toBe(false);
+  });
+});
+
+describe("卒業の初期値", () => {
+  it("別々の回で3回続けて正解すると外れる（2回では外れない）", () => {
+    const g = DEFAULT_CONFIG.graduateStreak;
+    expect(g).toBe(3);
+    const two = [
+      att("49-1", false, 1),
+      att("49-1", true, 2),
+      att("49-1", true, 3),
+    ];
+    expect(computeReview(two, g).get("49-1")?.streak).toBe(2);
+    expect(computeReview([...two, att("49-1", true, 4)], g).size).toBe(0);
   });
 });
