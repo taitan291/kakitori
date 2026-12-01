@@ -1,5 +1,8 @@
 /** 小さなハッシュルーター（設計計画書 2章）。#/setup などを画面の名前に対応させる */
 export const ROUTES = [
+  // トップ（漢字か英単語かを選ぶ）。#/
+  "top",
+  // 漢字のホーム。#/kanji
   "home",
   "setup",
   "review",
@@ -11,32 +14,57 @@ export const ROUTES = [
   "list",
   "settings",
   "trial",
+  // 英単語（仕様書 13章）。#/en、#/en/list など
+  "en",
+  "en/list",
+  "en/stats",
+  "en/study",
+  "en/write",
+  "en/grade",
+  "en/result",
 ] as const;
 export type Route = (typeof ROUTES)[number];
 
-function parse(hash: string): Route {
-  const name = hash.replace(/^#\/?/, "").split(/[/?]/)[0] ?? "";
-  return (ROUTES as readonly string[]).includes(name)
+/** 英単語の画面か */
+export const isVocabRoute = (r: Route) => r === "en" || r.startsWith("en/");
+
+export function parseRoute(hash: string): Route {
+  const parts = hash
+    .replace(/^#\/?/, "")
+    .split("?")[0]!
+    .split("/")
+    .filter(Boolean);
+  const [first = "", second] = parts;
+  if (first === "") return "top";
+  if (first === "kanji") return "home";
+  const name = first === "en" && second ? `en/${second}` : first;
+  return (ROUTES as readonly string[]).includes(name) && name !== "top"
     ? (name as Route)
-    : "home";
+    : "top";
+}
+
+export function routeHash(route: Route): string {
+  if (route === "top") return "#/";
+  if (route === "home") return "#/kanji";
+  return `#/${route}`;
 }
 
 class Router {
   current = $state<Route>(
-    parse(typeof location === "undefined" ? "" : location.hash),
+    parseRoute(typeof location === "undefined" ? "" : location.hash),
   );
 
   constructor() {
     if (typeof window !== "undefined") {
       window.addEventListener(
         "hashchange",
-        () => (this.current = parse(location.hash)),
+        () => (this.current = parseRoute(location.hash)),
       );
     }
   }
 
   go(route: Route, replace = false) {
-    const hash = route === "home" ? "#/" : `#/${route}`;
+    const hash = routeHash(route);
     if (replace) history.replaceState(null, "", hash);
     else location.hash = hash;
     this.current = route;

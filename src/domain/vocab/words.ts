@@ -1,0 +1,220 @@
+import { shuffle, type Rng } from "../random";
+
+/**
+ * 英単語のデータ（仕様書 13.2）。COCET英単語（岩英語から移したもの）。
+ * 本物は非公開リポジトリ kanji-study-dict の vocab.json。
+ */
+export interface Word {
+  /** 番号（1から） */
+  n: number;
+  /** 英単語（原形） */
+  en: string;
+  /** 品詞つきの訳（例: "【名】科学"） */
+  ja: string;
+  /** 例文 */
+  ex: string;
+  /** 例文の和訳 */
+  exja: string;
+  /** 例文の中での形（例: "Technology"、"studied"） */
+  form: string;
+}
+
+/** 英単語の問題ID。番号の文字列（例: "12"） */
+export type WordId = string;
+
+export const wordId = (w: Pick<Word, "n">): WordId => String(w.n);
+
+export interface ParseWordsResult {
+  words: Word[];
+  errors: string[];
+}
+
+const TEXT_FIELDS = ["en", "ja", "ex", "exja"] as const;
+
+/** 英単語のデータを検査し、番号順の一覧にする。不正なものはエラーに入れて除く */
+export function parseWords(raw: unknown): ParseWordsResult {
+  const errors: string[] = [];
+  if (!Array.isArray(raw))
+    return { words: [], errors: ["英単語のデータが配列ではありません"] };
+  const seen = new Set<number>();
+  const words: Word[] = [];
+  raw.forEach((v: unknown, i) => {
+    if (typeof v !== "object" || v === null) {
+      errors.push(`${i}番目がオブジェクトではありません`);
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    const n = o.n;
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 1) {
+      errors.push(`${i}番目: 番号 n が正の整数ではありません`);
+      return;
+    }
+    if (seen.has(n)) {
+      errors.push(`番号 ${n} が重複しています`);
+      return;
+    }
+    const bad = TEXT_FIELDS.find(
+      (k) => typeof o[k] !== "string" || !o[k].trim(),
+    );
+    if (bad) {
+      errors.push(`番号 ${n}: ${bad} がありません`);
+      return;
+    }
+    seen.add(n);
+    words.push({
+      n,
+      en: (o.en as string).trim(),
+      ja: (o.ja as string).trim(),
+      ex: (o.ex as string).trim(),
+      exja: (o.exja as string).trim(),
+      form:
+        typeof o.form === "string" && o.form.trim()
+          ? o.form.trim()
+          : (o.en as string).trim(),
+    });
+  });
+  words.sort((a, b) => a.n - b.n);
+  return { words, errors };
+}
+
+/** 訳の先頭の品詞（例: "【名】"）。なければ空文字 */
+export function partOfSpeech(ja: string): string {
+  return /^【[^】]*】/.exec(ja)?.[0] ?? "";
+}
+
+/** 訳を「品詞」と「本文」の部分に分ける（表示用） */
+export function splitMeaning(
+  ja: string,
+): { pos: string | null; text: string }[] {
+  const out: { pos: string | null; text: string }[] = [];
+  const re = /【([^】]*)】/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(ja))) {
+    if (m.index > last) out.push({ pos: null, text: ja.slice(last, m.index) });
+    out.push({ pos: m[1] ?? "", text: "" });
+    last = m.index + m[0].length;
+  }
+  if (last < ja.length) out.push({ pos: null, text: ja.slice(last) });
+  return out;
+}
+
+/** 入力の比べ方: 全角半角をそろえ、前後の空白を除き、小文字にする */
+export function normalizeAnswer(s: string): string {
+  return s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export interface Hit {
+  start: number;
+  length: number;
+}
+
+/** 例文の中で、その語が単語として出てくる位置（大文字小文字は区別しない） */
+export function findHits(sentence: string, target: string): Hit[] {
+  if (!target) return [];
+  const re = new RegExp(`(^|[^A-Za-z])(${escapeRe(target)})(?![A-Za-z])`, "gi");
+  const hits: Hit[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(sentence))) {
+    const start = m.index + (m[1]?.length ?? 0);
+    hits.push({ start, length: m[2]?.length ?? 0 });
+    if (re.lastIndex === m.index) re.lastIndex++;
+  }
+  return hits;
+}
+
+export interface BlankInfo {
+  hits: Hit[];
+  /** 例文の中の形（空欄の答え） */
+  answer: string;
+}
+
+/** 例文の中の空欄にする場所。form、なければ en で探す。見つからなければ null */
+export function blankInfo(w: Word): BlankInfo | null {
+  for (const t of [w.form, w.en]) {
+    const hits = findHits(w.ex, t);
+    const first = hits[0];
+    if (first)
+      return {
+        hits,
+        answer: w.ex.slice(first.start, first.start + first.length),
+      };
+  }
+  return null;
+}
+
+export interface SentencePart {
+  text: string;
+  /** 対象の語（空欄・強調にする部分） */
+  target: boolean;
+}
+
+/** 例文を、対象の語とそれ以外に分ける。見つからなければ全体を1つで返す */
+export function sentenceParts(w: Word): SentencePart[] {
+  const b = blankInfo(w);
+  if (!b) return [{ text: w.ex, target: false }];
+  const parts: SentencePart[] = [];
+  let pos = 0;
+  for (const h of b.hits) {
+    if (h.start > pos)
+      parts.push({ text: w.ex.slice(pos, h.start), target: false });
+    parts.push({ text: w.ex.slice(h.start, h.start + h.length), target: true });
+    pos = h.start + h.length;
+  }
+  if (pos < w.ex.length) parts.push({ text: w.ex.slice(pos), target: false });
+  return parts;
+}
+
+/** 同じ訳を持つ単語のつづり（タイピングでどれを打っても正解にする） */
+export function spellingsByMeaning(
+  words: readonly Word[],
+): Map<string, string[]> {
+  const m = new Map<string, string[]>();
+  for (const w of words) {
+    const list = m.get(w.ja) ?? [];
+    list.push(normalizeAnswer(w.en));
+    m.set(w.ja, list);
+  }
+  return m;
+}
+
+/**
+ * 4択の選択肢（岩英語と同じ考え方）。正解と、訳もつづりも違う3語。
+ * 範囲の中で品詞が同じものを優先し、足りなければ範囲の外の近い番号から選ぶ。
+ */
+export function makeChoices(
+  w: Word,
+  dir: "ej" | "je",
+  rangeWords: readonly Word[],
+  allWords: readonly Word[],
+  rng: Rng,
+): Word[] {
+  const key = dir === "ej" ? "ja" : "en";
+  const used = new Set<string>([w[key]]);
+  const out: Word[] = [];
+  const take = (list: readonly Word[]) => {
+    for (const c of list) {
+      if (out.length >= 3) return;
+      if (c.n === w.n || c.ja === w.ja || used.has(c[key])) continue;
+      used.add(c[key]);
+      out.push(c);
+    }
+  };
+  const pos = partOfSpeech(w.ja);
+  const inRange = shuffle(rangeWords, rng).sort(
+    (x, y) =>
+      Number(partOfSpeech(y.ja) === pos) - Number(partOfSpeech(x.ja) === pos),
+  );
+  take(inRange);
+  if (out.length < 3) {
+    const ns = new Set(rangeWords.map((x) => x.n));
+    take(
+      allWords
+        .filter((c) => !ns.has(c.n))
+        .sort((x, y) => Math.abs(x.n - w.n) - Math.abs(y.n - w.n)),
+    );
+  }
+  return shuffle([w, ...out], rng);
+}

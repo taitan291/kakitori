@@ -1,5 +1,11 @@
 import type { Attempt, QuestionId } from "./types";
 
+/** 復習や統計の計算に使う、解答記録の共通の部分（漢字と英単語で共通） */
+export type AnswerRecord = Pick<
+  Attempt,
+  "id" | "questionId" | "correct" | "answeredAt"
+>;
+
 export interface ReviewEntry {
   questionId: QuestionId;
   /** 別々の回で続けて正解した数 */
@@ -9,7 +15,9 @@ export interface ReviewEntry {
 }
 
 /** 解答記録を古い順に並べる（同時刻なら id 順で安定させる） */
-export function sortAttempts(attempts: readonly Attempt[]): Attempt[] {
+export function sortAttempts<T extends AnswerRecord>(
+  attempts: readonly T[],
+): T[] {
   return [...attempts].sort(
     (a, b) =>
       Date.parse(a.answeredAt) - Date.parse(b.answeredAt) ||
@@ -19,7 +27,7 @@ export function sortAttempts(attempts: readonly Attempt[]): Attempt[] {
 
 /** 問題ごとの最後の解答（○なら true）。一度も解いていない問題は入らない */
 export function latestResults(
-  attempts: readonly Attempt[],
+  attempts: readonly AnswerRecord[],
 ): Map<QuestionId, boolean> {
   const latest = new Map<QuestionId, boolean>();
   for (const a of sortAttempts(attempts)) latest.set(a.questionId, a.correct);
@@ -33,7 +41,7 @@ export function latestResults(
  * - 日付は使わない
  */
 export function computeReview(
-  attempts: readonly Attempt[],
+  attempts: readonly AnswerRecord[],
   graduateStreak: number,
 ): Map<QuestionId, ReviewEntry> {
   const list = new Map<QuestionId, ReviewEntry>();

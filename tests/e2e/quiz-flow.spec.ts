@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { answerOne, drawOn, inkPixels, selectOnlyRound } from "./helpers";
 
 async function startThreeQuestions(page: Page) {
-  await page.goto("/");
+  await page.goto("/#/kanji");
   await page.getByRole("link", { name: "出題する" }).click();
   await selectOnlyRound(page, 49);
   await expect(page.getByTestId("range-count")).toHaveText("22");

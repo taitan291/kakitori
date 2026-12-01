@@ -196,7 +196,7 @@
     {#snippet header()}
       <div class="space-y-1">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <a href="#/" class={btn.small}>戻る</a>
+          <a href="#/kanji" class={btn.small}>戻る</a>
           <h1 class="font-bold [@media(max-height:500px)]:hidden">練習</h1>
           <span class="text-lg font-bold" data-testid="progress"
             >{index + 1} / {list.length}</span
@@ -305,7 +305,7 @@
 {:else}
   <div class="mx-auto max-w-2xl space-y-4 p-4">
     <header class="flex items-center gap-3">
-      <a href="#/" class="text-stone-500 underline">戻る</a>
+      <a href="#/kanji" class="text-stone-500 underline">戻る</a>
       <h1 class="text-xl font-bold">練習</h1>
     </header>
     {@render sourcePicker()}
