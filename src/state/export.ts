@@ -2,6 +2,7 @@ import { backupFileName, createBackup } from "../domain/backup";
 import { localDate, toLocalIso } from "../domain/time";
 import { setLastExportAt } from "../storage/meta";
 import { history } from "./history.svelte";
+import { vocabHistory } from "./vocab/history.svelte";
 
 /**
  * 統計データをJSONで書き出す（仕様書 7.3）。iPad では共有シート（「ファイル」に保存、AirDrop）を使い、
@@ -10,11 +11,14 @@ import { history } from "./history.svelte";
 export async function exportBackup(): Promise<
   "shared" | "downloaded" | "cancelled"
 > {
+  // 共有シートはタップ直後でないと開けないので、ふだんは起動時に読み込み済みのものを使う
+  if (!vocabHistory.loaded) await vocabHistory.load();
   const now = new Date();
   const data = createBackup(
     history.sessions,
     history.attempts,
     toLocalIso(now),
+    { sessions: vocabHistory.sessions, attempts: vocabHistory.attempts },
   );
   const name = backupFileName(localDate(now));
   const blob = new Blob([JSON.stringify(data, null, 2)], {

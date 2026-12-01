@@ -1,5 +1,11 @@
 import { migrateBackup } from "./backup-migrations";
 import type { Attempt, Session } from "./types";
+import {
+  isVocabAttempt,
+  isVocabSession,
+  type VocabAttempt,
+  type VocabSession,
+} from "./vocab/records";
 
 export const BACKUP_FORMAT = "kanji-study-backup";
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -10,6 +16,13 @@ export interface BackupData {
   exportedAt: string;
   sessions: Session[];
   attempts: Attempt[];
+  /** 英単語の記録（仕様書 13.7）。英単語を追加する前のファイルには無い */
+  vocab?: VocabRecords;
+}
+
+export interface VocabRecords {
+  sessions: VocabSession[];
+  attempts: VocabAttempt[];
 }
 
 /** 書き出し用のJSON（仕様書 7.3）。生データのみ */
@@ -17,6 +30,10 @@ export function createBackup(
   sessions: readonly Session[],
   attempts: readonly Attempt[],
   exportedAt: string,
+  vocab?: {
+    sessions: readonly VocabSession[];
+    attempts: readonly VocabAttempt[];
+  },
 ): BackupData {
   return {
     format: BACKUP_FORMAT,
@@ -24,6 +41,14 @@ export function createBackup(
     exportedAt,
     sessions: [...sessions],
     attempts: [...attempts],
+    ...(vocab
+      ? {
+          vocab: {
+            sessions: [...vocab.sessions],
+            attempts: [...vocab.attempts],
+          },
+        }
+      : {}),
   };
 }
 
@@ -91,6 +116,30 @@ export function parseBackup(input: unknown): ParseBackupResult {
   const badSession = migrated.sessions.findIndex((s) => !isSession(s));
   if (badSession >= 0)
     return { ok: false, error: "invalid", detail: `sessions[${badSession}]` };
+  let vocab: VocabRecords | undefined;
+  if (migrated.vocab !== undefined) {
+    const v = migrated.vocab;
+    if (!isObj(v) || !Array.isArray(v.sessions) || !Array.isArray(v.attempts))
+      return { ok: false, error: "invalid", detail: "vocab" };
+    const badVA = v.attempts.findIndex((a) => !isVocabAttempt(a));
+    if (badVA >= 0)
+      return {
+        ok: false,
+        error: "invalid",
+        detail: `vocab.attempts[${badVA}]`,
+      };
+    const badVS = v.sessions.findIndex((x) => !isVocabSession(x));
+    if (badVS >= 0)
+      return {
+        ok: false,
+        error: "invalid",
+        detail: `vocab.sessions[${badVS}]`,
+      };
+    vocab = {
+      sessions: v.sessions as VocabSession[],
+      attempts: v.attempts as VocabAttempt[],
+    };
+  }
   return {
     ok: true,
     data: {
@@ -100,24 +149,28 @@ export function parseBackup(input: unknown): ParseBackupResult {
         typeof migrated.exportedAt === "string" ? migrated.exportedAt : "",
       sessions: migrated.sessions as Session[],
       attempts: migrated.attempts as Attempt[],
+      ...(vocab ? { vocab } : {}),
     },
   };
 }
 
-export interface MergePlan {
+export interface MergePlan<S = Session, A = Attempt> {
   /** 新しく足す記録 */
-  newSessions: Session[];
-  newAttempts: Attempt[];
+  newSessions: S[];
+  newAttempts: A[];
   /** すでにあった（id が同じ）件数 */
   duplicatedSessions: number;
   duplicatedAttempts: number;
 }
 
 /** 統合の計画（仕様書 7.4）。id が同じものは同一として除く。上書きはしない */
-export function planMerge(
-  current: { sessions: readonly Session[]; attempts: readonly Attempt[] },
-  incoming: { sessions: readonly Session[]; attempts: readonly Attempt[] },
-): MergePlan {
+export function planMerge<
+  S extends { id: string } = Session,
+  A extends { id: string } = Attempt,
+>(
+  current: { sessions: readonly S[]; attempts: readonly A[] },
+  incoming: { sessions: readonly S[]; attempts: readonly A[] },
+): MergePlan<S, A> {
   const pick = <T extends { id: string }>(
     have: readonly T[],
     add: readonly T[],

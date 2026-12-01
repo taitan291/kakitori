@@ -21,7 +21,7 @@
 
 <div class="mx-auto max-w-4xl space-y-6 p-4 pb-16">
   <header class="flex items-center gap-3">
-    <a href="#/" class="text-stone-500 underline">戻る</a>
+    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">統計</h1>
   </header>
 

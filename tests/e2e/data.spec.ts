@@ -29,7 +29,7 @@ test.describe("データ管理", () => {
     await expect(clearBtn).toBeDisabled();
     await page.getByLabel("確認の入力").fill("クリア");
     await clearBtn.click();
-    await expect(page.getByText("解答記録 0 件")).toBeVisible();
+    await expect(page.getByText("解答記録 漢字 0 件")).toBeVisible();
 
     // 読み込み
     await page.getByRole("button", { name: "JSONを読み込む（統合）" }).click();
@@ -38,7 +38,7 @@ test.describe("データ管理", () => {
       "追加される解答記録: 1 件",
     );
     await page.getByRole("button", { name: "統合する" }).click();
-    await expect(page.getByText("解答記録 1 件")).toBeVisible();
+    await expect(page.getByText("解答記録 漢字 1 件")).toBeVisible();
 
     // 同じファイルをもう一度: 増えない
     await page.getByRole("button", { name: "JSONを読み込む（統合）" }).click();
@@ -50,7 +50,7 @@ test.describe("データ管理", () => {
     await page.getByRole("button", { name: "やめる" }).click();
 
     // 復習リストも統合後の記録から計算される
-    await page.goto("/");
+    await page.goto("/#/kanji");
     await expect(page.getByTestId("review-count")).toHaveText("1");
   });
 

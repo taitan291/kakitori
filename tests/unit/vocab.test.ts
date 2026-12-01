@@ -1,0 +1,313 @@
+import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { createBackup, parseBackup, planMerge } from "../../src/domain/backup";
+import { seededRng } from "../../src/domain/random";
+import { computeReview } from "../../src/domain/review";
+import {
+  parseRangeInput,
+  sanitizeVocabRange,
+  type VocabAttempt,
+  type VocabSession,
+} from "../../src/domain/vocab/records";
+import {
+  rangeSummary,
+  sortWordStats,
+  statsByBlock,
+  statsByMode,
+  statsByWord,
+  weakWords,
+} from "../../src/domain/vocab/stats";
+import {
+  blankInfo,
+  findHits,
+  makeChoices,
+  normalizeAnswer,
+  parseWords,
+  sentenceParts,
+  splitMeaning,
+  type Word,
+} from "../../src/domain/vocab/words";
+import { loadVocabDraft, saveVocabDraft } from "../../src/storage/vocab/draft";
+import { getVocabDB, resetVocabDBConnection } from "../../src/storage/vocab/db";
+import {
+  clearVocabHistory,
+  commitVocabSession,
+  loadVocabHistory,
+} from "../../src/storage/vocab/repo";
+import { candidateWords, pickWords } from "../../src/screens/vocab/start";
+
+const sample = parseWords(
+  JSON.parse(readFileSync("example-vocab.json", "utf8")),
+);
+const words = sample.words;
+const w = (n: number) => words.find((x) => x.n === n) as Word;
+
+let k = 0;
+const va = (
+  n: number,
+  correct: boolean,
+  session: number,
+  mode: VocabAttempt["mode"] = "write",
+): VocabAttempt => ({
+  id: `v${String(++k).padStart(5, "0")}`,
+  questionId: String(n),
+  sessionId: `s${session}`,
+  mode,
+  correct,
+  answeredAt: new Date(Date.UTC(2026, 11, 1, 12, session)).toISOString(),
+});
+
+describe("英単語のデータ", () => {
+  it("見本データ（自作30語）が正しい", () => {
+    expect(sample.errors).toEqual([]);
+    expect(words).toHaveLength(30);
+    expect(words.every((x) => blankInfo(x) !== null)).toBe(true);
+  });
+
+  it("不正なものはエラーにして除く", () => {
+    const r = parseWords([
+      { n: 1, en: "a", ja: "あ", ex: "a b", exja: "あ" },
+      { n: 1, en: "b", ja: "い", ex: "b", exja: "い" },
+      { n: 2, en: "", ja: "う", ex: "c", exja: "う" },
+      { n: 0, en: "d", ja: "え", ex: "d", exja: "え" },
+      "x",
+    ]);
+    expect(r.words.map((x) => x.n)).toEqual([1]);
+    expect(r.words[0]?.form).toBe("a"); // form がなければ en
+    expect(r.errors).toHaveLength(4);
+    expect(parseWords({}).errors).toHaveLength(1);
+  });
+
+  it("訳を品詞と本文に分ける", () => {
+    expect(splitMeaning("【名】答え【動】答える")).toEqual([
+      { pos: "名", text: "" },
+      { pos: null, text: "答え" },
+      { pos: "動", text: "" },
+      { pos: null, text: "答える" },
+    ]);
+  });
+
+  it("例文の中の語を、単語の区切りで探す（大文字小文字は区別しない）", () => {
+    expect(findHits("Science is fun. I like science.", "science")).toEqual([
+      { start: 0, length: 7 },
+      { start: 23, length: 7 },
+    ]);
+    // 別の単語の一部（scientist）は対象にしない
+    expect(findHits("The scientist", "scien")).toEqual([]);
+    expect(blankInfo(w(10))?.answer).toBe("studied");
+    expect(sentenceParts(w(10)).filter((p) => p.target)).toEqual([
+      { text: "studied", target: true },
+    ]);
+    // form でも en でも見つからなければ null（文章のモードには出さない）
+    expect(
+      blankInfo({ ...w(1), ex: "No match here.", form: "apple" }),
+    ).toBeNull();
+  });
+
+  it("入力の比べ方は全角・大文字・前後の空白を無視する", () => {
+    expect(normalizeAnswer(" Ａｐｐｌｅ ")).toBe("apple");
+  });
+
+  it("4択は正解と、訳もつづりも違う3語", () => {
+    const choices = makeChoices(
+      w(1),
+      "ej",
+      words.slice(0, 10),
+      words,
+      seededRng(1),
+    );
+    expect(choices).toHaveLength(4);
+    expect(choices.some((c) => c.n === 1)).toBe(true);
+    expect(new Set(choices.map((c) => c.ja)).size).toBe(4);
+    // 範囲が小さくても範囲の外から足す
+    const few = makeChoices(w(1), "je", [w(1)], words, seededRng(2));
+    expect(few).toHaveLength(4);
+  });
+});
+
+describe("範囲", () => {
+  it("入力を検査する", () => {
+    expect(parseRangeInput("１", "25", 30)).toEqual({
+      ok: true,
+      range: { from: 1, to: 25 },
+    });
+    expect(parseRangeInput("", "3", 30).ok).toBe(false);
+    expect(parseRangeInput("a", "3", 30).ok).toBe(false);
+    expect(parseRangeInput("5", "31", 30).ok).toBe(false);
+    expect(parseRangeInput("6", "5", 30).ok).toBe(false);
+  });
+  it("保存していた範囲を今のデータに合わせる", () => {
+    expect(sanitizeVocabRange(null, 30)).toEqual({ from: 1, to: 25 });
+    expect(sanitizeVocabRange({ from: 20, to: 100 }, 30)).toEqual({
+      from: 20,
+      to: 30,
+    });
+    expect(sanitizeVocabRange({ from: 40, to: 50 }, 30)).toEqual({
+      from: 1,
+      to: 25,
+    });
+  });
+});
+
+describe("出題する単語", () => {
+  it("復習リストと例文の有無で絞り、count 語を選ぶ", () => {
+    const review = new Set(["2", "3"]);
+    expect(candidateWords(words, "flash", review).map((x) => x.n)).toEqual([
+      2, 3,
+    ]);
+    const noSentence = [{ ...w(1), ex: "nothing" }, w(2)];
+    expect(candidateWords(noSentence, "fill", null).map((x) => x.n)).toEqual([
+      2,
+    ]);
+    expect(candidateWords(noSentence, "write", null)).toHaveLength(2);
+    expect(pickWords(words, 5)).toHaveLength(5);
+    expect(pickWords(words, 0)).toHaveLength(30);
+  });
+});
+
+describe("英単語の統計と復習", () => {
+  const attempts = [
+    va(1, false, 1),
+    va(1, true, 2, "type"),
+    va(2, true, 1, "ej"),
+    va(150, false, 1, "flash"),
+  ];
+  it("単語ごと・100語ごと・モードごと", () => {
+    const byWord = statsByWord(attempts, words);
+    expect(byWord.map((s) => [s.n, s.total, s.correct])).toEqual([
+      [1, 2, 1],
+      [2, 1, 1],
+      [150, 1, 0],
+    ]);
+    expect(byWord[2]?.word).toBeUndefined();
+    const blocks = statsByBlock(attempts, words);
+    expect(blocks[0]).toMatchObject({
+      from: 1,
+      to: 30,
+      tried: 2,
+      size: 30,
+      total: 3,
+    });
+    expect(blocks[1]).toMatchObject({ from: 101, total: 1, size: 0 });
+    expect(statsByMode(attempts).map((m) => m.mode)).toEqual([
+      "write",
+      "flash",
+      "type",
+      "ej",
+    ]);
+    expect(rangeSummary(attempts, 1, 30)).toMatchObject({ words: 2, total: 3 });
+    expect(weakWords(byWord, 2).map((s) => s.n)).toEqual([1]);
+    expect(sortWordStats(byWord, "rate", "asc").map((s) => s.n)).toEqual([
+      150, 1, 2,
+    ]);
+  });
+  it("復習リストは漢字と同じ計算（別々の回で3回続けて正解で外れる）", () => {
+    const r = computeReview(
+      [va(5, false, 1), va(5, true, 2), va(5, true, 3)],
+      3,
+    );
+    expect(r.get("5")?.streak).toBe(2);
+    const done = computeReview(
+      [va(5, false, 1), va(5, true, 2), va(5, true, 3), va(5, true, 4)],
+      3,
+    );
+    expect(done.has("5")).toBe(false);
+  });
+});
+
+describe("バックアップに英単語を入れる", () => {
+  const session: VocabSession = {
+    id: "vs1",
+    startedAt: "2026-12-01T20:00:00+09:00",
+    mode: "write",
+    count: 1,
+    range: { from: 1, to: 25 },
+    review: false,
+  };
+  it("書き出して読み込め、統合できる", () => {
+    const vAttempts = [va(1, true, 1)];
+    const backup = createBackup([], [], "2026-12-01T21:00:00+09:00", {
+      sessions: [session],
+      attempts: vAttempts,
+    });
+    const r = parseBackup(JSON.stringify(backup));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.vocab?.attempts).toEqual(vAttempts);
+    const plan = planMerge({ sessions: [], attempts: [] }, r.data.vocab!);
+    expect(plan.newAttempts).toHaveLength(1);
+    const again = planMerge(
+      { sessions: plan.newSessions, attempts: plan.newAttempts },
+      r.data.vocab!,
+    );
+    expect(again.newAttempts).toHaveLength(0);
+  });
+  it("英単語のない古いファイルも読める。壊れた英単語の記録は拒否", () => {
+    const old = createBackup([], [], "2026-11-17T21:00:00+09:00");
+    const r = parseBackup(JSON.stringify(old));
+    expect(r.ok && r.data.vocab).toBeFalsy();
+    const bad = { ...old, vocab: { sessions: [], attempts: [{ id: "x" }] } };
+    const rb = parseBackup(JSON.stringify(bad));
+    expect(rb.ok).toBe(false);
+    if (!rb.ok) expect(rb.detail).toBe("vocab.attempts[0]");
+  });
+});
+
+describe("英単語の保存先", () => {
+  afterEach(async () => {
+    await clearVocabHistory();
+    await resetVocabDBConnection();
+  });
+  it("確定で記録を足し、途中の書き取りを消す", async () => {
+    await saveVocabDraft({
+      quiz: {
+        sessionId: "q1",
+        mode: "normal",
+        startedAt: "2026-12-01T20:00:00+09:00",
+        questionIds: ["1", "2"],
+        index: 0,
+        phase: "answering",
+        grades: [null, null],
+      },
+      inks: [[], []],
+      range: { from: 1, to: 25 },
+      savedAt: "",
+    });
+    expect((await loadVocabDraft())?.range).toEqual({ from: 1, to: 25 });
+    await commitVocabSession(
+      {
+        id: "q1",
+        startedAt: "2026-12-01T20:00:00+09:00",
+        mode: "write",
+        count: 1,
+        range: { from: 1, to: 25 },
+        review: false,
+      },
+      [va(1, true, 1)],
+    );
+    expect(await loadVocabDraft()).toBeNull();
+    const h = await loadVocabHistory();
+    expect(h.attempts).toHaveLength(1);
+    expect(h.sessions).toHaveLength(1);
+    expect((await getVocabDB()).name).toBe("kanji-study-vocab");
+  });
+});
+
+describe("画面の URL", async () => {
+  const { parseRoute, routeHash } =
+    await import("../../src/state/router.svelte");
+  it("トップ・漢字・英単語の画面", () => {
+    expect(parseRoute("")).toBe("top");
+    expect(parseRoute("#/")).toBe("top");
+    expect(parseRoute("#/kanji")).toBe("home");
+    expect(parseRoute("#/setup")).toBe("setup");
+    expect(parseRoute("#/en")).toBe("en");
+    expect(parseRoute("#/en/list")).toBe("en/list");
+    expect(parseRoute("#/en/nothing")).toBe("top");
+    expect(parseRoute("#/top")).toBe("top");
+    expect(routeHash("home")).toBe("#/kanji");
+    expect(routeHash("top")).toBe("#/");
+    expect(routeHash("en/write")).toBe("#/en/write");
+  });
+});

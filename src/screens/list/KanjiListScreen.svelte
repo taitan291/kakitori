@@ -58,7 +58,7 @@
     class="top-0 z-10 space-y-3 border-b border-stone-200 bg-stone-50/95 p-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur [@media(min-height:600px)]:sticky"
   >
     <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <a href="#/" class="text-stone-500 underline">戻る</a>
+      <a href="#/kanji" class="text-stone-500 underline">戻る</a>
       <h1 class="text-xl font-bold">漢字一覧</h1>
       <span class="text-sm text-stone-500" data-testid="list-count"
         >{filtered

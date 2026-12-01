@@ -62,7 +62,7 @@
 
 <div class="mx-auto max-w-2xl space-y-6 p-4">
   <header class="flex items-center gap-3">
-    <a href="#/" class="text-stone-500 underline">戻る</a>
+    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">復習する</h1>
   </header>
 

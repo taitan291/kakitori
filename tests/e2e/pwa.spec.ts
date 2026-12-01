@@ -11,7 +11,7 @@ test.describe("PWA", () => {
     page,
     context,
   }) => {
-    await page.goto("/");
+    await page.goto("/#/kanji");
     await expect(
       page.getByRole("heading", { name: "漢字の書き取り" }),
     ).toBeVisible();

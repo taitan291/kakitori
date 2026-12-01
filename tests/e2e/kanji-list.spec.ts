@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { answerOne } from "./helpers";
 
 test("漢字一覧で、回ごとの漢字を見て、例文と意味を開ける", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/kanji");
   await page.getByRole("link", { name: "漢字一覧" }).click();
   await expect(page.getByRole("heading", { name: "漢字一覧" })).toBeVisible();
   await expect(page.getByTestId("list-count")).toHaveText("129 問");

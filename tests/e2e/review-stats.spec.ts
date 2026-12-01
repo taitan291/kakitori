@@ -4,7 +4,7 @@ import { answerOne } from "./helpers";
 test("× で復習リストに入り、3回続けて ○ で外れる。統計にも反映される", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#/kanji");
   await answerOne(page, false);
   await expect(page.getByTestId("review-count")).toHaveText("1");
   await answerOne(page, true, "review");

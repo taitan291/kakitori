@@ -148,6 +148,23 @@ kanji-study/                      ← 非公開GitHubリポジトリ
         └── ci.yml                ← 整形確認、ESLint、型チェック、単体テスト、ビルド、E2E
 ```
 
+### 3.0 英単語の追加（2026-12-01）
+
+英単語（仕様書 13章）は、同じ層の分け方のまま、層ごとに `vocab/` のフォルダーを足した。
+
+```
+src/domain/vocab/      words.ts（データの検査・例文の空欄・4択）、modes.ts、records.ts（記録の型・範囲）、stats.ts
+src/storage/vocab/     db.ts（IndexedDB kanji-study-vocab）、draft.ts（途中の書き取り）、repo.ts
+src/state/vocab/       words / history / settings / study（手書き以外の回）/ write（書き取りの回）/ result
+src/screens/top/       TopScreen.svelte（漢字か英単語かを選ぶ）
+src/screens/vocab/     ホーム・出題・書き取り・採点・結果・一覧・統計
+src/handwriting/       guides.ts（英語ノートの4本線）。HandwritingCanvas と InkView に縦横比 aspect と guide を足した
+```
+
+- 手書きの回の状態遷移は漢字の `domain/quiz-session.ts` をそのまま使い、確定するときに英単語の記録の形に直す。
+- 復習の計算（`domain/review.ts`）は、漢字と英単語の両方の記録を受け取れるよう、共通の部分（`AnswerRecord`）だけを使う形にした。
+- 英単語のデータと記録は、英単語の画面を開いたときに読み込む（漢字だけ使うときは読まない）。記録はJSONの書き出しのため起動時にも読む。
+
 ### 3.1 構成についての補足
 
 - **問題データは `public/data/questions.json` に置き、実行時に `fetch` する。** JavaScriptに埋め込まない理由は、問題を足したときにアプリ本体を作り直さずに済むことと、Service Worker で別にキャッシュの更新を管理しやすいことです。どちらの置き方でもミドルウェアで守られます。【計画で選択】

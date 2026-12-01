@@ -20,7 +20,7 @@ test.describe("画面写真", () => {
       await page.setViewportSize(viewport);
       const shot = (screen: string) =>
         page.screenshot({ path: `test-results/screens/${name}-${screen}.png` });
-      await page.goto("/");
+      await page.goto("/#/kanji");
       await shot("home");
       await page.getByRole("link", { name: "出題する" }).click();
       await page.getByRole("button", { name: /第49回/ }).click();

@@ -68,7 +68,7 @@
 
 <div class="mx-auto max-w-3xl space-y-6 p-4 pb-24">
   <header class="flex items-center gap-3">
-    <a href="#/" class="text-stone-500 underline">戻る</a>
+    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">出題の設定</h1>
   </header>
 
