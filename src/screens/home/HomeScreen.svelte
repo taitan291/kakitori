@@ -1,9 +1,6 @@
 <script lang="ts">
   import { btn } from "../../components/buttons";
-  import { DEFAULT_CONFIG } from "../../domain/config";
-  import { daysBetween } from "../../domain/time";
   import { getLastExportAt } from "../../storage/meta";
-  import { exportBackup } from "../../state/export";
   import { activeQuiz } from "../../state/active-quiz.svelte";
   import { history } from "../../state/history.svelte";
   import { router } from "../../state/router.svelte";
@@ -31,19 +28,7 @@
     }
   }
 
-  let lastExport = $state(getLastExportAt());
-  const days = $derived(
-    lastExport ? daysBetween(lastExport, new Date()) : null,
-  );
-  const warn = $derived(
-    history.attempts.length > 0 &&
-      (days === null || days >= DEFAULT_CONFIG.backupWarningDays),
-  );
-
-  async function doExport() {
-    await exportBackup();
-    lastExport = getLastExportAt();
-  }
+  const lastExport = getLastExportAt();
 </script>
 
 <div
@@ -74,21 +59,6 @@
         ブラウザのまま使うと、7日間開かなかったときに記録が消えることがあります。
       </p>
       <button class={btn.small} onclick={dismissInstallHint}>閉じる</button>
-    </div>
-  {/if}
-
-  {#if warn}
-    <div
-      class="rounded-2xl border border-amber-300 bg-amber-50 p-4"
-      role="status"
-    >
-      <p class="mb-2">
-        {days === null
-          ? "まだJSONを書き出していません。"
-          : `最後の書き出しから ${days} 日たちました。`}
-        記録が消えたときのために、バックアップを書き出しましょう。
-      </p>
-      <button class={btn.secondary} onclick={doExport}>JSONを書き出す</button>
     </div>
   {/if}
 

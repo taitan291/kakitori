@@ -10,8 +10,8 @@ test.describe("データ管理", () => {
     // 1問解いて記録を作る
     await answerOne(page, false);
 
-    // 書き出していないので警告が出る
-    await expect(page.getByText("まだJSONを書き出していません")).toBeVisible();
+    // 書き出していなくてもホームに警告は出ない
+    await expect(page.getByText("まだJSONを書き出していません")).toHaveCount(0);
 
     await page.getByRole("link", { name: "設定" }).click();
     const [download] = await Promise.all([
@@ -72,19 +72,5 @@ test.describe("データ管理", () => {
     await expect(page.getByRole("alert")).toContainText(
       "アプリを更新してください",
     );
-  });
-
-  test("書き出しから7日たつとホームに警告が出る", async ({ page }) => {
-    await answerOne(page, true); // 記録の保存が終わるまで待つ
-    await page.evaluate(() =>
-      localStorage.setItem(
-        "kanji-study:last-export-at",
-        new Date(Date.now() - 8 * 86_400_000).toISOString(),
-      ),
-    );
-    await page.goto("/");
-    await expect(
-      page.getByText("最後の書き出しから 8 日たちました"),
-    ).toBeVisible();
   });
 });

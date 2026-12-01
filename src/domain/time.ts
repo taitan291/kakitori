@@ -15,8 +15,3 @@ export function toLocalIso(date: Date): string {
 export function localDate(date: Date): string {
   return toLocalIso(date).slice(0, 10);
 }
-
-/** a から b までの日数（小数切り捨て） */
-export function daysBetween(a: Date, b: Date): number {
-  return Math.floor((b.getTime() - a.getTime()) / 86_400_000);
-}
