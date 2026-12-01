@@ -12,8 +12,9 @@ export interface Settings {
   prioritizeUnanswered: boolean;
   /** 最後に使った出題範囲（仕様書 9.4） */
   lastRange: RangeSpec | null;
-  /** 最後に選んだ問題数 */
-  /** 問題数。0 は「すべて」 */
+  /** lastRange を保存したときに問題データにあった回。増えた回の扱いに使う */
+  lastKnownRounds: number[] | null;
+  /** 最後に選んだ問題数。0 は「すべて」 */
   lastCount: number;
 }
 
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   prioritizeWrong: false,
   prioritizeUnanswered: false,
   lastRange: null,
+  lastKnownRounds: null,
   lastCount: 10,
 };
 
@@ -56,6 +58,11 @@ export function loadSettings(
         DEFAULT_SETTINGS.prioritizeUnanswered,
       ),
       lastRange: sanitizeRange(v.lastRange),
+      lastKnownRounds: Array.isArray(v.lastKnownRounds)
+        ? (v.lastKnownRounds as unknown[]).filter((r): r is number =>
+            Number.isInteger(r),
+          )
+        : null,
       lastCount:
         typeof v.lastCount === "number" &&
         Number.isFinite(v.lastCount) &&

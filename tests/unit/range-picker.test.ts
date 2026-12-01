@@ -3,6 +3,7 @@ import {
   allRoundsRange,
   describeRange,
   resolveRange,
+  restoreRange,
   sanitizeRange,
 } from "../../src/domain/range";
 import {
@@ -167,5 +168,66 @@ describe("すべての回", () => {
     const r = allRoundsRange(qs);
     expect(r.spans).toEqual([]);
     expect(resolveRange(qs, r)).toHaveLength(qs.length);
+  });
+});
+
+describe("前回の範囲を戻す", () => {
+  const span = {
+    from: { round: 49, number: 5 },
+    to: { round: 50, number: 1 },
+  };
+
+  it("前回の範囲がなければ、すべての回", () => {
+    expect(restoreRange(qs, null, null)).toEqual({
+      spans: [],
+      rounds: [49, 50, 52],
+    });
+  });
+
+  it("前回選んだ回と始まり〜終わりをそのまま戻す", () => {
+    expect(
+      restoreRange(qs, { spans: [span], rounds: [52] }, [49, 50, 52]),
+    ).toEqual({ spans: [span], rounds: [52] });
+  });
+
+  it("今の問題データにない回と、1問も入らない始まり〜終わりは外す", () => {
+    const gone = {
+      from: { round: 60, number: 1 },
+      to: { round: 61, number: 1 },
+    };
+    expect(
+      restoreRange(qs, { spans: [gone, span], rounds: [50, 51] }, [49, 50, 51]),
+    ).toEqual({ spans: [span], rounds: [50] });
+  });
+
+  it("前回すべての回を選んでいたら、増えた回も選ぶ", () => {
+    expect(restoreRange(qs, { spans: [], rounds: [49, 50] }, [49, 50])).toEqual(
+      { spans: [], rounds: [49, 50, 52] },
+    );
+  });
+
+  it("前回一部の回だけなら、増えた回は選ばない", () => {
+    expect(restoreRange(qs, { spans: [], rounds: [50] }, [49, 50])).toEqual({
+      spans: [],
+      rounds: [50],
+    });
+  });
+
+  it("保存したときの回が分からなければ、増えた回は選ばない", () => {
+    expect(restoreRange(qs, { spans: [], rounds: [49, 50] }, null)).toEqual({
+      spans: [],
+      rounds: [49, 50],
+    });
+  });
+
+  it("戻した範囲に1問も入らなければ、すべての回", () => {
+    expect(restoreRange(qs, { spans: [], rounds: [] }, [49, 50, 52])).toEqual({
+      spans: [],
+      rounds: [49, 50, 52],
+    });
+    expect(restoreRange(qs, { spans: [], rounds: [53] }, [53])).toEqual({
+      spans: [],
+      rounds: [49, 50, 52],
+    });
   });
 });

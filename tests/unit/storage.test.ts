@@ -130,6 +130,7 @@ describe("設定", () => {
         penOnly: true,
         lastCount: 5,
         lastRange: { spans: [], rounds: [49] },
+        lastKnownRounds: [49, 50],
       },
       s,
     );
@@ -137,6 +138,7 @@ describe("設定", () => {
       penOnly: true,
       lastCount: 5,
       lastRange: { rounds: [49] },
+      lastKnownRounds: [49, 50],
     });
     s.setItem("kanji-study:settings", "{bad");
     expect(loadSettings(s)).toEqual(DEFAULT_SETTINGS);
