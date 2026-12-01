@@ -100,7 +100,7 @@ kanji-study/                      ← 非公開GitHubリポジトリ
 │   │   ├── stats.ts              ← 漢字ごと・回ごと・全体の集計、苦手な漢字
 │   │   ├── backup.ts             ← バックアップJSONの作成、検査、統合（id で重複除去）
 │   │   ├── backup-migrations.ts  ← schemaVersion の変換
-│   │   └── config.ts             ← 調整できる値の初期値（卒業2回など）
+│   │   └── config.ts             ← 調整できる値の初期値（卒業3回など）
 │   │
 │   ├── handwriting/              ← 手書き（キャンバスのエンジン部分）
 │   │   ├── strokes.ts            ← ストロークと操作（ペン、消しゴム、全部消す）のデータ、1つ戻す
