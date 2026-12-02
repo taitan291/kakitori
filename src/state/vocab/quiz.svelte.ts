@@ -8,6 +8,9 @@ import {
 import type { TestKind, TestMode } from "../../domain/vocab/modes";
 import { autoGrade, type VocabPaper } from "../../domain/vocab/paper";
 import type { VocabRange } from "../../domain/vocab/records";
+import type { SheetLayout } from "../../domain/vocab/sheet";
+import { hasInkInRect } from "../../handwriting/crop";
+import { compactOps, type Op } from "../../handwriting/strokes";
 import {
   deleteVocabDraft,
   loadVocabDraft,
@@ -34,6 +37,10 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   paperMode = $state<TestMode>("exam");
   kinds = $state.raw<TestKind[]>([]);
   choices = $state.raw<number[][]>([]);
+  /** 紙の小テストの紙面（小テスト形式。仕様書 13.4.1）。null は1問ずつの画面 */
+  sheet = $state.raw<SheetLayout | null>(null);
+  /** 紙面全体の手書き（座標は紙の幅を 1 とする割合） */
+  pageInk = $state.raw<Op[]>([]);
 
   constructor() {
     super({
@@ -44,7 +51,12 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   }
 
   /** quiz の mode は「normal（範囲から）/ review（復習リストから）」の意味で使う */
-  async start(paper: VocabPaper, range: VocabRange, review: boolean) {
+  async start(
+    paper: VocabPaper,
+    range: VocabRange,
+    review: boolean,
+    sheet: SheetLayout | null = null,
+  ) {
     const numbers = paper.numbers;
     this.begin({
       questionIds: numbers.map(String),
@@ -54,10 +66,25 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     this.paperMode = paper.mode;
     this.kinds = [...paper.kinds];
     this.choices = paper.choices.map((c) => [...c]);
-    const method = vocabSettings.value.writeInput;
+    this.sheet = sheet;
+    this.pageInk = [];
+    // 紙面に書くときは手書きだけ
+    const method = sheet ? "ink" : vocabSettings.value.writeInput;
     this.methods = numbers.map(() => method);
     this.typed = numbers.map(() => "");
     await this.saveNow();
+  }
+
+  setPageInk(ops: Op[]) {
+    this.pageInk = ops;
+    this.scheduleSave();
+  }
+
+  /** 紙面をやめて1問ずつの画面で解く（紙面にまだ何も書いていないときだけ） */
+  useCards() {
+    if (!this.sheet || this.pageInk.length > 0) return;
+    this.sheet = null;
+    this.scheduleSave();
   }
 
   kindAt(i: number): TestKind {
@@ -86,14 +113,16 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   }
 
   /** 今の回の状態に合う画面 */
-  get route(): "en" | "en/write" | "en/grade" {
+  get route(): "en" | "en/write" | "en/sheet" | "en/grade" {
     const step = this.step;
-    if (step === "answering") return "en/write";
+    if (step === "answering") return this.sheet ? "en/sheet" : "en/write";
     if (step === "grading") return "en/grade";
     return "en";
   }
 
   protected override isAnswered(i: number): boolean {
+    const rect = this.sheet?.answers[i];
+    if (rect) return hasInkInRect(this.pageInk, rect);
     return this.methods[i] === "type"
       ? (this.typed[i] ?? "").trim() !== ""
       : this.hasInkAt(i);
@@ -153,6 +182,8 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
       paperMode: this.paperMode,
       kinds: this.kinds,
       choices: this.choices,
+      sheet: this.sheet,
+      pageInk: compactOps(this.pageInk),
     };
   }
 
@@ -163,6 +194,8 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     this.paperMode = d.paperMode;
     this.kinds = d.kinds;
     this.choices = d.choices;
+    this.sheet = d.sheet;
+    this.pageInk = d.pageInk;
   }
 
   protected resetExtras() {
@@ -170,6 +203,8 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     this.typed = [];
     this.kinds = [];
     this.choices = [];
+    this.sheet = null;
+    this.pageInk = [];
   }
 }
 

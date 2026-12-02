@@ -5,6 +5,8 @@ import {
   type TestMode,
 } from "../../domain/vocab/modes";
 import type { VocabRange } from "../../domain/vocab/records";
+import { sanitizeSheet, type SheetLayout } from "../../domain/vocab/sheet";
+import { sanitizeOps, type Op } from "../../handwriting/strokes";
 import { sanitizeDraft, type Draft } from "../draft";
 import { getVocabDB } from "./db";
 
@@ -26,6 +28,10 @@ export interface VocabDraft extends Draft {
   kinds: TestKind[];
   /** A の語群（単語の番号。B・C は空） */
   choices: number[][];
+  /** 紙の小テストの紙面（仕様書 13.4.1）。null は1問ずつの画面 */
+  sheet: SheetLayout | null;
+  /** 紙面全体の手書き */
+  pageInk: Op[];
 }
 
 export type InputMethod = "ink" | "type";
@@ -85,7 +91,21 @@ export function sanitizeVocabDraft(value: unknown): VocabDraft | null {
       : kinds.every((k) => k === kinds[0])
         ? kinds[0]!
         : "exam";
-  return { ...d, range, methods, typed, paperMode, kinds, choices };
+  const sheet = sanitizeSheet((value as { sheet?: unknown }).sheet, n);
+  const pageInk = sheet
+    ? sanitizeOps((value as { pageInk?: unknown }).pageInk)
+    : [];
+  return {
+    ...d,
+    range,
+    methods,
+    typed,
+    paperMode,
+    kinds,
+    choices,
+    sheet,
+    pageInk,
+  };
 }
 
 export async function deleteVocabDraft(): Promise<void> {

@@ -10,6 +10,7 @@
     label = "自分の手書き",
     aspect = 1,
     guide = null,
+    plain = false,
   }: {
     ops: Op[];
     /** 幅（CSS px） */
@@ -18,6 +19,8 @@
     /** 高さ ÷ 幅 */
     aspect?: number;
     guide?: "english" | null;
+    /** 枠と白い背景なし（紙面の上に重ねるとき） */
+    plain?: boolean;
   } = $props();
   let canvas: HTMLCanvasElement;
 
@@ -33,7 +36,7 @@
 <div role="img" aria-label={label} class="inline-block leading-none">
   <canvas
     bind:this={canvas}
-    class="rounded-xl border-2 border-stone-300 bg-white"
+    class={plain ? "" : "rounded-xl border-2 border-stone-300 bg-white"}
     style:width="{size}px"
     style:height="{size * aspect}px"
     style:background-image={guide === "english"

@@ -26,6 +26,7 @@
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { launcher } from "../../state/launcher.svelte";
   import Meaning from "./Meaning.svelte";
+  import { makeSheet } from "./sheet-make";
 
   /** 英単語の統計（仕様書 13.6）。漢字の統計と同じ考え方で、区切りは「回」の代わりに100語ごと */
   const byWord = $derived(statsByWord(vocabHistory.attempts, vocabWords.list));
@@ -77,7 +78,8 @@
       vocabWords.list,
       Math.random,
     );
-    await launcher.launchVocab(paper, range, false);
+    const sheet = await makeSheet(paper, "苦手な単語");
+    await launcher.launchVocab(paper, range, false, sheet);
   }
 
   const tabs = $derived(

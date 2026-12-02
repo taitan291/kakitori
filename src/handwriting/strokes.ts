@@ -87,9 +87,14 @@ export function redoStep(ops: readonly Op[], redo: readonly Op[]): InkHistory {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** 画面上の座標を割合にする */
-export function normalizePoint(x: number, y: number, size: number): Point {
-  return { x: clamp01(x / size), y: clamp01(y / size) };
+/** 画面上の座標を割合にする（幅を 1 とする。maxY は高さ ÷ 幅。漢字の正方形は 1） */
+export function normalizePoint(
+  x: number,
+  y: number,
+  size: number,
+  maxY = 1,
+): Point {
+  return { x: clamp01(x / size), y: Math.min(maxY, Math.max(0, y / size)) };
 }
 
 /** 保存用に座標を丸める（小数第4位まで。1000px でも 0.1px の精度） */

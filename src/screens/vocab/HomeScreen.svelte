@@ -29,6 +29,7 @@
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import { candidateWords, makePaper, pickWords } from "./start";
+  import { makeSheet, rangeSubtitle } from "./sheet-make";
 
   /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、テスト用・練習用のモードを選ぶ */
   const initial = untrack(() =>
@@ -121,7 +122,16 @@
         words,
         vocabWords.list,
       );
-      await launcher.launchVocab(paper, r, target === "review");
+      const sheet =
+        mode === "exam"
+          ? await makeSheet(
+              paper,
+              test
+                ? `${testLabel(test)}・${rangeSubtitle(r)}`
+                : rangeSubtitle(r),
+            )
+          : null;
+      await launcher.launchVocab(paper, r, target === "review", sheet);
     } else {
       const picked = pickWords(list, vocabSettings.value.count);
       vocabStudy.start(mode, picked, r, target === "review");

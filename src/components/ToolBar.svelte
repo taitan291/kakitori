@@ -10,9 +10,12 @@
     onUndo: () => void;
     onRedo: () => void;
     onClear: () => void;
+    /** 紙面を動かす「移動」の道具（紙の小テストだけ。仕様書 13.4.1） */
+    hand?: { on: boolean; toggle: () => void };
   }
-  let { tool, canUndo, canRedo, onTool, onUndo, onRedo, onClear }: Props =
+  let { tool, canUndo, canRedo, onTool, onUndo, onRedo, onClear, hand }: Props =
     $props();
+  const handOn = $derived(hand?.on ?? false);
 
   const base =
     "inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border px-3 text-base font-medium select-none disabled:opacity-40 @max-md:min-w-14 @max-md:flex-col @max-md:gap-0 @max-md:px-1.5 @max-md:py-1 @max-md:text-[11px] @max-md:leading-tight";
@@ -36,21 +39,32 @@
     aria-label="道具"
   >
     <button
-      class="{base} {tool === 'pen' ? on : off}"
-      aria-pressed={tool === "pen"}
+      class="{base} {tool === 'pen' && !handOn ? on : off}"
+      aria-pressed={tool === "pen" && !handOn}
       aria-label="ペン"
       onclick={() => onTool("pen")}
     >
       {@render item("pen", "ペン", "ペン")}
     </button>
     <button
-      class="{base} {tool === 'eraser' ? on : off}"
-      aria-pressed={tool === "eraser"}
+      class="{base} {tool === 'eraser' && !handOn ? on : off}"
+      aria-pressed={tool === "eraser" && !handOn}
       aria-label="消しゴム"
       onclick={() => onTool("eraser")}
     >
       {@render item("eraser", "消しゴム", "消す")}
     </button>
+    {#if hand}
+      <button
+        class="{base} {hand.on ? on : off}"
+        aria-pressed={hand.on}
+        aria-label="移動"
+        title="紙面を動かす（2本指で拡大・縮小）"
+        onclick={hand.toggle}
+      >
+        {@render item("hand", "移動", "移動")}
+      </button>
+    {/if}
     <button
       class="{base} {off}"
       disabled={!canUndo}
