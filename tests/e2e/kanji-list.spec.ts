@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { answerOne } from "./helpers";
 
 test("漢字一覧で、回ごとの漢字を見て、例文と意味を開ける", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/kanji");
   await page.getByRole("link", { name: "漢字一覧" }).click();
   await expect(page.getByRole("heading", { name: "漢字一覧" })).toBeVisible();
   await expect(page.getByTestId("list-count")).toHaveText("129 問");
@@ -35,6 +35,13 @@ test("漢字一覧を回と文字で絞り込み、漢字を隠せる", async ({
   await expect(page.getByTestId("kanji-card")).toHaveCount(1);
   await expect(page.getByTestId("list-count")).toHaveText("1 / 129 問");
   await page.getByRole("button", { name: "絞り込みを外す" }).click();
+  // 空白だけなら絞り込んでいない扱い
+  await page.getByLabel("漢字・読み・例文・意味で探す").fill("  ");
+  await expect(page.getByTestId("list-count")).toHaveText("129 問");
+  await expect(
+    page.getByRole("button", { name: "絞り込みを外す" }),
+  ).toHaveCount(0);
+  await page.getByLabel("漢字・読み・例文・意味で探す").fill("");
   await expect(page.getByTestId("kanji-card")).toHaveCount(129);
 
   await page.getByRole("button", { name: "漢字を隠す" }).click();

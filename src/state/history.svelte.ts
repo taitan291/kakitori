@@ -6,7 +6,7 @@ import {
   statsByRound,
   weakQuestions,
 } from "../domain/stats";
-import type { Question } from "../domain/types";
+import type { Question, QuestionId } from "../domain/types";
 import type { Attempt, Session } from "../domain/types";
 import type { MergePlan } from "../domain/backup";
 import {
@@ -28,15 +28,33 @@ class HistoryState {
     reviewBreakdown(this.review, DEFAULT_CONFIG.graduateStreak),
   );
 
-  /** 統計（仕様書 5.3）。問題データを受け取って計算する */
-  stats(questions: readonly Question[]) {
-    const byQuestion = statsByQuestion(this.attempts, questions);
+  /**
+   * 統計（仕様書 5.3）。問題データを受け取って計算する。
+   * scope を渡すと、その問題の記録だけで計算する（テストを選んでいるとき。仕様書 9.6）
+   */
+  stats(
+    questions: readonly Question[],
+    scope: ReadonlySet<QuestionId> | null = null,
+  ) {
+    const attempts = scope
+      ? this.attempts.filter((a) => scope.has(a.questionId))
+      : this.attempts;
+    const byQuestion = statsByQuestion(attempts, questions);
     return {
       byQuestion,
-      byRound: statsByRound(this.attempts),
-      overall: overallStats(this.attempts),
+      byRound: statsByRound(attempts),
+      overall: overallStats(attempts),
       weak: weakQuestions(byQuestion, DEFAULT_CONFIG.weakMinAttempts),
     };
+  }
+
+  /** scope の問題だけの、連続正解の回数ごとの件数 */
+  breakdownIn(scope: ReadonlySet<QuestionId> | null): number[] {
+    if (!scope) return this.breakdown;
+    return reviewBreakdown(
+      new Map([...this.review].filter(([id]) => scope.has(id))),
+      DEFAULT_CONFIG.graduateStreak,
+    );
   }
 
   async load() {

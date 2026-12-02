@@ -2,7 +2,7 @@
 
 最終更新: 2026-11-17
 もとにした仕様書: [spec.md](./spec.md)（ドラフト v0.1）
-問題データ: 非公開リポジトリ `taitan291/kanji-study-dict` の `questions.json`（第49〜54回、129問）。ビルド時に `scripts/fetch-questions.ts` が `public/data/questions.json` へ取ってくる
+問題データ: 非公開リポジトリ `taitan291/kakitori-data` の `kanji/<テストID>/kanji.json`（定期テストごと。仕様書 9.6）。ビルド時に `scripts/fetch-questions.ts` が `public/data/questions.json` へ取ってくる
 
 この文書は、仕様書をどう作るかを決めるものです。**ファイル構成、モジュール構成、リファクタの進め方、全体の作業順序**をまとめます。コードはまだ書きません。
 
@@ -47,7 +47,7 @@
 ## 3. ファイル構成
 
 ```
-kanji-study/                      ← 非公開GitHubリポジトリ
+kakitori/                         ← GitHubリポジトリ（公開）
 ├── flake.nix                     ← flake-parts。devShell、treefmt、pre-commit
 ├── flake.lock
 ├── .nvmrc                        ← Node.js の版（Cloudflareのビルド用）
@@ -100,7 +100,7 @@ kanji-study/                      ← 非公開GitHubリポジトリ
 │   │   ├── stats.ts              ← 漢字ごと・回ごと・全体の集計、苦手な漢字
 │   │   ├── backup.ts             ← バックアップJSONの作成、検査、統合（id で重複除去）
 │   │   ├── backup-migrations.ts  ← schemaVersion の変換
-│   │   └── config.ts             ← 調整できる値の初期値（卒業3回、警告7日など）
+│   │   └── config.ts             ← 調整できる値の初期値（卒業3回など）
 │   │
 │   ├── handwriting/              ← 手書き（キャンバスのエンジン部分）
 │   │   ├── strokes.ts            ← ストロークと操作（ペン、消しゴム、全部消す）のデータ、1つ戻す
@@ -147,6 +147,23 @@ kanji-study/                      ← 非公開GitHubリポジトリ
     └── workflows/
         └── ci.yml                ← 整形確認、ESLint、型チェック、単体テスト、ビルド、E2E
 ```
+
+### 3.0 英単語の追加（2026-12-01）
+
+英単語（仕様書 13章）は、同じ層の分け方のまま、層ごとに `vocab/` のフォルダーを足した。
+
+```
+src/domain/vocab/      words.ts（データの検査・例文の空欄・4択）、modes.ts、records.ts（記録の型・範囲）、stats.ts
+src/storage/vocab/     db.ts（IndexedDB kanji-study-vocab）、draft.ts（途中の書き取り）、repo.ts
+src/state/vocab/       words / history / settings / study（手書き以外の回）/ write（書き取りの回）/ result
+src/screens/top/       TopScreen.svelte（漢字か英単語かを選ぶ）
+src/screens/vocab/     ホーム・出題・書き取り・採点・結果・一覧・統計
+src/handwriting/       guides.ts（英語ノートの4本線）。HandwritingCanvas と InkView に縦横比 aspect と guide を足した
+```
+
+- 手書きの回の状態遷移は漢字の `domain/quiz-session.ts` をそのまま使い、確定するときに英単語の記録の形に直す。
+- 復習の計算（`domain/review.ts`）は、漢字と英単語の両方の記録を受け取れるよう、共通の部分（`AnswerRecord`）だけを使う形にした。
+- 英単語のデータと記録は、英単語の画面を開いたときに読み込む（漢字だけ使うときは読まない）。記録はJSONの書き出しのため起動時にも読む。
 
 ### 3.1 構成についての補足
 
@@ -410,7 +427,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 - 確定すると手書きのデータが消え、解答記録が増える
 - 未記入の問題があると確認が出る
 - 「間違えた問題だけもう一度」で×の問題だけの回が始まる
-- 最後に使った出題範囲が次回の初期値になる
+- 最後に使った出題範囲が次回の初期値になる（初回はすべての回。増えた回・消えた回の扱いは仕様書 9.4、`restoreRange`）
 
 リファクタ枠: 画面間の共通部品の切り出し（5.3）。
 
@@ -428,13 +445,12 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 ### フェーズ6: データ管理
 
-作業: JSONの書き出し（iPadの共有シート）、読み込み（件数の確認つき統合）、統計データのクリア（書き出しの案内 →「クリア」と入力 → 削除）、`persist()` の状態表示、バックアップ警告。
+作業: JSONの書き出し（iPadの共有シート）、読み込み（件数の確認つき統合）、統計データのクリア（書き出しの案内 →「クリア」と入力 → 削除）、`persist()` の状態表示。（バックアップ警告は 2026-12-01 に廃止）
 
 確認すること:
 - iPadで書き出したファイルを「ファイル」アプリに保存し、PCで読み込んで統合できる
 - 同じファイルを2回読んでも件数が増えない
 - クリア後、設定と問題データは残り、統計と復習が空になる
-- 書き出してから7日たつとホームに警告が出る（日時を変えたテスト）
 
 リファクタ枠: 保存の失敗の扱いをまとめる（5.3）。
 

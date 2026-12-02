@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TestBadge from "../../components/TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
   import { btn } from "../../components/buttons";
   import {
@@ -7,10 +8,11 @@
     priorityIds,
     resolveCount,
   } from "../../domain/picker";
+  import { listRounds } from "../../domain/questions";
   import {
-    allRoundsRange,
     describeRange,
     resolveRange,
+    restoreRange,
   } from "../../domain/range";
   import type { RangeSpec } from "../../domain/types";
   import { latestResults } from "../../domain/review";
@@ -20,9 +22,16 @@
   import { settings } from "../../state/settings.svelte";
   import RangePicker from "./RangePicker.svelte";
 
-  // 回の選択は、開くたびに「すべての回」から始める。null は「すべての回」
+  // 前回始めたときの範囲から始める（初めてなら、すべての回）。null はまだ変えていない
   let chosen = $state.raw<RangeSpec | null>(null);
-  const range = $derived(chosen ?? allRoundsRange(questions.list));
+  const range = $derived(
+    chosen ??
+      restoreRange(
+        questions.list,
+        settings.value.lastRange,
+        settings.value.lastKnownRounds,
+      ),
+  );
   let wanted = $state(settings.value.lastCount);
 
   const ids = $derived(resolveRange(questions.list, range));
@@ -46,6 +55,7 @@
     const snapshot = structuredClone(range);
     settings.update({
       lastRange: snapshot,
+      lastKnownRounds: listRounds(questions.list),
       lastCount: wanted,
       prioritizeWrong,
       prioritizeUnanswered,
@@ -59,8 +69,9 @@
 
 <div class="mx-auto max-w-3xl space-y-6 p-4 pb-24">
   <header class="flex items-center gap-3">
-    <a href="#/" class="text-stone-500 underline">戻る</a>
+    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">出題の設定</h1>
+    <TestBadge />
   </header>
 
   <section class="rounded-2xl border border-stone-200 bg-white p-4">

@@ -10,8 +10,8 @@ test.describe("データ管理", () => {
     // 1問解いて記録を作る
     await answerOne(page, false);
 
-    // 書き出していないので警告が出る
-    await expect(page.getByText("まだJSONを書き出していません")).toBeVisible();
+    // 書き出していなくてもホームに警告は出ない
+    await expect(page.getByText("まだJSONを書き出していません")).toHaveCount(0);
 
     await page.getByRole("link", { name: "設定" }).click();
     const [download] = await Promise.all([
@@ -29,7 +29,7 @@ test.describe("データ管理", () => {
     await expect(clearBtn).toBeDisabled();
     await page.getByLabel("確認の入力").fill("クリア");
     await clearBtn.click();
-    await expect(page.getByText("解答記録 0 件")).toBeVisible();
+    await expect(page.getByText("解答記録 漢字 0 件")).toBeVisible();
 
     // 読み込み
     await page.getByRole("button", { name: "JSONを読み込む（統合）" }).click();
@@ -38,7 +38,7 @@ test.describe("データ管理", () => {
       "追加される解答記録: 1 件",
     );
     await page.getByRole("button", { name: "統合する" }).click();
-    await expect(page.getByText("解答記録 1 件")).toBeVisible();
+    await expect(page.getByText("解答記録 漢字 1 件")).toBeVisible();
 
     // 同じファイルをもう一度: 増えない
     await page.getByRole("button", { name: "JSONを読み込む（統合）" }).click();
@@ -50,7 +50,7 @@ test.describe("データ管理", () => {
     await page.getByRole("button", { name: "やめる" }).click();
 
     // 復習リストも統合後の記録から計算される
-    await page.goto("/");
+    await page.goto("/#/kanji");
     await expect(page.getByTestId("review-count")).toHaveText("1");
   });
 
@@ -72,19 +72,5 @@ test.describe("データ管理", () => {
     await expect(page.getByRole("alert")).toContainText(
       "アプリを更新してください",
     );
-  });
-
-  test("書き出しから7日たつとホームに警告が出る", async ({ page }) => {
-    await answerOne(page, true); // 記録の保存が終わるまで待つ
-    await page.evaluate(() =>
-      localStorage.setItem(
-        "kanji-study:last-export-at",
-        new Date(Date.now() - 8 * 86_400_000).toISOString(),
-      ),
-    );
-    await page.goto("/");
-    await expect(
-      page.getByText("最後の書き出しから 8 日たちました"),
-    ).toBeVisible();
   });
 });

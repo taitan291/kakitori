@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { englishGuideBackground } from "./guides";
   import { renderOps, setupCanvas } from "./renderer";
   import type { Op } from "./strokes";
 
@@ -7,12 +8,25 @@
     ops,
     size,
     label = "自分の手書き",
-  }: { ops: Op[]; size: number; label?: string } = $props();
+    aspect = 1,
+    guide = null,
+  }: {
+    ops: Op[];
+    /** 幅（CSS px） */
+    size: number;
+    label?: string;
+    /** 高さ ÷ 幅 */
+    aspect?: number;
+    guide?: "english" | null;
+  } = $props();
   let canvas: HTMLCanvasElement;
 
   $effect(() => {
     if (size <= 0) return;
-    renderOps(setupCanvas(canvas, size, window.devicePixelRatio || 1), ops);
+    renderOps(
+      setupCanvas(canvas, size, window.devicePixelRatio || 1, aspect),
+      ops,
+    );
   });
 </script>
 
@@ -21,6 +35,9 @@
     bind:this={canvas}
     class="rounded-xl border-2 border-stone-300 bg-white"
     style:width="{size}px"
-    style:height="{size}px"
+    style:height="{size * aspect}px"
+    style:background-image={guide === "english"
+      ? englishGuideBackground()
+      : undefined}
   ></canvas>
 </div>

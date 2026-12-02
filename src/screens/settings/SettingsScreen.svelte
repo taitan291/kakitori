@@ -6,6 +6,7 @@
   import { requestPersist, type PersistState } from "../../storage/persist";
   import { exportBackup } from "../../state/export";
   import { history } from "../../state/history.svelte";
+  import { vocabHistory } from "../../state/vocab/history.svelte";
   import { settings } from "../../state/settings.svelte";
   import ClearDialog from "./ClearDialog.svelte";
   import ImportDialog from "./ImportDialog.svelte";
@@ -29,6 +30,7 @@
   };
 
   onMount(async () => {
+    void vocabHistory.load().catch(() => {});
     persist = await requestPersist();
   });
 
@@ -84,7 +86,8 @@
   <section class="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
     <h2 class="font-bold">データ</h2>
     <p class="text-sm text-stone-600">
-      解答記録 {history.attempts.length} 件 ／ 最後の書き出し: {lastExport
+      解答記録 漢字 {history.attempts.length} 件・英単語 {vocabHistory.attempts
+        .length} 件 ／ 最後の書き出し: {lastExport
         ? lastExport.toLocaleString("ja-JP")
         : "まだ"}
     </p>

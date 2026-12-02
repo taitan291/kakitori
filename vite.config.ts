@@ -13,9 +13,9 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ["icons/apple-touch-icon.png"],
       manifest: {
-        name: "漢字の書き取り",
+        name: "漢字と英単語の書き取り",
         short_name: "漢字",
-        description: "漢字の書き取りを手書きで練習する",
+        description: "漢字と英単語の書き取りを手書きで練習する",
         lang: "ja",
         start_url: "/",
         scope: "/",
@@ -54,8 +54,11 @@ export default defineConfig({
             },
           },
           {
-            // 問題データは「まずネット、だめならキャッシュ」
-            urlPattern: ({ url }) => url.pathname === "/data/questions.json",
+            // 問題データ（漢字・英単語・テストの一覧）は「まずネット、だめならキャッシュ」
+            urlPattern: ({ url }) =>
+              url.pathname === "/data/questions.json" ||
+              url.pathname === "/data/vocab.json" ||
+              url.pathname === "/data/tests.json",
             handler: "NetworkFirst",
             options: {
               cacheName: "questions",

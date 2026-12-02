@@ -9,6 +9,12 @@ import {
 } from "../../src/storage/attempts-repo";
 import { getDB, resetDBConnection } from "../../src/storage/db";
 import {
+  readLocal,
+  readLocalObject,
+  writeLocal,
+  writeLocalJson,
+} from "../../src/storage/local";
+import {
   deleteDraft,
   loadDraft,
   sanitizeDraft,
@@ -130,6 +136,7 @@ describe("設定", () => {
         penOnly: true,
         lastCount: 5,
         lastRange: { spans: [], rounds: [49] },
+        lastKnownRounds: [49, 50],
       },
       s,
     );
@@ -137,6 +144,7 @@ describe("設定", () => {
       penOnly: true,
       lastCount: 5,
       lastRange: { rounds: [49] },
+      lastKnownRounds: [49, 50],
     });
     s.setItem("kanji-study:settings", "{bad");
     expect(loadSettings(s)).toEqual(DEFAULT_SETTINGS);
@@ -169,5 +177,40 @@ describe("設定", () => {
       prioritizeWrong: true,
       prioritizeUnanswered: true,
     });
+  });
+});
+
+describe("端末の小さな保存（localStorage）", () => {
+  it("読み書きと削除、JSON のオブジェクトだけを読む", () => {
+    const s = new MemoryStorage();
+    writeLocal("k", "v", s);
+    expect(readLocal("k", s)).toBe("v");
+    writeLocal("k", null, s);
+    expect(readLocal("k", s)).toBeNull();
+    writeLocalJson("o", { a: 1 }, s);
+    expect(readLocalObject("o", s)).toEqual({ a: 1 });
+    writeLocal("o", "[1]", s);
+    expect(readLocalObject("o", s)).toBeNull();
+    writeLocal("o", "{", s);
+    expect(readLocalObject("o", s)).toBeNull();
+  });
+
+  it("使えない端末でも例外を出さない", () => {
+    const broken = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => {
+        throw new Error("denied");
+      },
+      removeItem: () => {
+        throw new Error("denied");
+      },
+    } as unknown as Storage;
+    expect(readLocal("k", broken)).toBeNull();
+    expect(readLocalObject("k", broken)).toBeNull();
+    expect(() => writeLocal("k", "v", broken)).not.toThrow();
+    expect(() => writeLocal("k", null, broken)).not.toThrow();
+    expect(loadSettings(broken)).toEqual(DEFAULT_SETTINGS);
   });
 });

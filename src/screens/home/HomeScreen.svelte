@@ -1,49 +1,34 @@
 <script lang="ts">
   import { btn } from "../../components/buttons";
-  import { DEFAULT_CONFIG } from "../../domain/config";
-  import { daysBetween } from "../../domain/time";
+  import { readLocal, writeLocal } from "../../storage/local";
   import { getLastExportAt } from "../../storage/meta";
-  import { exportBackup } from "../../state/export";
   import { activeQuiz } from "../../state/active-quiz.svelte";
   import { history } from "../../state/history.svelte";
   import { router } from "../../state/router.svelte";
   import { isIOS, isStandalone, pwa } from "../../state/pwa.svelte";
+  import { questions } from "../../state/questions.svelte";
+  import { testLabel } from "../../domain/tests";
 
   const INSTALL_HINT_KEY = "kanji-study:install-hint-dismissed";
-  function shouldShowInstallHint() {
-    try {
-      return (
-        isIOS() &&
-        !isStandalone() &&
-        localStorage.getItem(INSTALL_HINT_KEY) !== "1"
-      );
-    } catch {
-      return false;
-    }
-  }
-  let showInstallHint = $state(shouldShowInstallHint());
+  let showInstallHint = $state(
+    isIOS() && !isStandalone() && readLocal(INSTALL_HINT_KEY) !== "1",
+  );
   function dismissInstallHint() {
     showInstallHint = false;
-    try {
-      localStorage.setItem(INSTALL_HINT_KEY, "1");
-    } catch {
-      // 保存できなくてもよい
-    }
+    writeLocal(INSTALL_HINT_KEY, "1");
   }
 
-  let lastExport = $state(getLastExportAt());
-  const days = $derived(
-    lastExport ? daysBetween(lastExport, new Date()) : null,
-  );
-  const warn = $derived(
-    history.attempts.length > 0 &&
-      (days === null || days >= DEFAULT_CONFIG.backupWarningDays),
-  );
+  const lastExport = getLastExportAt();
 
-  async function doExport() {
-    await exportBackup();
-    lastExport = getLastExportAt();
-  }
+  /** 選んでいるテストの中の復習リストの件数 */
+  const reviewCount = $derived(
+    questions.list.filter((q) => history.review.has(q.id)).length,
+  );
+  const breakdown = $derived(history.breakdownIn(questions.scope));
+  const countIn = (rounds: readonly number[]) => {
+    const set = new Set(rounds);
+    return questions.all.filter((q) => set.has(q.round)).length;
+  };
 </script>
 
 <div
@@ -77,21 +62,6 @@
     </div>
   {/if}
 
-  {#if warn}
-    <div
-      class="rounded-2xl border border-amber-300 bg-amber-50 p-4"
-      role="status"
-    >
-      <p class="mb-2">
-        {days === null
-          ? "まだJSONを書き出していません。"
-          : `最後の書き出しから ${days} 日たちました。`}
-        記録が消えたときのために、バックアップを書き出しましょう。
-      </p>
-      <button class={btn.secondary} onclick={doExport}>JSONを書き出す</button>
-    </div>
-  {/if}
-
   {#if activeQuiz.pending}
     <div class="rounded-2xl border border-sky-300 bg-sky-50 p-4" role="status">
       <p class="mb-2">
@@ -113,11 +83,34 @@
     </div>
   {/if}
 
+  {#if questions.tests.length > 1}
+    <label
+      class="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4"
+    >
+      <span class="font-bold">テスト</span>
+      <select
+        class="min-h-12 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-lg"
+        data-testid="kanji-test"
+        value={questions.test?.id ?? ""}
+        onchange={(e) => questions.selectTest(e.currentTarget.value || null)}
+      >
+        <option value="">すべてのテスト（{questions.all.length} 問）</option>
+        {#each questions.tests as t (t.id)}
+          <option value={t.id}>{testLabel(t)}（{countIn(t.rounds)} 問）</option>
+        {/each}
+      </select>
+    </label>
+  {:else if questions.tests.length === 1}
+    <p class="text-stone-600" data-testid="kanji-test-name">
+      テスト: {testLabel(questions.tests[0]!)}
+    </p>
+  {/if}
+
   <div class="grid gap-3">
     <a href="#/setup" class="{btn.primary} min-h-16 text-xl">出題する</a>
     <a href="#/review" class="{btn.secondary} min-h-16 text-xl">
       復習する<span class="ml-2 text-base text-stone-500"
-        >（{history.review.size}件）</span
+        >（{reviewCount}件）</span
       >
     </a>
     <a href="#/practice" class="{btn.secondary} min-h-14">練習する</a>
@@ -131,14 +124,12 @@
     <h2 class="mb-2 font-bold">復習リスト</h2>
     <p>
       <span class="text-2xl font-bold" data-testid="review-count"
-        >{history.review.size}</span
+        >{reviewCount}</span
       >
       件
-      {#if history.breakdown.length > 1}
+      {#if breakdown.length > 1}
         <span class="ml-2 text-sm text-stone-500">
-          （連続正解 {history.breakdown
-            .map((n, i) => `${i}回: ${n}`)
-            .join(" / ")}）
+          （連続正解 {breakdown.map((n, i) => `${i}回: ${n}`).join(" / ")}）
         </span>
       {/if}
     </p>

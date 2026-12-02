@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TestBadge from "../../components/TestBadge.svelte";
   import { formatRate } from "../../domain/format";
   import { btn } from "../../components/buttons";
   import { shuffle } from "../../domain/random";
@@ -9,7 +10,7 @@
   import KanjiTable from "./KanjiTable.svelte";
   import WeakList from "./WeakList.svelte";
 
-  const s = $derived(history.stats(questions.list));
+  const s = $derived(history.stats(questions.list, questions.scope));
   let tab = $state<"weak" | "kanji" | "round">("weak");
 
   /** 選んだ漢字だけで出題（仕様書 5.3） */
@@ -21,8 +22,9 @@
 
 <div class="mx-auto max-w-4xl space-y-6 p-4 pb-16">
   <header class="flex items-center gap-3">
-    <a href="#/" class="text-stone-500 underline">戻る</a>
+    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">統計</h1>
+    <TestBadge />
   </header>
 
   <section class="grid grid-cols-2 gap-3 md:grid-cols-4">

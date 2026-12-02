@@ -1,0 +1,40 @@
+<script lang="ts">
+  import { sentenceParts, type Word } from "../../domain/vocab/words";
+
+  /**
+   * 例文。show: "mark" は対象の語を強調、"blank" は空欄、"plain" はそのまま。
+   * withJa なら和訳も出す。
+   */
+  let {
+    word,
+    show = "mark",
+    withJa = true,
+    class: cls = "",
+  }: {
+    word: Word;
+    show?: "mark" | "blank" | "plain";
+    withJa?: boolean;
+    class?: string;
+  } = $props();
+  const parts = $derived(sentenceParts(word));
+</script>
+
+<div class={cls}>
+  <p
+    class="text-lg leading-relaxed break-words"
+    lang="en"
+    data-testid="sentence"
+  >
+    {#each parts as p, i (i)}{#if p.target && show === "mark"}<mark
+          class="rounded bg-amber-200 px-0.5 font-bold text-stone-950"
+          >{p.text}</mark
+        >{:else if p.target && show === "blank"}<span
+          class="mx-0.5 inline-block border-b-2 border-stone-800 align-baseline"
+          style:min-width="{Math.max(2.4, p.text.length * 0.62)}em"
+          aria-label="空欄">&nbsp;</span
+        >{:else}{p.text}{/if}{/each}
+  </p>
+  {#if withJa}
+    <p class="mt-1 text-sm leading-relaxed text-stone-600">{word.exja}</p>
+  {/if}
+</div>

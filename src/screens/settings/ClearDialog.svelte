@@ -4,6 +4,8 @@
   import { activeQuiz } from "../../state/active-quiz.svelte";
   import { exportBackup } from "../../state/export";
   import { history } from "../../state/history.svelte";
+  import { vocabHistory } from "../../state/vocab/history.svelte";
+  import { vocabWrite } from "../../state/vocab/write.svelte";
 
   /** 統計データをクリア（仕様書 7.7）: 書き出しの案内 →「クリア」と入力 → 削除 */
   let {
@@ -16,6 +18,13 @@
   let typed = $state("");
   let busy = $state(false);
   let exported = $state(false);
+  /** 消すもの（仕様書 7.7、13.7） */
+  let target = $state<"kanji" | "vocab" | "both">("both");
+  const targetLabels = {
+    both: "漢字と英単語の両方",
+    kanji: "漢字だけ",
+    vocab: "英単語だけ",
+  } as const;
 
   async function doExport() {
     exported = (await exportBackup()) !== "cancelled";
@@ -25,9 +34,15 @@
     if (typed !== "クリア") return;
     busy = true;
     try {
-      await history.clear();
-      await activeQuiz.discard();
-      ondone("統計データをクリアしました。");
+      if (target !== "vocab") {
+        await history.clear();
+        await activeQuiz.discard();
+      }
+      if (target !== "kanji") {
+        await vocabHistory.clear();
+        await vocabWrite.discard();
+      }
+      ondone(`統計データ（${targetLabels[target]}）をクリアしました。`);
       close();
     } finally {
       busy = false;
@@ -37,6 +52,7 @@
   function close() {
     typed = "";
     exported = false;
+    target = "both";
     onclose();
   }
 </script>
@@ -45,6 +61,21 @@
   <p class="mb-2">
     解答記録、回の記録、復習リスト、途中の回の手書きを消します。設定と問題データは残ります。
   </p>
+  <fieldset class="mb-3 flex flex-wrap gap-x-4">
+    <legend class="mb-1 text-sm">消すもの</legend>
+    {#each Object.entries(targetLabels) as [k, label] (k)}
+      <label class="flex min-h-11 items-center gap-2">
+        <input
+          type="radio"
+          name="clear-target"
+          class="size-5"
+          value={k}
+          bind:group={target}
+        />
+        {label}
+      </label>
+    {/each}
+  </fieldset>
   <p class="mb-3 font-bold text-red-700">
     元には戻せません（書き出したJSONを読み込めば戻せます）。
   </p>
