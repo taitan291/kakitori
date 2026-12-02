@@ -20,11 +20,11 @@ test("英単語のホームは見本データ（30語）の範囲を出す", asy
   await expect(page.getByRole("alert")).toContainText("1〜30");
 });
 
-test("手書きの書き取り: 横長の4本線の欄に書いて、自己採点して記録する", async ({
+test("テスト（B 和訳つきの穴埋め）: 横長の4本線の欄に書いて、自己採点して記録する", async ({
   page,
 }) => {
   await setRange(page, 1, 2);
-  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  await page.getByRole("button", { name: /B 和訳つきの穴埋め/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
 
   const canvas = page.locator("canvas").first();
@@ -56,13 +56,13 @@ test("手書きの書き取り: 横長の4本線の欄に書いて、自己採�
   await expect(page.getByTestId("vocab-total")).toHaveText("2");
   await page.getByRole("tab", { name: "モードごと" }).click();
   await expect(
-    page.getByRole("cell", { name: "手書きの書き取り" }),
+    page.getByRole("cell", { name: "B 和訳つきの穴埋め" }),
   ).toBeVisible();
 });
 
-test("書き取りを中断して、あとで再開できる", async ({ page }) => {
+test("テストを中断して、あとで再開できる", async ({ page }) => {
   await setRange(page, 3, 3);
-  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  await page.getByRole("button", { name: /B 和訳つきの穴埋め/ }).click();
   // 欄の大きさが決まってから書く
   await expect
     .poll(
@@ -74,36 +74,116 @@ test("書き取りを中断して、あとで再開できる", async ({ page }) 
   await page.getByRole("button", { name: "中断" }).click();
   await page.getByRole("button", { name: "あとで再開" }).click();
   // 保存が終わってホームに戻ってから読み込み直す
-  await expect(page.getByText("途中の書き取り（1 語）")).toBeVisible();
+  await expect(page.getByText("途中のテスト（1 問）")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("途中の書き取り（1 語）")).toBeVisible();
+  await expect(page.getByText("途中のテスト（1 問）")).toBeVisible();
   await page.getByRole("button", { name: "続きから再開する" }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
   await expect.poll(() => inkPixels(page)).toBeGreaterThan(0);
 });
 
-test("タイピング: 正しく打てば正解", async ({ page }) => {
-  await setRange(page, 1, 1);
-  await page.getByRole("button", { name: /タイピング/ }).click();
-  await page.getByLabel("英単語").fill("Apple");
-  await page.getByRole("button", { name: "答える" }).click();
-  await expect(page.getByTestId("feedback")).toHaveText("正解！");
-  await page.getByRole("button", { name: "結果を見る" }).click();
-  await expect(page.getByTestId("score")).toHaveText(/1\s*\/\s*1/);
+test("途中のテストがあるときに新しく始めると、漢字と同じダイアログで破棄してよいかを聞く", async ({
+  page,
+}) => {
+  await setRange(page, 3, 3);
+  await page.getByRole("button", { name: /B 和訳つきの穴埋め/ }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 1");
+  await page.getByRole("button", { name: "中断" }).click();
+  await page.getByRole("button", { name: "あとで再開" }).click();
+  await expect(page.getByText("途中のテスト（1 問）")).toBeVisible();
+
+  await page.getByRole("button", { name: /B 和訳つきの穴埋め/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("途中のテストがあります");
+  await page.getByRole("button", { name: "やめる" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("途中のテスト（1 問）")).toBeVisible();
+
+  await page.getByRole("button", { name: /B 和訳つきの穴埋め/ }).click();
+  await page.getByRole("button", { name: "破棄して始める" }).click();
+  await expect(page).toHaveURL(/#\/en\/write$/);
+  await expect(page.getByTestId("progress")).toHaveText("1 / 1");
 });
 
-test("文章の穴埋め: 文中の形で答える", async ({ page }) => {
-  await setRange(page, 10, 10); // study → studied
-  await page.getByRole("button", { name: /文章の穴埋め/ }).click();
-  await page.getByLabel("英単語").fill("study");
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("feedback")).toContainText("studied");
-  await expect(page.getByText("原形ではなく")).toBeVisible();
+test("漢字と英単語のホームに、トップと設定へのリンクがある", async ({
+  page,
+}) => {
+  for (const hash of ["#/kanji", "#/en"]) {
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole("link", { name: "設定" })).toBeVisible();
+    await page.getByRole("link", { name: "トップ" }).click();
+    await expect(page).toHaveURL(/#\/$/);
+  }
+});
+
+test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、キーボードの答えは自動で採点する", async ({
+  page,
+}) => {
+  await setRange(page, 1, 30);
+  await page.getByRole("button", { name: /小テスト形式/ }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 10");
+  await expect(page.getByTestId("test-kind")).toHaveText("A 語群");
+  await expect(page.getByTestId("word-box").locator("li")).toHaveCount(5);
+
+  // すべてキーボードで、わざと違う答えを打つ
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  for (let i = 1; i <= 10; i++) {
+    await expect(page.getByTestId("progress")).toHaveText(`${i} / 10`);
+    const kind = i <= 3 ? "A 語群" : i <= 6 ? "B 穴埋め" : "C 意味";
+    await expect(page.getByTestId("test-kind")).toHaveText(kind);
+    if (i > 6) await expect(page.getByTestId("bold-word")).toBeVisible();
+    await page.getByLabel(`${i}問目の答え`).fill(i > 6 ? "ちがう" : "zzz");
+    await page.getByLabel(`${i}問目の答え`).press("Enter");
+  }
+
+  // A・B は自動で×、C は訳と違うので自分で採点する（7問目から）
+  await expect(page.getByRole("heading", { name: "自己採点" })).toBeVisible();
+  await expect(page.getByTestId("progress")).toHaveText("7 / 10");
+  await expect(page.getByRole("button", { name: "1問目（×）" })).toBeVisible();
+  await expect(page.getByText("自動では判定できなかった")).toBeVisible();
+  for (let i = 0; i < 4; i++)
+    await page.getByRole("button", { name: "正解（○）" }).click();
+  await page.getByRole("button", { name: "採点を確定" }).click();
+  await expect(page.getByTestId("score")).toHaveText(/4\s*\/\s*10/);
+
+  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("link", { name: "統計" }).click();
+  await page.getByRole("tab", { name: "モードごと" }).click();
+  for (const name of [
+    "A 語群から選んで書く",
+    "B 和訳つきの穴埋め",
+    "C 太字の単語の意味",
+  ])
+    await expect(page.getByRole("cell", { name })).toBeVisible();
+});
+
+test("C 太字の単語の意味: 手書きの欄に4本線を引かない", async ({ page }) => {
+  await setRange(page, 1, 1);
+  await page.getByRole("button", { name: /C 太字の単語の意味/ }).click();
+  await expect(page.getByTestId("bold-word")).toHaveText("apple");
+  const canvas = page.locator("canvas").first();
+  await expect
+    .poll(async () => (await canvas.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(100);
+  const bg = await canvas.evaluate((c) => getComputedStyle(c).backgroundImage);
+  expect(bg).not.toContain("linear-gradient");
+});
+
+test("ホームはテスト用と練習用に分かれ、前のタイピング・穴埋めは出さない", async ({
+  page,
+}) => {
+  await page.goto("/#/en");
+  await expect(page.getByRole("heading", { name: /テスト用/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /練習用/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /タイピング/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /文章の穴埋め/ })).toHaveCount(
+    0,
+  );
 });
 
 test("4択（日→英）とフラッシュカード", async ({ page }) => {
   await setRange(page, 1, 1);
-  await page.getByRole("button", { name: /4択クイズ（日→英）/ }).click();
+  await page.getByRole("button", { name: /^4択（日→英）/ }).click();
   await page.getByRole("button", { name: /apple/ }).click();
   await expect(page.getByTestId("feedback")).toHaveText("正解！");
   await page.getByRole("button", { name: "結果を見る" }).click();
@@ -124,17 +204,17 @@ test("単語一覧: 範囲の単語と、全体からの検索", async ({ page }
   await expect(page.getByTestId("word-list")).toContainText("library");
 });
 
-test("書き取り: 1問ずつ手書きとキーボードを切り替えられ、打った問題は自動で○×", async ({
+test("テスト: 1問ずつ手書きとキーボードを切り替えられ、打った問題は自動で○×", async ({
   page,
 }) => {
   await setRange(page, 1, 2);
-  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  await page.getByRole("button", { name: /B 和訳つきの穴埋め/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
 
-  // 1問目はキーボードで正しく打つ（順番はランダムなので意味から答えを決める）
+  // 1問目はキーボードで正しく打つ（順番はランダムなので和訳から答えを決める）
   await page.getByRole("button", { name: "キーボード", exact: true }).click();
-  const meaning = await page.getByTestId("write-meaning").innerText();
-  const answer = meaning.includes("りんご") ? "apple" : "book";
+  const prompt = await page.locator("main, body").first().innerText();
+  const answer = prompt.includes("りんご") ? "apple" : "book";
   await page.getByLabel("1問目の答え").fill(answer);
   await page.getByLabel("1問目の答え").press("Enter");
 
@@ -161,12 +241,12 @@ test("書き取り: 1問ずつ手書きとキーボードを切り替えられ�
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toHaveText(/2\s*\/\s*2/);
 
-  // キーボードで答えた問題はタイピングとして記録される
+  // 手書きかキーボードかに関係なく、問題の形（B）で記録される
   await page.getByRole("button", { name: "英単語のホームへ" }).click();
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByRole("tab", { name: "モードごと" }).click();
-  await expect(page.getByRole("cell", { name: "タイピング" })).toBeVisible();
   await expect(
-    page.getByRole("cell", { name: "手書きの書き取り" }),
+    page.getByRole("cell", { name: "B 和訳つきの穴埋め" }),
   ).toBeVisible();
+  await expect(page.getByRole("cell", { name: /タイピング/ })).toHaveCount(0);
 });

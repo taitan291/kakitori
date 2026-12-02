@@ -8,7 +8,7 @@ import {
   statsByQuestion,
   statsByRound,
   weakQuestions,
-} from "../../src/domain/stats";
+} from "../../src/domain/kanji/stats";
 import { att, loadFixtureQuestions } from "./helpers";
 
 const qs = loadFixtureQuestions();

@@ -5,7 +5,7 @@ import {
   statsByQuestion,
   statsByRound,
   weakQuestions,
-} from "../../src/domain/stats";
+} from "../../src/domain/kanji/stats";
 import type { Attempt } from "../../src/domain/types";
 import { seededRng } from "../../src/domain/random";
 import { loadSampleQuestions } from "./helpers";

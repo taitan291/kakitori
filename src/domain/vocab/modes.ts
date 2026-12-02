@@ -1,93 +1,170 @@
-/** 英単語の出題のしかた（仕様書 13.3）。write 以外は岩英語から引き継いだもの */
+/**
+ * 英単語の出題のしかた（仕様書 13.3）。2026-12-02 に「テスト用」と「練習用」に組み直した。
+ * 前の形のモード（write・type・fill）は、残っている記録を読むためと統計の名前のためだけに残す。
+ */
 export const VOCAB_MODES = [
-  "write",
+  // テスト用（手書きかキーボードで答え、最後にまとめて採点）
+  "exam",
+  "tchoose",
+  "tfill",
+  "tmean",
+  // 練習用（1問ずつその場で正誤がわかる）
   "flash",
-  "type",
   "ej",
   "je",
-  "fill",
   "fmc",
+  "fmcja",
   "smc",
+  // 前の形（新しくは始めない）
+  "write",
+  "type",
+  "fill",
 ] as const;
 export type VocabMode = (typeof VOCAB_MODES)[number];
 
 export const isVocabMode = (v: unknown): v is VocabMode =>
   typeof v === "string" && (VOCAB_MODES as readonly string[]).includes(v);
 
-export type ModeCategory = "write" | "word" | "sent";
+/** テストの1問の形（参考の小テストの A・B・C） */
+export const TEST_KINDS = ["tchoose", "tfill", "tmean"] as const;
+export type TestKind = (typeof TEST_KINDS)[number];
+export const isTestKind = (v: unknown): v is TestKind =>
+  typeof v === "string" && (TEST_KINDS as readonly string[]).includes(v);
+
+/** テスト用のモード（小テスト形式と、A・B・C だけのテスト） */
+export type TestMode = "exam" | TestKind;
+export const isTestMode = (m: VocabMode): m is TestMode =>
+  m === "exam" || isTestKind(m);
+
+export type ModeCategory = "test" | "practice" | "legacy";
 
 export interface ModeInfo {
   id: VocabMode;
   category: ModeCategory;
   title: string;
+  /** 短い名前（進み具合や採点画面の札に出す） */
+  short: string;
   description: string;
 }
 
 export const MODE_INFO: Record<VocabMode, ModeInfo> = {
-  write: {
-    id: "write",
-    category: "write",
-    title: "手書きの書き取り",
+  exam: {
+    id: "exam",
+    category: "test",
+    title: "小テスト形式",
+    short: "小テスト",
     description:
-      "意味と例文を見て英単語を書き、最後にまとめて○×で採点（1問ずつキーボードにも切り替えられる）",
+      "いつもの小テストと同じ形の1回分（A 3問・B 3問・C 4問の10問）を範囲から作る",
+  },
+  tchoose: {
+    id: "tchoose",
+    category: "test",
+    title: "A 語群から選んで書く",
+    short: "A 語群",
+    description: "英文の空欄に入る語を4つの語群から選び、文に合う形にして書く",
+  },
+  tfill: {
+    id: "tfill",
+    category: "test",
+    title: "B 和訳つきの穴埋め",
+    short: "B 穴埋め",
+    description: "日本語に合うように、英文の空欄に単語を書く",
+  },
+  tmean: {
+    id: "tmean",
+    category: "test",
+    title: "C 太字の単語の意味",
+    short: "C 意味",
+    description: "英文の太字の単語の意味を日本語で書く",
   },
   flash: {
     id: "flash",
-    category: "word",
+    category: "practice",
     title: "フラッシュカード",
+    short: "カード",
     description: "表：英単語 → 裏：日本語訳＋例文",
-  },
-  type: {
-    id: "type",
-    category: "word",
-    title: "タイピング",
-    description: "日本語の意味を見て英単語を打ち込む",
   },
   ej: {
     id: "ej",
-    category: "word",
-    title: "4択クイズ（英→日）",
+    category: "practice",
+    title: "4択（英→日）",
+    short: "4択 英→日",
     description: "英単語を見て正しい日本語を選ぶ",
   },
   je: {
     id: "je",
-    category: "word",
-    title: "4択クイズ（日→英）",
+    category: "practice",
+    title: "4択（日→英）",
+    short: "4択 日→英",
     description: "日本語の意味から正しい英単語を選ぶ",
-  },
-  fill: {
-    id: "fill",
-    category: "sent",
-    title: "文章の穴埋め",
-    description: "例文の空欄に入る英単語を打ち込む（文中の形で）",
   },
   fmc: {
     id: "fmc",
-    category: "sent",
-    title: "文章から適語を選択",
-    description: "例文の空欄に入る英単語を4つから選ぶ",
+    category: "practice",
+    title: "4択 空欄に入る語（Aの練習）",
+    short: "4択 空欄",
+    description: "英文の空欄に入る英単語を4つから選ぶ",
+  },
+  fmcja: {
+    id: "fmcja",
+    category: "practice",
+    title: "4択 和訳つきの空欄（Bの練習）",
+    short: "4択 和訳つき",
+    description: "和訳を見ながら、英文の空欄に入る英単語を4つから選ぶ",
   },
   smc: {
     id: "smc",
-    category: "sent",
-    title: "文章から意味を選択",
-    description: "例文の中の単語の意味を4つから選ぶ",
+    category: "practice",
+    title: "4択 太字の単語の意味（Cの練習）",
+    short: "4択 意味",
+    description: "英文の太字の単語の意味を4つから選ぶ",
+  },
+  write: {
+    id: "write",
+    category: "legacy",
+    title: "手書きの書き取り（前の形）",
+    short: "書き取り",
+    description: "意味と例文を見て英単語を書く",
+  },
+  type: {
+    id: "type",
+    category: "legacy",
+    title: "タイピング（前の形）",
+    short: "タイピング",
+    description: "日本語の意味を見て英単語を打ち込む",
+  },
+  fill: {
+    id: "fill",
+    category: "legacy",
+    title: "文章の穴埋め（前の形）",
+    short: "穴埋め",
+    description: "例文の空欄に入る英単語を打ち込む",
   },
 };
 
-export const CATEGORIES: { id: ModeCategory; title: string; sub: string }[] = [
-  { id: "write", title: "書き取り", sub: "手で書いて覚える" },
-  { id: "word", title: "単語", sub: "単語だけで練習" },
-  { id: "sent", title: "文章", sub: "例文の中で練習" },
+/** ホームに出すモード（決まった順） */
+export const TEST_MODES: readonly TestMode[] = [
+  "exam",
+  "tchoose",
+  "tfill",
+  "tmean",
+];
+export const PRACTICE_MODES: readonly VocabMode[] = [
+  "flash",
+  "ej",
+  "je",
+  "fmc",
+  "fmcja",
+  "smc",
 ];
 
 /** 例文の中に対象の語がないと出せないモード */
 export const needsSentence = (m: VocabMode) =>
-  m === "fill" || m === "fmc" || m === "smc";
+  m === "fill" || m === "fmc" || m === "fmcja" || m === "smc" || isTestMode(m);
 
 /** 4択のモードと、選択肢の向き */
 export function choiceDirection(m: VocabMode): "ej" | "je" | null {
   if (m === "ej" || m === "smc") return "ej";
-  if (m === "je" || m === "fmc") return "je";
+  if (m === "je" || m === "fmc" || m === "fmcja") return "je";
   return null;
 }

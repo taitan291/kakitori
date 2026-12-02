@@ -1,0 +1,300 @@
+<script lang="ts">
+  import { tick } from "svelte";
+  import { btn } from "../../components/buttons";
+  import { MODE_INFO } from "../../domain/vocab/modes";
+  import { router } from "../../state/router.svelte";
+  import { vocabStudy as st } from "../../state/vocab/study.svelte";
+  import Meaning from "./Meaning.svelte";
+  import Sentence from "./Sentence.svelte";
+
+  /** 練習用のモード（岩英語と同じ動き。仕様書 13.3）。前の形のタイピング・穴埋めもここで動く */
+  const w = $derived(st.current);
+  const mode = $derived(st.mode);
+  const total = $derived(st.queue.length);
+  const done = $derived(st.index + (st.answered ? 1 : 0));
+  let input: HTMLInputElement | undefined = $state();
+  let feedback: HTMLElement | undefined = $state();
+
+  $effect(() => {
+    // 回がない（再読み込みしたなど）ときは英単語のホームへ
+    if (!st.session) router.go("en", true);
+  });
+
+  // タイピング・穴埋めは、問題が変わるたびに入力欄にカーソルを置く
+  $effect(() => {
+    void st.index;
+    if ((mode === "type" || mode === "fill") && !st.answered)
+      void tick().then(() => input?.focus());
+  });
+  $effect(() => {
+    if (st.answered)
+      void tick().then(() => feedback?.scrollIntoView?.({ block: "nearest" }));
+  });
+
+  function next() {
+    if (st.next()) router.go("en/result");
+  }
+
+  async function flash(known: boolean) {
+    await st.answerFlash(known);
+    if (!st.session) router.go("en/result");
+  }
+
+  function quit() {
+    st.quit();
+    router.go("en");
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('[role="dialog"]')) return;
+    const onBtn = (e.target as HTMLElement | null)?.tagName === "BUTTON";
+    const k = e.key;
+    if (mode === "flash") {
+      if (k === " " || k === "Enter") {
+        if (onBtn) return;
+        e.preventDefault();
+        if (!e.repeat) st.flip();
+      } else if (st.flipped && !e.repeat) {
+        if (k === "ArrowLeft") {
+          e.preventDefault();
+          void flash(false);
+        } else if (k === "ArrowRight") {
+          e.preventDefault();
+          void flash(true);
+        }
+      }
+    } else if (mode === "type" || mode === "fill") {
+      if (k === "Enter") {
+        if (onBtn) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        if (st.answered) next();
+        else void st.check();
+      }
+    } else if (!st.answered) {
+      if (k >= "1" && k <= "4") {
+        e.preventDefault();
+        void st.pick(Number(k) - 1);
+      }
+    } else if ((k === "Enter" || k === " " || k === "ArrowRight") && !onBtn) {
+      e.preventDefault();
+      if (!e.repeat) next();
+    }
+  }
+
+  const card = "rounded-2xl border-2 border-stone-900 bg-white p-5";
+  const label = "text-xs font-bold tracking-wider text-stone-500";
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+{#if st.session && w && mode}
+  <div
+    class="mx-auto flex max-w-2xl flex-col gap-4 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-16"
+  >
+    <div class="flex items-center gap-3">
+      <button class={btn.small} onclick={quit}>‹ やめる</button>
+      <div class="min-w-0 flex-1">
+        <div class="flex justify-between text-sm">
+          <span class="font-bold" data-testid="progress"
+            >{st.index + 1} / {total}</span
+          >
+          <span class="text-stone-500">{MODE_INFO[mode].title}</span>
+        </div>
+        <div class="mt-1 h-2 overflow-hidden rounded-full bg-stone-200">
+          <div
+            class="h-full bg-stone-900 transition-[width]"
+            style:width="{(done / total) * 100}%"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    {#if mode === "flash"}
+      <button
+        class="{card} min-h-56 text-left"
+        aria-label="カードをめくる"
+        onclick={() => st.flip()}
+      >
+        {#if st.flipped}
+          <p class="text-lg font-bold text-stone-500" lang="en">{w.en}</p>
+          <p class="{label} mt-2">日本語訳</p>
+          <p class="text-2xl font-bold"><Meaning ja={w.ja} /></p>
+          <Sentence word={w} class="mt-4 rounded-xl bg-stone-50 p-3" />
+        {:else}
+          <p class={label}>英単語</p>
+          <p
+            class="py-8 text-center text-5xl font-black break-words"
+            lang="en"
+            data-testid="flash-word"
+          >
+            {w.en}
+          </p>
+          <p class="text-center text-sm text-stone-500">
+            タップかスペースキーでめくる
+          </p>
+        {/if}
+      </button>
+      {#if st.flipped}
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            class="{btn.secondary} border-red-600 text-red-700"
+            onclick={() => flash(false)}>まだ ←</button
+          >
+          <button
+            class="{btn.secondary} border-emerald-600 text-emerald-700"
+            onclick={() => flash(true)}>覚えた →</button
+          >
+        </div>
+      {:else}
+        <button class={btn.primary} onclick={() => st.flip()}>めくる</button>
+      {/if}
+    {:else if mode === "type" || mode === "fill"}
+      <div class={card}>
+        {#if mode === "type"}
+          <p class={label}>日本語の意味</p>
+          <p class="text-2xl font-bold"><Meaning ja={w.ja} /></p>
+        {:else}
+          <p class={label}>空欄に入る英単語を入力</p>
+          <Sentence word={w} show={st.answered ? "mark" : "blank"} />
+          <p class="mt-2 text-sm">
+            <span class={label}>意味 </span><Meaning ja={w.ja} />
+          </p>
+        {/if}
+      </div>
+      <input
+        bind:this={input}
+        bind:value={st.typed}
+        type="text"
+        lang="en"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        enterkeyhint="done"
+        placeholder="英単語を入力"
+        aria-label="英単語"
+        readonly={st.answered}
+        class="min-h-14 rounded-xl border-2 px-4 text-2xl {st.answered
+          ? st.typedOk
+            ? 'border-emerald-600 bg-emerald-50'
+            : 'border-red-600 bg-red-50'
+          : 'border-stone-900 bg-white'}"
+      />
+      {#if !st.answered}
+        <div class="grid grid-cols-2 gap-3">
+          <button class={btn.secondary} onclick={() => st.giveUp()}
+            >わからない</button
+          >
+          <button class={btn.primary} onclick={() => st.check()}>答える</button>
+        </div>
+      {:else}
+        <p
+          bind:this={feedback}
+          class="rounded-xl p-3 text-lg font-bold {st.typedOk
+            ? 'bg-emerald-50 text-emerald-800'
+            : 'bg-red-50 text-red-800'}"
+          role="status"
+          data-testid="feedback"
+        >
+          {#if st.typedOk}正解！{:else}不正解 正解は <span lang="en"
+              >{st.expected()}</span
+            >{/if}
+        </p>
+        {#if mode === "fill" && !st.typedOk && st.typed
+            .trim()
+            .toLowerCase() === w.en.toLowerCase() && st
+            .expected()
+            .toLowerCase() !== w.en.toLowerCase()}
+          <p class="text-sm text-stone-600">
+            原形ではなく、文中の形で入力します。
+          </p>
+        {/if}
+        {#if mode === "type"}
+          <Sentence word={w} class={card} />
+        {/if}
+        <button class={btn.primary} onclick={next}
+          >{st.isLast ? "結果を見る" : "次へ"}</button
+        >
+      {/if}
+    {:else}
+      {@const meanChoices = mode === "ej" || mode === "smc"}
+      <div class={card}>
+        {#if mode === "ej"}
+          <p class={label}>この英単語の意味は？</p>
+          <p class="py-4 text-center text-4xl font-black" lang="en">{w.en}</p>
+        {:else if mode === "je"}
+          <p class={label}>この意味の英単語は？</p>
+          <p class="text-2xl font-bold"><Meaning ja={w.ja} /></p>
+        {:else if mode === "fmc" || mode === "fmcja"}
+          <p class={label}>空欄に入る英単語は？</p>
+          <Sentence
+            word={w}
+            show={st.answered ? "mark" : "blank"}
+            withJa={st.answered || mode === "fmcja"}
+          />
+        {:else}
+          <p class={label}>太字の単語の意味は？</p>
+          <Sentence
+            word={w}
+            show={st.answered ? "mark" : "bold"}
+            withJa={st.answered}
+          />
+        {/if}
+      </div>
+      <div class="grid gap-2" role="group" aria-label="選択肢">
+        {#each st.choices as c, k (c.n)}
+          {@const right = c.n === w.n}
+          <button
+            class="flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 py-2 text-left text-lg {st.answered
+              ? right
+                ? 'border-emerald-600 bg-emerald-50'
+                : st.picked === k
+                  ? 'border-red-600 bg-red-50'
+                  : 'border-stone-200 bg-white opacity-60'
+              : 'border-stone-300 bg-white'}"
+            disabled={st.answered}
+            onclick={() => st.pick(k)}
+          >
+            <span
+              class="flex size-7 shrink-0 items-center justify-center rounded-full border border-stone-400 text-sm"
+              >{k + 1}</span
+            >
+            {#if meanChoices}<Meaning ja={c.ja} />{:else}<span lang="en"
+                >{c.en}</span
+              >{/if}
+          </button>
+        {/each}
+      </div>
+      {#if st.answered}
+        {@const ok = st.choices[st.picked ?? -1]?.n === w.n}
+        <p
+          bind:this={feedback}
+          class="rounded-xl p-3 text-lg font-bold {ok
+            ? 'bg-emerald-50 text-emerald-800'
+            : 'bg-red-50 text-red-800'}"
+          role="status"
+          data-testid="feedback"
+        >
+          {ok ? "正解！" : "不正解"}
+        </p>
+        {#if mode === "ej" || mode === "je"}
+          <div class={card}>
+            {#if mode === "je"}<p class="text-2xl font-bold" lang="en">
+                {w.en}
+              </p>{/if}
+            <Sentence word={w} />
+          </div>
+        {/if}
+        <button class={btn.primary} onclick={next}
+          >{st.isLast ? "結果を見る" : "次へ"}</button
+        >
+      {/if}
+    {/if}
+    {#if st.saveError}
+      <p class="text-red-700" role="alert">
+        記録を保存できませんでした: {st.saveError}
+      </p>
+    {/if}
+  </div>
+{/if}

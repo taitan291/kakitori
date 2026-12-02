@@ -1,6 +1,6 @@
 import type { VocabAttempt, VocabSession } from "../../domain/vocab/records";
 import { getVocabDB } from "./db";
-import { VOCAB_DRAFT_KEY } from "./draft";
+import { VOCAB_DRAFT_KEY } from "./drafts-repo";
 
 export interface VocabHistory {
   attempts: VocabAttempt[];

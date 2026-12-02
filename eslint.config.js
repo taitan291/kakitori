@@ -9,6 +9,54 @@ const restrict = (patterns) => ({
 
 const TYPED = ["src/**/*.ts", "functions/**/*.ts", "scripts/**/*.ts"];
 
+// 依存の向き（設計計画書 4.3）。層ごとに読み込んではいけないもの
+const LAYERS = {
+  domain: [
+    {
+      group: ["svelte", "svelte/*"],
+      message: "domain は svelte に依存しない",
+    },
+    {
+      group: [
+        "**/storage/**",
+        "**/state/**",
+        "**/screens/**",
+        "**/components/**",
+        "**/handwriting/**",
+      ],
+      message: "domain から上の層を読み込まない",
+    },
+  ],
+  storage: [
+    {
+      group: ["**/state/**", "**/screens/**", "**/components/**"],
+      message: "storage から上の層を読み込まない",
+    },
+  ],
+  state: [
+    {
+      group: ["**/screens/**"],
+      message: "state から screens を読み込まない",
+    },
+  ],
+  screens: [],
+};
+
+// 漢字（kanji/）と英単語（vocab/）は互いに読み込まず、共通の場所を通す（docs/unify-2026-12.md）
+const SUBJECTS = { kanji: "vocab", vocab: "kanji" };
+const subjectRules = Object.entries(LAYERS).flatMap(([layer, patterns]) =>
+  Object.entries(SUBJECTS).map(([subject, other]) => ({
+    files: [`src/${layer}/${subject}/**`],
+    rules: restrict([
+      ...patterns,
+      {
+        group: [`**/${other}/**`, `./${other}/**`, `../${other}/**`],
+        message: `${subject}/ から ${other}/ を読み込まない（共通の場所に置く）`,
+      },
+    ]),
+  })),
+);
+
 export default ts.config(
   { ignores: ["dist/", ".wrangler/", "node_modules/", "coverage/"] },
   js.configs.recommended,
@@ -35,22 +83,7 @@ export default ts.config(
   // 依存の向き（設計計画書 4.3）
   {
     files: ["src/domain/**"],
-    rules: restrict([
-      {
-        group: ["svelte", "svelte/*"],
-        message: "domain は svelte に依存しない",
-      },
-      {
-        group: [
-          "**/storage/**",
-          "**/state/**",
-          "**/screens/**",
-          "**/components/**",
-          "**/handwriting/**",
-        ],
-        message: "domain から上の層を読み込まない",
-      },
-    ]),
+    rules: restrict(LAYERS.domain),
   },
   {
     files: [
@@ -67,20 +100,11 @@ export default ts.config(
   },
   {
     files: ["src/storage/**"],
-    rules: restrict([
-      {
-        group: ["**/state/**", "**/screens/**", "**/components/**"],
-        message: "storage から上の層を読み込まない",
-      },
-    ]),
+    rules: restrict(LAYERS.storage),
   },
   {
     files: ["src/state/**"],
-    rules: restrict([
-      {
-        group: ["**/screens/**"],
-        message: "state から screens を読み込まない",
-      },
-    ]),
+    rules: restrict(LAYERS.state),
   },
+  ...subjectRules,
 );

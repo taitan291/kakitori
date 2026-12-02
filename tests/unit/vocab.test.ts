@@ -33,7 +33,7 @@ import {
   loadVocabDraft,
   sanitizeVocabDraft,
   saveVocabDraft,
-} from "../../src/storage/vocab/draft";
+} from "../../src/storage/vocab/drafts-repo";
 import { getVocabDB, resetVocabDBConnection } from "../../src/storage/vocab/db";
 import {
   clearVocabHistory,
@@ -41,6 +41,19 @@ import {
   loadVocabHistory,
 } from "../../src/storage/vocab/repo";
 import { candidateWords, pickWords } from "../../src/screens/vocab/start";
+import {
+  autoGrade,
+  buildPaper,
+  examCounts,
+  expectedAnswer,
+  meaningList,
+} from "../../src/domain/vocab/paper";
+import {
+  MODE_INFO,
+  PRACTICE_MODES,
+  TEST_MODES,
+  VOCAB_MODES,
+} from "../../src/domain/vocab/modes";
 import { loadSampleData } from "./helpers";
 
 const sample = parseWords(loadSampleData().vocab);
@@ -179,6 +192,79 @@ describe("出題する単語", () => {
   });
 });
 
+describe("テスト用の問題", () => {
+  it("小テスト形式は A 3・B 3・C 4 の10問。A は答えの3語＋2語の語群を共有する", () => {
+    const paper = buildPaper("exam", words, words, words, seededRng(1));
+    expect(paper.numbers).toHaveLength(10);
+    expect(new Set(paper.numbers).size).toBe(10);
+    expect(paper.kinds).toEqual([
+      ...Array(3).fill("tchoose"),
+      ...Array(3).fill("tfill"),
+      ...Array(4).fill("tmean"),
+    ]);
+    const box = paper.choices[0]!;
+    expect(box).toHaveLength(5);
+    expect(paper.choices[1]).toBe(box);
+    for (const n of paper.numbers.slice(0, 3)) expect(box).toContain(n);
+    // 語群に足した語は、ほかの問題の答えにしない
+    const extra = box.filter((n) => !paper.numbers.slice(0, 3).includes(n));
+    for (const n of extra) expect(paper.numbers).not.toContain(n);
+    expect(paper.choices.slice(3).every((c) => c.length === 0)).toBe(true);
+  });
+
+  it("単語が少ないときは同じ割合で減らし、語群は4語以上", () => {
+    expect(examCounts(10)).toEqual({ tchoose: 3, tfill: 3, tmean: 4 });
+    expect(examCounts(20)).toEqual({ tchoose: 3, tfill: 3, tmean: 4 });
+    expect(examCounts(5)).toEqual({ tchoose: 1, tfill: 1, tmean: 3 });
+    expect(examCounts(2)).toEqual({ tchoose: 0, tfill: 0, tmean: 2 });
+    const p = buildPaper("exam", words.slice(0, 5), words, words, seededRng(2));
+    expect(p.kinds).toEqual(["tchoose", "tfill", "tmean", "tmean", "tmean"]);
+    expect(p.choices[0]).toHaveLength(4);
+  });
+
+  it("A だけのテストは1問ごとに4語の語群", () => {
+    const p = buildPaper("tchoose", [w(10), w(3)], words, words, seededRng(3));
+    expect(p.kinds).toEqual(["tchoose", "tchoose"]);
+    expect(p.choices[0]).toHaveLength(4);
+    expect(p.choices[0]).toContain(10);
+    expect(p.choices[1]).toContain(3);
+    const b = buildPaper("tfill", [w(10)], words, words, seededRng(3));
+    expect(b.choices).toEqual([[]]);
+  });
+
+  it("答えは A・B が例文の中の形、C が訳。キーボードの答えを自動で採点する", () => {
+    expect(expectedAnswer(w(10), "tchoose")).toBe("studied");
+    expect(expectedAnswer(w(30), "tfill")).toBe("Science");
+    expect(expectedAnswer(w(4), "tmean")).toBe("【形】幸せな，うれしい");
+    expect(autoGrade(w(10), "tfill", " Studied ")).toBe(true);
+    expect(autoGrade(w(10), "tchoose", "study")).toBe(false);
+    expect(autoGrade(w(30), "tfill", "science")).toBe(true);
+    expect(autoGrade(w(10), "tfill", "")).toBe(false);
+    // C は訳のどれかと同じなら○、違えば自分で採点（null）
+    expect(meaningList("【名】答え【動】答える")).toEqual(["答え", "答える"]);
+    expect(meaningList("【形】幸せな，うれしい")).toEqual([
+      "幸せな",
+      "うれしい",
+    ]);
+    expect(autoGrade(w(4), "tmean", "うれしい")).toBe(true);
+    expect(autoGrade(w(4), "tmean", "幸せ")).toBe(true);
+    expect(autoGrade(w(10), "tmean", "勉強")).toBe(true);
+    expect(autoGrade(w(4), "tmean", "楽しい")).toBeNull();
+    expect(autoGrade(w(4), "tmean", " ")).toBe(false);
+  });
+
+  it("テスト用は例文に語がある単語だけ。モードはテスト用と練習用に分け、前の形も名前を持つ", () => {
+    const noSentence = [{ ...w(1), ex: "nothing" }, w(2)];
+    expect(candidateWords(noSentence, "exam", null).map((x) => x.n)).toEqual([
+      2,
+    ]);
+    expect(TEST_MODES).toEqual(["exam", "tchoose", "tfill", "tmean"]);
+    expect(PRACTICE_MODES).toContain("fmcja");
+    for (const m of VOCAB_MODES) expect(MODE_INFO[m].id).toBe(m);
+    expect(MODE_INFO.write.category).toBe("legacy");
+  });
+});
+
 describe("英単語の統計と復習", () => {
   const attempts = [
     va(1, false, 1),
@@ -203,11 +289,12 @@ describe("英単語の統計と復習", () => {
       total: 3,
     });
     expect(blocks[1]).toMatchObject({ from: 101, total: 1, size: 0 });
+    // テスト用・練習用・前の形の順
     expect(statsByMode(attempts).map((m) => m.mode)).toEqual([
-      "write",
       "flash",
-      "type",
       "ej",
+      "write",
+      "type",
     ]);
     expect(wordsSummary(attempts, words)).toMatchObject({ words: 2, total: 3 });
     expect(weakWords(byWord, 2).map((s) => s.n)).toEqual([1]);
@@ -284,6 +371,10 @@ describe("途中の書き取りの検査", () => {
     });
     expect(d?.methods).toEqual(["ink", "ink"]);
     expect(d?.typed).toEqual(["", ""]);
+    // 前の形の書き取りは B（和訳つきの穴埋め）として続ける
+    expect(d?.kinds).toEqual(["tfill", "tfill"]);
+    expect(d?.choices).toEqual([[], []]);
+    expect(d?.paperMode).toBe("tfill");
   });
 });
 
@@ -307,6 +398,9 @@ describe("英単語の保存先", () => {
       range: { from: 1, to: 25 },
       methods: ["ink", "type"],
       typed: ["", "apple"],
+      paperMode: "tfill",
+      kinds: ["tfill", "tfill"],
+      choices: [[], []],
       savedAt: "",
     });
     const loaded = await loadVocabDraft();

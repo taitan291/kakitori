@@ -9,3 +9,6 @@ export const btn = {
   small:
     "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-stone-300 bg-white px-3 text-base disabled:opacity-40",
 };
+
+/** 白いカードの枠（ホームの案内・設定の区切り・統計の数字など。漢字・英単語で共通） */
+export const card = "rounded-2xl border border-stone-200 bg-white p-4";

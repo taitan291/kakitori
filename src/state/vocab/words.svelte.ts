@@ -19,7 +19,7 @@ export interface VocabSelection {
   test: CocetTest | null;
   /** 範囲の単語（番号順） */
   words: Word[];
-  /** 範囲の説明（例: "1〜25"、"2026年 2年 後期期末 小テスト1・2"） */
+  /** 範囲の説明（例: "1〜25"、"2026年 2年 後期中間 第1回（12月8日）"） */
   label: string;
 }
 
@@ -78,12 +78,12 @@ class VocabWordsState {
     if (test) {
       const names = test.quizzes
         .filter((q) => !quizzes || quizzes.includes(q.name))
-        .map((q) => quizLabel(q.name).replace(/^小テスト/, ""));
+        .map(quizLabel);
       const all = !quizzes || names.length === test.quizzes.length;
       return {
         test,
         words: this.inTest(test, quizzes),
-        label: `${testLabel(test)}${all ? "" : ` 小テスト${names.join("・")}`}`,
+        label: `${testLabel(test)}${all ? "" : ` ${names.join("・")}`}`,
       };
     }
     const r = sanitizeVocabRange(range, this.max);

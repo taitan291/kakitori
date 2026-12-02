@@ -5,7 +5,7 @@
  *   npx tsx scripts/validate-questions.ts ../kakitori-data  … 問題データのリポジトリのフォルダー
  */
 import { readFileSync, statSync } from "node:fs";
-import { parseQuestions } from "../src/domain/questions.ts";
+import { parseQuestions } from "../src/domain/kanji/questions.ts";
 import { parseTestIndex } from "../src/domain/tests.ts";
 import { parseWords } from "../src/domain/vocab/words.ts";
 import { buildData, readDataDir } from "./lib/data-layout.ts";
