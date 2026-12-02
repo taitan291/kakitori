@@ -1,30 +1,26 @@
 import { cocetTestWords, type CocetTest } from "../tests";
-import { sortAttempts } from "../review";
 import type { SortDir } from "../stats";
+import {
+  pickWeak,
+  rate,
+  tally,
+  tallyByQuestion,
+  type QuestionTally,
+  type Tally,
+} from "../tally";
 import { VOCAB_MODES, type VocabMode } from "./modes";
 import type { VocabAttempt } from "./records";
 import type { Word, WordId } from "./words";
 
 /** 英単語の統計（仕様書 13.6） */
-export interface WordStats {
+export interface WordStats extends QuestionTally {
   questionId: WordId;
   n: number;
   /** データに無い（消された）単語なら undefined */
   word: Word | undefined;
-  total: number;
-  correct: number;
-  wrong: number;
-  /** 正答率（0〜1） */
-  rate: number;
-  /** ○×の履歴（古い順） */
-  history: boolean[];
 }
 
-export interface Tally {
-  total: number;
-  correct: number;
-  rate: number;
-}
+export type { Tally };
 
 export interface BlockStats extends Tally {
   from: number;
@@ -39,47 +35,18 @@ export interface ModeStats extends Tally {
   mode: VocabMode;
 }
 
-const rate = (correct: number, total: number) =>
-  total === 0 ? 0 : correct / total;
-
-function tally(attempts: readonly VocabAttempt[]): Tally {
-  const correct = attempts.filter((a) => a.correct).length;
-  return {
-    total: attempts.length,
-    correct,
-    rate: rate(correct, attempts.length),
-  };
-}
-
 /** 単語ごとの集計。解答のある単語だけを、番号順で返す */
 export function statsByWord(
   attempts: readonly VocabAttempt[],
   words: readonly Word[],
 ): WordStats[] {
   const byId = new Map(words.map((w) => [String(w.n), w]));
-  const map = new Map<WordId, WordStats>();
-  for (const a of sortAttempts(attempts)) {
-    let s = map.get(a.questionId);
-    if (!s) {
-      s = {
-        questionId: a.questionId,
-        n: Number(a.questionId),
-        word: byId.get(a.questionId),
-        total: 0,
-        correct: 0,
-        wrong: 0,
-        rate: 0,
-        history: [],
-      };
-      map.set(a.questionId, s);
-    }
-    s.total++;
-    if (a.correct) s.correct++;
-    else s.wrong++;
-    s.history.push(a.correct);
-  }
-  return [...map.values()]
-    .map((s) => ({ ...s, rate: rate(s.correct, s.total) }))
+  return tallyByQuestion(attempts)
+    .map((s) => ({
+      ...s,
+      n: Number(s.questionId),
+      word: byId.get(s.questionId),
+    }))
     .sort((a, b) => a.n - b.n || a.questionId.localeCompare(b.questionId));
 }
 
@@ -150,20 +117,6 @@ export function vocabOverall(attempts: readonly VocabAttempt[]): VocabOverall {
   };
 }
 
-/** 範囲の中の集計（ホーム画面の「これまでに◯語に挑戦・正答率◯%」） */
-export function rangeSummary(
-  attempts: readonly VocabAttempt[],
-  from: number,
-  to: number,
-): VocabOverall {
-  return vocabOverall(
-    attempts.filter((a) => {
-      const n = Number(a.questionId);
-      return n >= from && n <= to;
-    }),
-  );
-}
-
 /**
  * 苦手な単語。minAttempts 回以上解いた単語を、正答率の低い順、
  * 同率なら間違えた回数の多い順に並べる。正答率100%の単語は含めない。
@@ -172,9 +125,7 @@ export function weakWords(
   stats: readonly WordStats[],
   minAttempts: number,
 ): WordStats[] {
-  return stats
-    .filter((s) => s.total >= minAttempts && s.wrong > 0)
-    .sort((a, b) => a.rate - b.rate || b.wrong - a.wrong || a.n - b.n);
+  return pickWeak(stats, minAttempts, (a, b) => a.n - b.n);
 }
 
 export type WordSortKey = "n" | "rate" | "correct" | "wrong" | "total";
@@ -205,7 +156,7 @@ export function matchesWord(w: Word | undefined, query: string): boolean {
   return terms.every((t) => text.includes(t));
 }
 
-/** 選んだ単語の中の集計（テストの範囲のときに使う） */
+/** 選んだ単語の中の集計（ホーム画面の「これまでに◯語に挑戦・正答率◯%」） */
 export function wordsSummary(
   attempts: readonly VocabAttempt[],
   words: readonly Pick<Word, "n">[],
