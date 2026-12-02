@@ -2,7 +2,7 @@
  * 問題データの検査（設計計画書 5.5）。ビルド前とCIで実行する。
  *
  *   npx tsx scripts/validate-questions.ts                      … public/data/ の3つのファイル
- *   npx tsx scripts/validate-questions.ts ../kanji-study-dict  … 問題データのリポジトリのフォルダー
+ *   npx tsx scripts/validate-questions.ts ../kakitori-data  … 問題データのリポジトリのフォルダー
  */
 import { readFileSync, statSync } from "node:fs";
 import { parseQuestions } from "../src/domain/questions.ts";

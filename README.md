@@ -1,4 +1,4 @@
-# kanji-study
+# kakitori
 
 漢字の書き取りを手書きで練習するための個人用Webサイト（https://kanji.taitan.uk ）。
 例文の太字の読みを見て漢字を手書きし、正しい漢字と見比べて○×で自己採点します。間違えた問題は復習リストに入り、統計で苦手な漢字がわかります。
@@ -9,12 +9,12 @@
 
 ## リポジトリの分け方
 
-| リポジトリ                      | 公開   | 中身                                                                                                               |
-| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| `taitan291/kanji-study`（ここ） | 公開   | アプリのコード、テスト、仕様書・計画書                                                                             |
-| `taitan291/kanji-study-dict`    | 非公開 | 定期テストごとの漢字の問題 `kanji/` と COCET の英単語 `coset/`（他人の作成物・教材をもとにしているため公開しない） |
+| リポジトリ                   | 公開   | 中身                                                                                                               |
+| ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| `taitan291/kakitori`（ここ） | 公開   | アプリのコード、テスト、仕様書・計画書                                                                             |
+| `taitan291/kakitori-data`    | 非公開 | 定期テストごとの漢字の問題 `kanji/` と COCET の英単語 `coset/`（他人の作成物・教材をもとにしているため公開しない） |
 
-このリポジトリには問題データが入っていません。ビルドのときに `kanji-study-dict` から取ってきます（下の「問題データの取り込み」）。手元やテストでは、同じ並びの自作の見本データ [`example/`](example)（漢字129問・英単語30語、テスト2つずつ）で動きます。問題データの形式を知りたいときもこのフォルダーを見てください。
+このリポジトリには問題データが入っていません。ビルドのときに `kakitori-data` から取ってきます（下の「問題データの取り込み」）。手元やテストでは、同じ並びの自作の見本データ [`example/`](example)（漢字129問・英単語30語、テスト2つずつ）で動きます。問題データの形式を知りたいときもこのフォルダーを見てください。
 
 - 仕様書: [docs/spec.md](docs/spec.md)
 - 設計・実装計画書: [docs/design-plan.md](docs/design-plan.md)
@@ -31,7 +31,7 @@ npm run dev      # http://localhost:5173
 
 Nix を使わない場合は Node.js 22 を入れて `npm ci` から始めます（Cloudflare のビルドも Nix なしです）。
 
-本物の問題データで動かしたいときは、`kanji-study-dict` を隣に clone して `KANJI_DATA_DIR=../kanji-study-dict npm run dev` とします。指定しなければ見本データで動きます。
+本物の問題データで動かしたいときは、`kakitori-data` を隣に clone して `KANJI_DATA_DIR=../kakitori-data npm run dev` とします。指定しなければ見本データで動きます。
 
 | コマンド                         | 内容                                   |
 | -------------------------------- | -------------------------------------- |
@@ -60,34 +60,34 @@ npm run pages:dev                # http://localhost:8788
 - ビルドコマンドは `npm run build`、出力先は `dist`。
 - Pages の変数とシークレット（本番とプレビューの両方）:
 
-| 名前                          | 用途                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| `AUTH_USER` / `AUTH_PASSWORD` | ログインのユーザー名とパスワード                                           |
-| `AUTH_SECRET`                 | ログイン Cookie の署名用の秘密の値                                         |
-| `KANJI_DATA_TAKEN`            | `kanji-study-dict` を読むための GitHub トークン（Contents の読み取りだけ） |
+| 名前                          | 用途                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `AUTH_USER` / `AUTH_PASSWORD` | ログインのユーザー名とパスワード                                        |
+| `AUTH_SECRET`                 | ログイン Cookie の署名用の秘密の値                                      |
+| `KANJI_DATA_TAKEN`            | `kakitori-data` を読むための GitHub トークン（Contents の読み取りだけ） |
 
 設定の手順は [docs/cloudflare-setup.md](docs/cloudflare-setup.md) を参照してください。
 
 ## 問題を足す・直す
 
-問題データは教材をもとにしているため、このリポジトリには入れず、非公開リポジトリ `taitan291/kanji-study-dict` に定期テストごとに置いています（[docs/spec.md](docs/spec.md) の 9.6）。テストIDは「年-学年-定期テスト」（例: `2026-2-2E`。定期テストは `1M` 前期中間・`1E` 前期期末・`2M` 後期中間・`2E` 後期期末）です。
+問題データは教材をもとにしているため、このリポジトリには入れず、非公開リポジトリ `taitan291/kakitori-data` に定期テストごとに置いています（[docs/spec.md](docs/spec.md) の 9.6）。テストIDは「年-学年-定期テスト」（例: `2026-2-2E`。定期テストは `1M` 前期中間・`1E` 前期期末・`2M` 後期中間・`2E` 後期期末）です。
 
-1. `kanji-study-dict` を編集する。
+1. `kakitori-data` を編集する。
    - 漢字: `kanji/<テストID>/kanji.json`（形式は [docs/spec.md](docs/spec.md) の 9.2）。新しいテストはフォルダーを足す。
      - 回の番号と問題番号（ID `"49-1"` など）は一度決めたら変えない。直すときは中身だけを直す。回の番号はテストをまたいで重ならないようにする。
      - `yomi` は `furu` の中にちょうど1回出てくるようにする。
    - 英単語: 一覧は `coset/coset.csv`。テストに出る範囲は `coset/<テストID>.json` に、小テストの回ごとに番号を書く（`{"1": "1-100", "2": "101-200"}`）。
-2. 検査する: このリポジトリで `npx tsx scripts/validate-questions.ts ../kanji-study-dict`（ビルドでも自動で検査される）。
-3. `kanji-study-dict` の `main` に push すると、その GitHub Actions が Cloudflare Pages の Deploy Hook を呼んでサイトを作り直す。アプリは次に開いたとき（ネットにつながっていれば）新しい問題を読み込む。
+2. 検査する: このリポジトリで `npx tsx scripts/validate-questions.ts ../kakitori-data`（ビルドでも自動で検査される）。
+3. `kakitori-data` の `main` に push すると、その GitHub Actions が Cloudflare Pages の Deploy Hook を呼んでサイトを作り直す。アプリは次に開いたとき（ネットにつながっていれば）新しい問題を読み込む。
 
 ### 問題データの取り込み（`npm run fetch:data`）
 
-`npm run dev` と `npm run build` の最初に自動で動き、`kanji-study-dict` の `kanji/` と `coset/` をまとめて、`public/data/` に `questions.json`・`vocab.json`・`tests.json`（git には入らない）を作ります。
+`npm run dev` と `npm run build` の最初に自動で動き、`kakitori-data` の `kanji/` と `coset/` をまとめて、`public/data/` に `questions.json`・`vocab.json`・`tests.json`（git には入らない）を作ります。
 
 | 条件                                | 使うデータ                                            |
 | ----------------------------------- | ----------------------------------------------------- |
-| `KANJI_DATA_DIR` がある             | そのフォルダー（手元の `kanji-study-dict`）           |
-| `KANJI_DATA_TAKEN` がある           | GitHub から `kanji-study-dict` の中身を取得           |
+| `KANJI_DATA_DIR` がある             | そのフォルダー（手元の `kakitori-data`）              |
+| `KANJI_DATA_TAKEN` がある           | GitHub から `kakitori-data` の中身を取得              |
 | すでに `public/data/` に3つともある | そのまま                                              |
 | どれもない                          | 見本データ（`example/`、自作の漢字129問・英単語30語） |
 
@@ -120,7 +120,7 @@ Cloudflare の Pages プロジェクト → 設定 → 変数とシークレッ�
 
 ## ライセンス
 
-このリポジトリのコードと文書は [MIT ライセンス](LICENSE) です。問題データ（非公開リポジトリ `kanji-study-dict`）は含まれず、このライセンスの対象外です。
+このリポジトリのコードと文書は [MIT ライセンス](LICENSE) です。問題データ（非公開リポジトリ `kakitori-data`）は含まれず、このライセンスの対象外です。
 
 サイトに同梱しているもののライセンス:
 
