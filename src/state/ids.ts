@@ -1,3 +1,4 @@
+/** 記録・回の id（UUID。古いブラウザでは時刻と乱数） */
 export const newId = () =>
   typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()

@@ -150,8 +150,13 @@
   <HomeScreen />
 {/if}
 
-<Dialog open={launcher.waiting !== null} title="途中の回があります">
-  採点が終わっていない回があります。破棄して新しく始めますか？（破棄した回は統計に記録されません）
+<Dialog
+  open={launcher.waiting !== null}
+  title="途中の{launcher.waiting?.noun ?? '回'}があります"
+>
+  採点が終わっていない{launcher.waiting?.noun ??
+    "回"}があります。破棄して新しく始めますか？（破棄した{launcher.waiting
+    ?.noun ?? "回"}は統計に記録されません）
   {#snippet actions()}
     <button class={btn.secondary} onclick={() => launcher.cancel()}
       >やめる</button

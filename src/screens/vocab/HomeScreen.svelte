@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import CountPicker from "../../components/CountPicker.svelte";
-  import Dialog from "../../components/Dialog.svelte";
   import { btn } from "../../components/buttons";
   import {
     CATEGORIES,
@@ -17,6 +16,7 @@
   import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
   import { wordsSummary } from "../../domain/vocab/stats";
   import { blankInfo } from "../../domain/vocab/words";
+  import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
   import { vocabSettings } from "../../state/vocab/settings.svelte";
@@ -32,7 +32,6 @@
   let fromText = $state(String(initial.from));
   let toText = $state(String(initial.to));
   let notice = $state("");
-  let waiting = $state<VocabMode | null>(null);
 
   const parsed = $derived(parseRangeInput(fromText, toText, vocabWords.max));
   const range = $derived(parsed.ok ? parsed.range : initial);
@@ -94,7 +93,7 @@
       untrack(() => vocabSettings.update({ range: r }));
   });
 
-  async function start(mode: VocabMode, force = false) {
+  async function start(mode: VocabMode) {
     notice = "";
     const r = sessionRange;
     if (!ok || !r) return;
@@ -111,17 +110,11 @@
     }
     const picked = pickWords(list, vocabSettings.value.count);
     if (mode === "write") {
-      if (vocabQuiz.hasUnfinished && !force) {
-        waiting = mode;
-        return;
-      }
-      waiting = null;
-      await vocabQuiz.start(
+      await launcher.launchVocab(
         picked.map((w) => w.n),
         r,
         target === "review",
       );
-      router.go("en/write");
     } else {
       vocabStudy.start(mode, picked, r, target === "review");
       router.go("en/study");
@@ -319,19 +312,3 @@
     </section>
   {/each}
 </div>
-
-<Dialog open={waiting !== null} title="途中の書き取りがあります">
-  採点が終わっていない書き取りがあります。破棄して新しく始めますか？（破棄した回は統計に記録されません）
-  {#snippet actions()}
-    <button class={btn.secondary} onclick={() => (waiting = null)}
-      >やめる</button
-    >
-    <button
-      class={btn.danger}
-      onclick={async () => {
-        await vocabQuiz.discard();
-        if (waiting) await start(waiting, true);
-      }}>破棄して始める</button
-    >
-  {/snippet}
-</Dialog>

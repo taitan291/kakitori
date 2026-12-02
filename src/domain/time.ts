@@ -15,3 +15,6 @@ export function toLocalIso(date: Date): string {
 export function localDate(date: Date): string {
   return toLocalIso(date).slice(0, 10);
 }
+
+/** 今の時刻の toLocalIso */
+export const nowIso = (): string => toLocalIso(new Date());

@@ -17,10 +17,9 @@
     weakWords,
     type WordSortKey,
   } from "../../domain/vocab/stats";
-  import { router } from "../../state/router.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
-  import { vocabQuiz } from "../../state/vocab/quiz.svelte";
+  import { launcher } from "../../state/launcher.svelte";
   import Meaning from "./Meaning.svelte";
 
   /** 英単語の統計（仕様書 13.6）。漢字の統計と同じ考え方で、区切りは「回」の代わりに100語ごと */
@@ -58,13 +57,12 @@
   /** 苦手な単語を手書きで書き取る */
   async function writeWeak() {
     const ns = weak.map((s) => s.n).filter((n) => vocabWords.get(n));
-    if (!ns.length || vocabQuiz.hasUnfinished) return;
-    await vocabQuiz.start(
+    if (!ns.length) return;
+    await launcher.launchVocab(
       shuffle(ns, Math.random).slice(0, 20),
       { from: Math.min(...ns), to: Math.max(...ns) },
       false,
     );
-    router.go("en/write");
   }
 
   const tabs = $derived(
@@ -152,17 +150,9 @@
           </li>
         {/each}
       </ul>
-      <button
-        class={btn.primary}
-        disabled={vocabQuiz.hasUnfinished}
-        onclick={writeWeak}
+      <button class={btn.primary} onclick={writeWeak}
         >苦手な単語を書き取る（{Math.min(weak.length, 20)}語）</button
       >
-      {#if vocabQuiz.hasUnfinished}
-        <p class="text-sm text-stone-500">
-          途中の書き取りがあるときは始められません（英単語のホームから再開か破棄をしてください）。
-        </p>
-      {/if}
     {:else}
       <p class="text-stone-500">苦手な単語はまだありません。</p>
     {/if}

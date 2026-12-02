@@ -10,7 +10,7 @@ import {
   type Word,
 } from "../../domain/vocab/words";
 import { vocabHistory } from "./history.svelte";
-import { newId } from "./ids";
+import { newId } from "../ids";
 import { vocabResult } from "./result.svelte";
 import { vocabWords } from "./words.svelte";
 

@@ -3,13 +3,13 @@
   import { shuffle } from "../../domain/random";
   import { MODE_INFO, type VocabMode } from "../../domain/vocab/modes";
   import type { Word } from "../../domain/vocab/words";
+  import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
   import { vocabResult } from "../../state/vocab/result.svelte";
   import { vocabSettings } from "../../state/vocab/settings.svelte";
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
-  import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import Meaning from "./Meaning.svelte";
   import { candidateWords, pickWords } from "./start";
 
@@ -30,12 +30,11 @@
   async function run(mode: VocabMode, words: Word[], review: boolean) {
     if (!r || words.length === 0) return;
     if (mode === "write") {
-      await vocabQuiz.start(
+      await launcher.launchVocab(
         shuffle(words, Math.random).map((w) => w.n),
         r.range,
         review,
       );
-      router.go("en/write");
     } else {
       vocabStudy.start(mode, words, r.range, review);
       router.go("en/study");
