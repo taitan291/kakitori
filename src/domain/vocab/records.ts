@@ -1,6 +1,7 @@
 import type { VocabMode } from "./modes";
 import { isVocabMode } from "./modes";
 import type { WordId } from "./words";
+import { isObj, isStr } from "../guards";
 
 /** 出題範囲（番号の始まりと終わり、両端を含む） */
 export interface VocabRange {
@@ -31,11 +32,6 @@ export interface VocabSession {
   /** 復習リストから出題した回か */
   review: boolean;
 }
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-const isStr = (v: unknown): v is string =>
-  typeof v === "string" && v.length > 0;
 
 export function isVocabAttempt(v: unknown): v is VocabAttempt {
   return (
