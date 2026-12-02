@@ -1,4 +1,4 @@
-import { cocetTestWords, type CocetTest } from "../tests";
+import { cocetTestWords, type CocetQuiz, type CocetTest } from "../tests";
 import type { SortDir } from "../tally";
 import {
   pickWeak,
@@ -188,7 +188,7 @@ export function statsForWords(
 
 export interface TestStats extends GroupStats {
   test: CocetTest;
-  quizzes: (GroupStats & { name: string })[];
+  quizzes: (GroupStats & { quiz: CocetQuiz })[];
 }
 
 /** COCET のテストごと、小テストごとの集計（仕様書 13.6・9.6） */
@@ -200,7 +200,7 @@ export function statsByTest(
     test,
     ...statsForWords(attempts, cocetTestWords(test, null)),
     quizzes: test.quizzes.map((q) => ({
-      name: q.name,
+      quiz: q,
       ...statsForWords(attempts, q.words),
     })),
   }));

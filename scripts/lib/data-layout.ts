@@ -9,9 +9,11 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { isObj } from "../../src/domain/guards";
 import { parseQuestions } from "../../src/domain/kanji/questions";
 import {
   compareTests,
+  isDate,
   parseTestId,
   parseWordList,
   type CocetQuiz,
@@ -127,7 +129,22 @@ export function parseCocetTestJson(
       quizzes,
       errors: [`${path}: オブジェクト（{"1": "1-100"} の形）ではありません`],
     };
-  for (const [name, v] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [name, entry] of Object.entries(raw as Record<string, unknown>)) {
+    // {"date": "2026-12-08", "words": "351-375"} の形なら日付も持つ
+    let date: string | undefined;
+    let v = entry;
+    if (isObj(entry)) {
+      if (entry.date !== undefined) {
+        if (!isDate(entry.date)) {
+          errors.push(
+            `${path}: 小テスト「${name}」の date は "2026-12-08" の形で書いてください`,
+          );
+          continue;
+        }
+        date = entry.date;
+      }
+      v = entry.words;
+    }
     let words: number[];
     if (typeof v === "string") {
       const r = parseWordList(v);
@@ -143,7 +160,7 @@ export function parseCocetTestJson(
       words = [...new Set(v as number[])].sort((a, b) => a - b);
     } else {
       errors.push(
-        `${path}: 小テスト「${name}」は "1-100" か番号の配列で書いてください`,
+        `${path}: 小テスト「${name}」の番号は "1-100" か番号の配列で書いてください`,
       );
       continue;
     }
@@ -158,7 +175,7 @@ export function parseCocetTestJson(
       errors.push(`${path}: 小テスト「${name}」に番号がありません`);
       continue;
     }
-    quizzes.push({ name, words });
+    quizzes.push(date ? { name, date, words } : { name, words });
   }
   const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : Infinity);
   quizzes.sort(
