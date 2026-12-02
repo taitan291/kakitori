@@ -10,6 +10,10 @@ export interface VocabSettings {
   target: "all" | "review";
   /** 書き取りで最初に使う答え方（最後に選んだもの） */
   writeInput: "ink" | "type";
+  /** 範囲をテストで決めるときのテストID（仕様書 9.6）。null は番号で指定 */
+  test: string | null;
+  /** そのテストで選んだ小テスト。null はすべて */
+  quizzes: string[] | null;
 }
 
 const KEY = "kanji-study:vocab-settings";
@@ -18,6 +22,8 @@ const DEFAULTS: VocabSettings = {
   count: 0,
   target: "all",
   writeInput: "ink",
+  test: null,
+  quizzes: null,
 };
 
 export function loadVocabSettings(
@@ -39,6 +45,12 @@ export function loadVocabSettings(
           : DEFAULTS.count,
       target: v.target === "review" ? "review" : "all",
       writeInput: v.writeInput === "type" ? "type" : "ink",
+      test: typeof v.test === "string" && v.test ? v.test : null,
+      quizzes:
+        Array.isArray(v.quizzes) &&
+        v.quizzes.every((q) => typeof q === "string")
+          ? v.quizzes
+          : null,
     };
   } catch {
     return { ...DEFAULTS };

@@ -5,11 +5,13 @@
   import { shuffle } from "../../domain/random";
   import type { SortDir } from "../../domain/stats";
   import { MODE_INFO } from "../../domain/vocab/modes";
+  import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
   import {
     matchesWord,
     sortWordStats,
     statsByBlock,
     statsByMode,
+    statsByTest,
     statsByWord,
     vocabOverall,
     weakWords,
@@ -31,8 +33,9 @@
     ),
   );
   const modes = $derived(statsByMode(vocabHistory.attempts));
+  const byTest = $derived(statsByTest(vocabHistory.attempts, vocabWords.tests));
 
-  let tab = $state<"weak" | "word" | "block" | "mode">("weak");
+  let tab = $state<"weak" | "word" | "test" | "block" | "mode">("weak");
   let sortKey = $state<WordSortKey>("n");
   let sortDir = $state<SortDir>("asc");
   let query = $state("");
@@ -64,12 +67,17 @@
     router.go("en/write");
   }
 
-  const tabs = [
-    ["weak", "苦手な単語"],
-    ["word", "単語ごと"],
-    ["block", "100語ごと"],
-    ["mode", "モードごと"],
-  ] as const;
+  const tabs = $derived(
+    (
+      [
+        ["weak", "苦手な単語"],
+        ["word", "単語ごと"],
+        ["test", "テストごと"],
+        ["block", "100語ごと"],
+        ["mode", "モードごと"],
+      ] as const
+    ).filter(([k]) => k !== "test" || vocabWords.tests.length > 0),
+  );
   const cols: [WordSortKey, string][] = [
     ["n", "番号"],
     ["total", "回数"],
@@ -220,6 +228,47 @@
         </tbody>
       </table>
     </div>
+  {:else if tab === "test"}
+    <p class="text-sm text-stone-600">
+      テストの範囲（小テストを合わせたもの）と、小テストごとの記録です。
+    </p>
+    {#each byTest as t (t.test.id)}
+      <table
+        class="w-full rounded-2xl bg-white text-left"
+        data-testid="vocab-test-stats"
+      >
+        <caption class="p-2 text-left font-bold">{testLabel(t.test)}</caption>
+        <thead class="text-sm text-stone-500">
+          <tr>
+            <th class="p-2">範囲</th><th class="p-2">挑戦した単語</th><th
+              class="p-2">解答数</th
+            ><th class="p-2">正答率</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each t.quizzes as q (q.name)}
+            <tr class="border-t border-stone-100">
+              <td class="p-2"
+                >{quizLabel(q.name)}<span class="block text-xs text-stone-500"
+                  >{formatWordList(
+                    t.test.quizzes.find((x) => x.name === q.name)?.words ?? [],
+                  )}</span
+                ></td
+              >
+              <td class="p-2">{q.tried} / {q.size}</td>
+              <td class="p-2">{q.total}</td>
+              <td class="p-2">{q.total ? formatRate(q.rate) : "—"}</td>
+            </tr>
+          {/each}
+          <tr class="border-t-2 border-stone-300 font-bold">
+            <td class="p-2">合計</td>
+            <td class="p-2">{t.tried} / {t.size}</td>
+            <td class="p-2">{t.total}</td>
+            <td class="p-2">{t.total ? formatRate(t.rate) : "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+    {/each}
   {:else if tab === "block"}
     <table class="w-full rounded-2xl bg-white text-left">
       <thead class="text-sm text-stone-500">

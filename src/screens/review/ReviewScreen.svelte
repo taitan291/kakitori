@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TestBadge from "../../components/TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
   import { btn } from "../../components/buttons";
   import { pickReview, resolveCount } from "../../domain/picker";
@@ -29,6 +30,7 @@
   const inRange = $derived(new Set(resolveRange(reviewQuestions, range)));
   const entries = $derived(allEntries.filter((e) => inRange.has(e.questionId)));
   const count = $derived(resolveCount(wanted, entries.length));
+  const breakdown = $derived(history.breakdownIn(questions.scope));
 
   async function start() {
     if (count === 0) return;
@@ -64,20 +66,21 @@
   <header class="flex items-center gap-3">
     <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">復習する</h1>
+    <TestBadge />
   </header>
 
   <section class="rounded-2xl border border-stone-200 bg-white p-4">
     <p class="mb-1">
-      復習リスト: <strong>{allEntries.length}</strong> 件
+      復習リスト: <strong
+        >{questions.test ? reviewQuestions.length : allEntries.length}</strong
+      > 件
     </p>
-    {#if history.breakdown.length > 1}
+    {#if breakdown.length > 1}
       <p class="text-sm text-stone-500">
-        {history.breakdown
-          .map((n, i) => `連続正解 ${i}回: ${n}件`)
-          .join(" ／ ")}
+        {breakdown.map((n, i) => `連続正解 ${i}回: ${n}件`).join(" ／ ")}
       </p>
       <p class="mt-2 text-sm text-stone-500">
-        別々の回で {history.breakdown.length} 回続けて正解すると、リストから外れます。
+        別々の回で {breakdown.length} 回続けて正解すると、リストから外れます。
       </p>
     {:else}
       <p class="mt-2 text-sm text-stone-500">
