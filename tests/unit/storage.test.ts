@@ -6,8 +6,8 @@ import {
   clearHistory,
   commitSession,
   loadHistory,
-} from "../../src/storage/attempts-repo";
-import { getDB, resetDBConnection } from "../../src/storage/db";
+} from "../../src/storage/kanji/attempts-repo";
+import { getDB, resetDBConnection } from "../../src/storage/kanji/db";
 import {
   readLocal,
   readLocalObject,
@@ -17,9 +17,9 @@ import {
 import {
   deleteDraft,
   loadDraft,
-  sanitizeDraft,
   saveDraft,
-} from "../../src/storage/drafts-repo";
+} from "../../src/storage/kanji/drafts-repo";
+import { sanitizeDraft } from "../../src/storage/draft";
 import {
   DEFAULT_SETTINGS,
   loadSettings,

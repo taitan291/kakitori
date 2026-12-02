@@ -33,7 +33,7 @@ import {
   loadVocabDraft,
   sanitizeVocabDraft,
   saveVocabDraft,
-} from "../../src/storage/vocab/draft";
+} from "../../src/storage/vocab/drafts-repo";
 import { getVocabDB, resetVocabDBConnection } from "../../src/storage/vocab/db";
 import {
   clearVocabHistory,

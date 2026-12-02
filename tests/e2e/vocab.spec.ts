@@ -82,6 +82,40 @@ test("書き取りを中断して、あとで再開できる", async ({ page }) 
   await expect.poll(() => inkPixels(page)).toBeGreaterThan(0);
 });
 
+test("途中の書き取りがあるときに新しく始めると、漢字と同じダイアログで破棄してよいかを聞く", async ({
+  page,
+}) => {
+  await setRange(page, 3, 3);
+  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 1");
+  await page.getByRole("button", { name: "中断" }).click();
+  await page.getByRole("button", { name: "あとで再開" }).click();
+  await expect(page.getByText("途中の書き取り（1 語）")).toBeVisible();
+
+  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("途中の書き取りがあります");
+  await page.getByRole("button", { name: "やめる" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("途中の書き取り（1 語）")).toBeVisible();
+
+  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  await page.getByRole("button", { name: "破棄して始める" }).click();
+  await expect(page).toHaveURL(/#\/en\/write$/);
+  await expect(page.getByTestId("progress")).toHaveText("1 / 1");
+});
+
+test("漢字と英単語のホームに、トップと設定へのリンクがある", async ({
+  page,
+}) => {
+  for (const hash of ["#/kanji", "#/en"]) {
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole("link", { name: "設定" })).toBeVisible();
+    await page.getByRole("link", { name: "トップ" }).click();
+    await expect(page).toHaveURL(/#\/$/);
+  }
+});
+
 test("タイピング: 正しく打てば正解", async ({ page }) => {
   await setRange(page, 1, 1);
   await page.getByRole("button", { name: /タイピング/ }).click();

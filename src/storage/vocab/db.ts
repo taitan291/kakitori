@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { VocabAttempt, VocabSession } from "../../domain/vocab/records";
-import type { VocabDraft } from "./draft";
+import type { VocabDraft } from "./drafts-repo";
 
 /**
  * 英単語の IndexedDB（仕様書 13.5）。漢字のデータベース（kanji-study）とは分けて、

@@ -9,7 +9,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { parseQuestions } from "../../src/domain/questions";
+import { parseQuestions } from "../../src/domain/kanji/questions";
 import {
   compareTests,
   parseTestId,

@@ -1,7 +1,7 @@
 import { backupFileName, createBackup } from "../domain/backup";
 import { localDate, toLocalIso } from "../domain/time";
 import { setLastExportAt } from "../storage/meta";
-import { history } from "./history.svelte";
+import { history } from "./kanji/history.svelte";
 import { vocabHistory } from "./vocab/history.svelte";
 
 /**
