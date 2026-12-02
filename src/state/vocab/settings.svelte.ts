@@ -8,10 +8,17 @@ export interface VocabSettings {
   count: number;
   /** 出題する単語: 範囲のすべて / 範囲の中の復習リスト */
   target: "all" | "review";
+  /** 書き取りで最初に使う答え方（最後に選んだもの） */
+  writeInput: "ink" | "type";
 }
 
 const KEY = "kanji-study:vocab-settings";
-const DEFAULTS: VocabSettings = { range: null, count: 0, target: "all" };
+const DEFAULTS: VocabSettings = {
+  range: null,
+  count: 0,
+  target: "all",
+  writeInput: "ink",
+};
 
 export function loadVocabSettings(
   storage: Storage | undefined = globalThis.localStorage,
@@ -31,6 +38,7 @@ export function loadVocabSettings(
           ? Math.floor(v.count)
           : DEFAULTS.count,
       target: v.target === "review" ? "review" : "all",
+      writeInput: v.writeInput === "type" ? "type" : "ink",
     };
   } catch {
     return { ...DEFAULTS };

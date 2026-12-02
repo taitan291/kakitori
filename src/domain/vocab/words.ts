@@ -218,3 +218,17 @@ export function makeChoices(
   }
   return shuffle([w, ...out], rng);
 }
+
+/**
+ * 打った答えが合っているか（タイピングと、書き取りをキーボードで答えたとき）。
+ * 同じ訳を持つ単語のどれかと一致すれば正解。spellings は spellingsByMeaning の結果
+ */
+export function isTypedCorrect(
+  w: Word,
+  typed: string,
+  spellings: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  const v = normalizeAnswer(typed);
+  if (!v) return false;
+  return (spellings.get(w.ja) ?? [normalizeAnswer(w.en)]).includes(v);
+}

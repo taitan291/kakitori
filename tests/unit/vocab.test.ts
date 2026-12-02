@@ -21,14 +21,20 @@ import {
 import {
   blankInfo,
   findHits,
+  isTypedCorrect,
   makeChoices,
   normalizeAnswer,
   parseWords,
   sentenceParts,
+  spellingsByMeaning,
   splitMeaning,
   type Word,
 } from "../../src/domain/vocab/words";
-import { loadVocabDraft, saveVocabDraft } from "../../src/storage/vocab/draft";
+import {
+  loadVocabDraft,
+  sanitizeVocabDraft,
+  saveVocabDraft,
+} from "../../src/storage/vocab/draft";
 import { getVocabDB, resetVocabDBConnection } from "../../src/storage/vocab/db";
 import {
   clearVocabHistory,
@@ -107,6 +113,15 @@ describe("英単語のデータ", () => {
 
   it("入力の比べ方は全角・大文字・前後の空白を無視する", () => {
     expect(normalizeAnswer(" Ａｐｐｌｅ ")).toBe("apple");
+  });
+
+  it("打った答えは、同じ訳を持つ単語のどれでも正解", () => {
+    const list = [w(1), { ...w(2), ja: w(1).ja, en: "ringo" }];
+    const sp = spellingsByMeaning(list);
+    expect(isTypedCorrect(w(1), " Apple", sp)).toBe(true);
+    expect(isTypedCorrect(w(1), "ringo", sp)).toBe(true);
+    expect(isTypedCorrect(w(1), "aple", sp)).toBe(false);
+    expect(isTypedCorrect(w(1), "", sp)).toBe(false);
   });
 
   it("4択は正解と、訳もつづりも違う3語", () => {
@@ -254,6 +269,26 @@ describe("バックアップに英単語を入れる", () => {
   });
 });
 
+describe("途中の書き取りの検査", () => {
+  it("答え方と打った答えがない古い保存は、手書き・空にそろえる", () => {
+    const d = sanitizeVocabDraft({
+      quiz: {
+        sessionId: "q",
+        mode: "normal",
+        startedAt: "x",
+        questionIds: ["1", "2"],
+        index: 0,
+        phase: "answering",
+        grades: [],
+      },
+      inks: [],
+      range: { from: 1, to: 2 },
+    });
+    expect(d?.methods).toEqual(["ink", "ink"]);
+    expect(d?.typed).toEqual(["", ""]);
+  });
+});
+
 describe("英単語の保存先", () => {
   afterEach(async () => {
     await clearVocabHistory();
@@ -272,9 +307,14 @@ describe("英単語の保存先", () => {
       },
       inks: [[], []],
       range: { from: 1, to: 25 },
+      methods: ["ink", "type"],
+      typed: ["", "apple"],
       savedAt: "",
     });
-    expect((await loadVocabDraft())?.range).toEqual({ from: 1, to: 25 });
+    const loaded = await loadVocabDraft();
+    expect(loaded?.range).toEqual({ from: 1, to: 25 });
+    expect(loaded?.methods).toEqual(["ink", "type"]);
+    expect(loaded?.typed).toEqual(["", "apple"]);
     await commitVocabSession(
       {
         id: "q1",

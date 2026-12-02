@@ -10,7 +10,13 @@ export const VOCAB_DRAFT_KEY = "current";
  */
 export interface VocabDraft extends Draft {
   range: VocabRange;
+  /** 各問題の答え方（手書き / キーボード。仕様書 13.4） */
+  methods: InputMethod[];
+  /** キーボードで打った答え（手書きの問題は空） */
+  typed: string[];
 }
+
+export type InputMethod = "ink" | "type";
 
 /** 書き込みが確定する（トランザクションが終わる）まで待つ。直後に閉じても消えないように */
 export async function saveVocabDraft(draft: VocabDraft): Promise<void> {
@@ -35,7 +41,16 @@ export function sanitizeVocabDraft(value: unknown): VocabDraft | null {
     Number.isInteger(from) && Number.isInteger(to) && from >= 1 && from <= to
       ? { from, to }
       : { from: 1, to: 1 };
-  return { ...d, range };
+  const v = value as { methods?: unknown; typed?: unknown };
+  const n = d.quiz.questionIds.length;
+  const methods = Array.from({ length: n }, (_, i): InputMethod =>
+    Array.isArray(v.methods) && v.methods[i] === "type" ? "type" : "ink",
+  );
+  const typed = Array.from({ length: n }, (_, i) => {
+    const t = Array.isArray(v.typed) ? (v.typed as unknown[])[i] : "";
+    return typeof t === "string" ? t : "";
+  });
+  return { ...d, range, methods, typed };
 }
 
 export async function deleteVocabDraft(): Promise<void> {

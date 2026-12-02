@@ -11,27 +11,34 @@ import {
 } from "../../domain/quiz-session";
 import { toLocalIso } from "../../domain/time";
 import type { VocabRange } from "../../domain/vocab/records";
+import { isTypedCorrect } from "../../domain/vocab/words";
 import { compactOps, hasInk, type Op } from "../../handwriting/strokes";
 import {
   deleteVocabDraft,
   loadVocabDraft,
   saveVocabDraft,
+  type InputMethod,
   type VocabDraft,
 } from "../../storage/vocab/draft";
 import { vocabHistory } from "./history.svelte";
 import { newId } from "./ids";
 import { vocabResult } from "./result.svelte";
+import { vocabSettings } from "./settings.svelte";
+import { vocabWords } from "./words.svelte";
 
 const SAVE_DELAY_MS = 500;
 
 /**
- * 英単語の手書きの書き取り（仕様書 13.4）。漢字の出題（active-quiz）と同じ流れで、
+ * 英単語の書き取り（仕様書 13.4）。漢字の出題（active-quiz）と同じ流れで、
  * 解答 → 自己採点 → 確定。手書きは確定まで IndexedDB に保存しておく。
+ * 1問ずつ「手書き」か「キーボード」で答えられ、キーボードの問題は採点に進むときに自動で○×を付ける。
  */
 class VocabWriteState {
   quiz = $state.raw<QuizState | null>(null);
   range = $state.raw<VocabRange>({ from: 1, to: 1 });
   inks = $state.raw<Op[][]>([]);
+  methods = $state.raw<InputMethod[]>([]);
+  typed = $state.raw<string[]>([]);
   pending = $state.raw<VocabDraft | null>(null);
   saveError = $state("");
   #timer: ReturnType<typeof setTimeout> | null = null;
@@ -44,6 +51,8 @@ class VocabWriteState {
     if (!this.pending) return;
     this.quiz = this.pending.quiz;
     this.inks = this.pending.inks;
+    this.methods = this.pending.methods;
+    this.typed = this.pending.typed;
     this.range = this.pending.range;
     this.pending = null;
   }
@@ -64,7 +73,31 @@ class VocabWriteState {
       questionIds: numbers.map(String),
     });
     this.inks = numbers.map(() => []);
+    const method = vocabSettings.value.writeInput;
+    this.methods = numbers.map(() => method);
+    this.typed = numbers.map(() => "");
     await this.saveNow();
+  }
+
+  /** i 問目の答え方を変える。次の問題からもこの答え方で始める */
+  setMethod(index: number, method: InputMethod) {
+    const methods = [...this.methods];
+    for (let i = index; i < methods.length; i++) {
+      // まだ何も答えていない後の問題も同じ答え方にそろえる
+      if (i === index || (!hasInk(this.inks[i] ?? []) && !this.typed[i]))
+        methods[i] = method;
+    }
+    this.methods = methods;
+    if (vocabSettings.value.writeInput !== method)
+      vocabSettings.update({ writeInput: method });
+    this.scheduleSave();
+  }
+
+  setTyped(index: number, text: string) {
+    const typed = [...this.typed];
+    typed[index] = text;
+    this.typed = typed;
+    this.scheduleSave();
   }
 
   setInk(index: number, ops: Op[]) {
@@ -81,12 +114,31 @@ class VocabWriteState {
   }
 
   blanks(): number[] {
-    return blankIndices(this.inks.map((ops) => hasInk(ops)));
+    return blankIndices(
+      this.inks.map((ops, i) =>
+        this.methods[i] === "type"
+          ? (this.typed[i] ?? "").trim() !== ""
+          : hasInk(ops),
+      ),
+    );
   }
 
+  /** 採点に進む。キーボードで答えた問題は自動で○×を付ける（採点画面で付け直せる） */
   async finish() {
     if (!this.quiz) return;
-    this.quiz = finish(this.quiz);
+    let q = finish(this.quiz);
+    q.questionIds.forEach((id, i) => {
+      if (this.methods[i] !== "type") return;
+      const w = vocabWords.get(id);
+      q = grade(
+        q,
+        i,
+        !!w && isTypedCorrect(w, this.typed[i] ?? "", vocabWords.spellings),
+      );
+    });
+    // 最初の手書きの問題から採点する（全部キーボードなら1問目）
+    const firstInk = this.methods.findIndex((m) => m !== "type");
+    this.quiz = goTo(q, Math.max(0, firstInk));
     await this.saveNow();
   }
 
@@ -124,7 +176,12 @@ class VocabWriteState {
         range: this.range,
         review,
       },
-      r.attempts.map((a) => ({ ...a, mode: "write" as const })),
+      // キーボードで答えた問題は「タイピング」の解答として記録する
+      r.attempts.map((a, i) => ({
+        ...a,
+        mode:
+          this.methods[i] === "type" ? ("type" as const) : ("write" as const),
+      })),
     );
     vocabResult.set({
       mode: "write",
@@ -135,6 +192,8 @@ class VocabWriteState {
     });
     this.quiz = null;
     this.inks = [];
+    this.methods = [];
+    this.typed = [];
     return true;
   }
 
@@ -146,10 +205,14 @@ class VocabWriteState {
       quiz: this.quiz,
       inks: this.inks,
       range: this.range,
+      methods: this.methods,
+      typed: this.typed,
       savedAt: toLocalIso(new Date()),
     };
     this.quiz = null;
     this.inks = [];
+    this.methods = [];
+    this.typed = [];
   }
 
   /** 回を破棄する（記録しない） */
@@ -157,6 +220,8 @@ class VocabWriteState {
     this.cancelTimer();
     this.quiz = null;
     this.inks = [];
+    this.methods = [];
+    this.typed = [];
     this.pending = null;
     await deleteVocabDraft();
   }
@@ -187,6 +252,8 @@ class VocabWriteState {
         quiz: this.quiz,
         inks: this.inks.map((ops) => compactOps(ops)),
         range: this.range,
+        methods: this.methods,
+        typed: this.typed,
         savedAt: toLocalIso(new Date()),
       });
       this.saveError = "";

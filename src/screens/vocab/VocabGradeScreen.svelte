@@ -113,13 +113,26 @@
       bind:clientWidth={box.w}
       bind:clientHeight={box.h}
     >
-      <p class="text-xs text-stone-500">自分の手書き</p>
-      <InkView
-        ops={vocabWrite.inks[index] ?? []}
-        size={inkWidth}
-        aspect={ENGLISH_ASPECT}
-        guide="english"
-      />
+      {#if vocabWrite.methods[index] === "type"}
+        <p class="text-xs text-stone-500">
+          自分の答え（キーボード。自動で○×を付けました。違っていたら付け直せます）
+        </p>
+        <p
+          class="min-h-16 w-full max-w-3xl rounded-xl border-2 border-stone-300 bg-white px-4 py-2 text-center text-4xl break-all"
+          lang="en"
+          data-testid="typed-answer"
+        >
+          {vocabWrite.typed[index] || "（未記入）"}
+        </p>
+      {:else}
+        <p class="text-xs text-stone-500">自分の手書き</p>
+        <InkView
+          ops={vocabWrite.inks[index] ?? []}
+          size={inkWidth}
+          aspect={ENGLISH_ASPECT}
+          guide="english"
+        />
+      {/if}
     </div>
 
     <Sentence {word} class="rounded-2xl bg-white p-3" />

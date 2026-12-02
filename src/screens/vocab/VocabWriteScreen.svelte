@@ -14,6 +14,7 @@
     type Op,
     type Tool,
   } from "../../handwriting/strokes";
+  import { tick } from "svelte";
   import { router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
@@ -23,8 +24,9 @@
   import Sentence from "./Sentence.svelte";
 
   /**
-   * 英単語の手書きの書き取り（仕様書 13.4）。意味と、空欄にした例文を見て英単語を書く。
-   * 欄は横長で、英語ノートの4本線を引く。太さは横長の欄に合わせて細くする。
+   * 英単語の書き取り（仕様書 13.4）。意味と、空欄にした例文を見て英単語を書く。
+   * 1問ずつ「手書き」か「キーボード」を選べる。
+   * 手書きの欄は横長で、英語ノートの4本線を引く。太さは横長の欄に合わせて細くする。
    */
   const PEN_SCALE = 0.5;
 
@@ -43,6 +45,21 @@
   let redoStacks = $state.raw<Record<number, Op[]>>({});
   const redo = $derived(redoStacks[index] ?? []);
   const isLast = $derived(index === total - 1);
+  const method = $derived(vocabWrite.methods[index] ?? "ink");
+  let input: HTMLInputElement | undefined = $state();
+
+  // キーボードのときは、問題が変わるたびに入力欄にカーソルを置く
+  $effect(() => {
+    void index;
+    if (method === "type") void tick().then(() => input?.focus());
+  });
+
+  function onInputKey(e: KeyboardEvent) {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    if (isLast) void toGrading();
+    else vocabWrite.goTo(index + 1);
+  }
 
   function setInk(next: Op[], nextRedo: Op[] = []) {
     vocabWrite.setInk(index, next);
@@ -104,17 +121,34 @@
         >
         <span class="text-sm text-stone-500">No.{word.n}</span>
       </div>
-      <div class="min-w-72 flex-1">
-        <ToolBar
-          {tool}
-          canUndo={canUndo(ops)}
-          canRedo={redo.length > 0}
-          onTool={(t) => (tool = t)}
-          onUndo={undoInk}
-          onRedo={redoInk}
-          onClear={() => setInk(clearAll(ops))}
-        />
+      <div
+        class="flex shrink-0 rounded-xl border border-stone-300 bg-white p-1"
+        role="group"
+        aria-label="答え方"
+      >
+        {#each [["ink", "手書き"], ["type", "キーボード"]] as const as [m, label] (m)}
+          <button
+            class="min-h-10 rounded-lg px-3 text-base {method === m
+              ? 'bg-stone-900 font-bold text-white'
+              : 'text-stone-700'}"
+            aria-pressed={method === m}
+            onclick={() => vocabWrite.setMethod(index, m)}>{label}</button
+          >
+        {/each}
       </div>
+      {#if method === "ink"}
+        <div class="min-w-72 flex-1">
+          <ToolBar
+            {tool}
+            canUndo={canUndo(ops)}
+            canRedo={redo.length > 0}
+            onTool={(t) => (tool = t)}
+            onUndo={undoInk}
+            onRedo={redoInk}
+            onClear={() => setInk(clearAll(ops))}
+          />
+        </div>
+      {/if}
     </div>
 
     <div class="rounded-2xl bg-white p-4">
@@ -126,25 +160,50 @@
         show="blank"
         class="mt-2 [@media(max-height:500px)]:hidden"
       />
-      <p class="mt-1 text-sm text-stone-500">この意味の英単語を書きましょう</p>
+      <p class="mt-1 text-sm text-stone-500">
+        この意味の英単語を{method === "type" ? "打ちましょう" : "書きましょう"}
+      </p>
     </div>
 
-    <div class="min-h-0 flex-1">
-      {#key index}
-        <HandwritingCanvas
-          {ops}
-          {tool}
-          aspect={ENGLISH_ASPECT}
-          guide="english"
-          width={(tool === "pen"
-            ? PEN_WIDTHS[settings.value.penWidth]
-            : ERASER_WIDTH) * PEN_SCALE}
-          penOnly={settings.value.penOnly}
-          onchange={(o) => setInk(o)}
-          label="{index + 1}問目の手書き欄"
+    {#if method === "type"}
+      <div class="flex min-h-0 flex-1 flex-col gap-2">
+        <input
+          bind:this={input}
+          value={vocabWrite.typed[index] ?? ""}
+          oninput={(e) => vocabWrite.setTyped(index, e.currentTarget.value)}
+          onkeydown={onInputKey}
+          type="text"
+          lang="en"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint={isLast ? "done" : "next"}
+          placeholder="英単語を入力"
+          aria-label="{index + 1}問目の答え"
+          class="min-h-16 rounded-xl border-2 border-stone-900 bg-white px-4 text-3xl"
         />
-      {/key}
-    </div>
+        <p class="text-sm text-stone-500">
+          Enter で次の問題へ。打った答えは、採点に進むと自動で○×が付きます。
+        </p>
+      </div>
+    {:else}
+      <div class="min-h-0 flex-1">
+        {#key index}
+          <HandwritingCanvas
+            {ops}
+            {tool}
+            aspect={ENGLISH_ASPECT}
+            guide="english"
+            width={(tool === "pen"
+              ? PEN_WIDTHS[settings.value.penWidth]
+              : ERASER_WIDTH) * PEN_SCALE}
+            penOnly={settings.value.penOnly}
+            onchange={(o) => setInk(o)}
+            label="{index + 1}問目の手書き欄"
+          />
+        {/key}
+      </div>
+    {/if}
 
     <div class="flex items-center justify-between gap-2">
       <button

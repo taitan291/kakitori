@@ -4,6 +4,7 @@ import { choiceDirection, type VocabMode } from "../../domain/vocab/modes";
 import type { VocabRange, VocabSession } from "../../domain/vocab/records";
 import {
   blankInfo,
+  isTypedCorrect,
   makeChoices,
   normalizeAnswer,
   type Word,
@@ -134,9 +135,7 @@ class VocabStudyState {
     const ok =
       this.mode === "fill"
         ? v === normalizeAnswer(this.expected())
-        : (vocabWords.spellings.get(w.ja) ?? [normalizeAnswer(w.en)]).includes(
-            v,
-          );
+        : isTypedCorrect(w, this.typed, vocabWords.spellings);
     this.typedOk = ok;
     await this.record(ok);
   }

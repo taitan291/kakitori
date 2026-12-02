@@ -123,3 +123,50 @@ test("単語一覧: 範囲の単語と、全体からの検索", async ({ page }
   await page.getByLabel("文字で探す").fill("図書館");
   await expect(page.getByTestId("word-list")).toContainText("library");
 });
+
+test("書き取り: 1問ずつ手書きとキーボードを切り替えられ、打った問題は自動で○×", async ({
+  page,
+}) => {
+  await setRange(page, 1, 2);
+  await page.getByRole("button", { name: /手書きの書き取り/ }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 2");
+
+  // 1問目はキーボードで正しく打つ（順番はランダムなので意味から答えを決める）
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  const meaning = await page.getByTestId("write-meaning").innerText();
+  const answer = meaning.includes("りんご") ? "apple" : "book";
+  await page.getByLabel("1問目の答え").fill(answer);
+  await page.getByLabel("1問目の答え").press("Enter");
+
+  // 2問目もキーボードで始まる。手書きに戻して書く
+  await expect(page.getByTestId("progress")).toHaveText("2 / 2");
+  await expect(page.getByLabel("2問目の答え")).toBeVisible();
+  await page.getByRole("button", { name: "手書き", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (await page.locator("canvas").first().boundingBox())?.width ?? 0,
+    )
+    .toBeGreaterThan(100);
+  await drawOn(page);
+  await page.getByRole("button", { name: "採点へ進む" }).click();
+
+  // 手書きの問題から採点する。キーボードの問題はもう○になっている
+  await expect(page.getByRole("heading", { name: "自己採点" })).toBeVisible();
+  await expect(page.getByTestId("progress")).toHaveText("2 / 2");
+  await expect(page.getByRole("button", { name: "1問目（○）" })).toBeVisible();
+  await page.getByRole("button", { name: "正解（○）" }).click();
+  await page.getByRole("button", { name: "1問目（○）" }).click();
+  await expect(page.getByTestId("typed-answer")).toHaveText(answer);
+  await page.getByRole("button", { name: "採点を確定" }).click();
+  await expect(page.getByTestId("score")).toHaveText(/2\s*\/\s*2/);
+
+  // キーボードで答えた問題はタイピングとして記録される
+  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("link", { name: "統計" }).click();
+  await page.getByRole("tab", { name: "モードごと" }).click();
+  await expect(page.getByRole("cell", { name: "タイピング" })).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "手書きの書き取り" }),
+  ).toBeVisible();
+});
