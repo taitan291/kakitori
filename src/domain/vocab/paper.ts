@@ -32,7 +32,9 @@ export const EXAM_SIZE =
 
 /** 小テストの A の語群は、A の問題数より2語多くする（参考の小テストは3問に5語） */
 const EXAM_EXTRA_CHOICES = 2;
-const MIN_CHOICES = 4;
+const MIN_CHOICES = 3;
+/** A だけのテストの、1問ごとの語群の語数（2026-12-02 ユーザー要望で 4→3） */
+export const SINGLE_CHOICES = 3;
 
 /** n 問を A・B・C に分ける。10問なら 3・3・4。少ないときは同じ割合で、C を多めに */
 export function examCounts(n: number): Record<TestKind, number> {
@@ -88,7 +90,7 @@ function distractors(
 /**
  * テストの1回分を作る。words は出題する単語（出す順。例文に語があるものだけ）。
  * - 小テスト形式（exam）: 先頭の10語（足りなければ全部）を A・B・C の順に分ける。A は語群を1つ共有する。
- * - A・B・C だけのテスト: すべてをその形にする。A は1問ごとに4語の語群。
+ * - A・B・C だけのテスト: すべてをその形にする。A は1問ごとに3語の語群。
  */
 export function buildPaper(
   mode: TestMode,
@@ -104,7 +106,9 @@ export function buildPaper(
       kinds: words.map(() => mode),
       choices: words.map((w) =>
         mode === "tchoose"
-          ? makeChoices(w, "je", rangeWords, allWords, rng).map((c) => c.n)
+          ? makeChoices(w, "je", rangeWords, allWords, rng, SINGLE_CHOICES).map(
+              (c) => c.n,
+            )
           : [],
       ),
     };

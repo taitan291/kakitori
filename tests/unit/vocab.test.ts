@@ -212,20 +212,21 @@ describe("テスト用の問題", () => {
     expect(paper.choices.slice(3).every((c) => c.length === 0)).toBe(true);
   });
 
-  it("単語が少ないときは同じ割合で減らし、語群は4語以上", () => {
+  it("単語が少ないときは同じ割合で減らし、語群は3語以上", () => {
     expect(examCounts(10)).toEqual({ tchoose: 3, tfill: 3, tmean: 4 });
     expect(examCounts(20)).toEqual({ tchoose: 3, tfill: 3, tmean: 4 });
     expect(examCounts(5)).toEqual({ tchoose: 1, tfill: 1, tmean: 3 });
     expect(examCounts(2)).toEqual({ tchoose: 0, tfill: 0, tmean: 2 });
     const p = buildPaper("exam", words.slice(0, 5), words, words, seededRng(2));
     expect(p.kinds).toEqual(["tchoose", "tfill", "tmean", "tmean", "tmean"]);
-    expect(p.choices[0]).toHaveLength(4);
+    expect(p.choices[0]).toHaveLength(3);
   });
 
-  it("A だけのテストは1問ごとに4語の語群", () => {
+  it("A だけのテストは1問ごとに3語の語群", () => {
     const p = buildPaper("tchoose", [w(10), w(3)], words, words, seededRng(3));
     expect(p.kinds).toEqual(["tchoose", "tchoose"]);
-    expect(p.choices[0]).toHaveLength(4);
+    expect(p.choices[0]).toHaveLength(3);
+    expect(p.choices[1]).toHaveLength(3);
     expect(p.choices[0]).toContain(10);
     expect(p.choices[1]).toContain(3);
     const b = buildPaper("tfill", [w(10)], words, words, seededRng(3));
