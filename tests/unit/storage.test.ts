@@ -214,3 +214,30 @@ describe("端末の小さな保存（localStorage）", () => {
     expect(loadSettings(broken)).toEqual(DEFAULT_SETTINGS);
   });
 });
+
+describe("英単語の設定: 定期テストで選んだ範囲", () => {
+  it("前の形（test・quizzes）を読み、picks として使う", async () => {
+    const { loadVocabSettings } =
+      await import("../../src/state/vocab/settings.svelte");
+    const s = new MemoryStorage();
+    const key = "kanji-study:vocab-settings";
+    expect(loadVocabSettings(s).picks).toBeNull();
+    s.setItem(key, JSON.stringify({ test: "2026-2-2E", quizzes: ["1"] }));
+    expect(loadVocabSettings(s).picks).toEqual({ "2026-2-2E": ["1"] });
+    s.setItem(key, JSON.stringify({ test: "2026-2-2E", quizzes: null }));
+    expect(loadVocabSettings(s).picks).toEqual({ "2026-2-2E": null });
+    s.setItem(
+      key,
+      JSON.stringify({
+        picks: { "2026-2-2E": null, "2026-2-2M": ["2"], bad: 3 },
+        test: "old",
+      }),
+    );
+    expect(loadVocabSettings(s).picks).toEqual({
+      "2026-2-2E": null,
+      "2026-2-2M": ["2"],
+    });
+    s.setItem(key, JSON.stringify({ picks: null, test: "old" }));
+    expect(loadVocabSettings(s).picks).toBeNull();
+  });
+});
