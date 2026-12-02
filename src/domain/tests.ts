@@ -194,3 +194,119 @@ export function formatWordList(words: readonly number[]): string {
   }
   return parts.join(", ");
 }
+
+export interface RoundGroup {
+  /** その回が入っている漢字のテスト。どのテストにもない回は null */
+  test: KanjiTest | null;
+  /** 回の番号（昇順） */
+  rounds: number[];
+}
+
+/**
+ * 回を定期テストごとに分ける（出題範囲・一覧で、テストごとに区切って並べるのに使う）。
+ * 古いテストから順に並べ、どのテストにもない回は最後にまとめる。回のないテストは出さない。
+ */
+export function groupRoundsByTest(
+  rounds: readonly number[],
+  tests: readonly KanjiTest[],
+): RoundGroup[] {
+  const left = new Set(rounds);
+  const groups: RoundGroup[] = [];
+  for (const test of [...tests].sort((a, b) => compareTests(b, a))) {
+    const mine = test.rounds.filter((r) => left.has(r)).sort((a, b) => a - b);
+    for (const r of mine) left.delete(r);
+    if (mine.length > 0) groups.push({ test, rounds: mine });
+  }
+  if (left.size > 0)
+    groups.push({ test: null, rounds: [...left].sort((a, b) => a - b) });
+  return groups;
+}
+
+/**
+ * 英単語の範囲を定期テストで決めるときに選んだもの（テストID → 小テストの回。null はそのテストのすべて）。
+ * 入っていないテストは選んでいない。いくつかのテストをまたいで選べる。
+ */
+export type TestPicks = Readonly<Record<string, readonly string[] | null>>;
+
+/** 保存してあった TestPicks を読む。形が違えば null */
+export function parseTestPicks(v: unknown): TestPicks | null {
+  if (!isObj(v)) return null;
+  const out: Record<string, string[] | null> = {};
+  for (const [id, q] of Object.entries(v)) {
+    if (q === null) out[id] = null;
+    else if (Array.isArray(q) && q.every((x) => typeof x === "string"))
+      out[id] = [...q];
+  }
+  return out;
+}
+
+/** 選んだテスト・小テストの単語の番号（昇順・重複なし）。一覧にないテストは無視する */
+export function pickedWords(
+  tests: readonly CocetTest[],
+  picks: TestPicks,
+): number[] {
+  const set = new Set<number>();
+  for (const t of tests) {
+    if (!(t.id in picks)) continue;
+    for (const n of cocetTestWords(t, picks[t.id] ?? null)) set.add(n);
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+/** 選んだテストのうち、一覧にあって小テストが1つ以上選ばれているもの（一覧の順） */
+export function pickedTests(
+  tests: readonly CocetTest[],
+  picks: TestPicks,
+): CocetTest[] {
+  return tests.filter(
+    (t) =>
+      t.id in picks &&
+      t.quizzes.some((q) => {
+        const on = picks[t.id];
+        return !on || on.includes(q.name);
+      }),
+  );
+}
+
+/** 小テストを1つ選ぶ・外す。そのテストの小テストがすべて選ばれたら null、1つもなければテストごと外す */
+export function toggleQuizPick(
+  picks: TestPicks,
+  test: CocetTest,
+  name: string,
+): TestPicks {
+  const all = test.quizzes.map((q) => q.name);
+  const cur = test.id in picks ? (picks[test.id] ?? all) : [];
+  const next = all.filter((n) =>
+    n === name ? !cur.includes(n) : cur.includes(n),
+  );
+  return setTestPick(picks, test, next.length === all.length ? null : next);
+}
+
+/** テストの選び方を変える（undefined か空の配列はテストごと外す） */
+export function setTestPick(
+  picks: TestPicks,
+  test: CocetTest,
+  quizzes: readonly string[] | null | undefined,
+): TestPicks {
+  const rest = Object.fromEntries(
+    Object.entries(picks).filter(([id]) => id !== test.id),
+  );
+  if (quizzes === undefined || (quizzes && quizzes.length === 0)) return rest;
+  return { ...rest, [test.id]: quizzes };
+}
+
+/** 範囲の説明（例: "2026年 2年 後期期末、2026年 2年 後期中間 第1回（12月8日）"） */
+export function picksLabel(
+  tests: readonly CocetTest[],
+  picks: TestPicks,
+): string {
+  return pickedTests(tests, picks)
+    .map((t) => {
+      const on = picks[t.id];
+      const names = t.quizzes.filter((q) => !on || on.includes(q.name));
+      return names.length === t.quizzes.length
+        ? testLabel(t)
+        : `${testLabel(t)} ${names.map(quizLabel).join("・")}`;
+    })
+    .join("、");
+}

@@ -1,8 +1,10 @@
 import {
   cocetTestWords,
-  quizLabel,
-  testLabel,
+  pickedTests,
+  pickedWords,
+  picksLabel,
   type CocetTest,
+  type TestPicks,
 } from "../../domain/tests";
 import { sanitizeVocabRange } from "../../domain/vocab/records";
 import {
@@ -15,11 +17,11 @@ import { loadTestIndex } from "../test-index";
 import { vocabSettings } from "./settings.svelte";
 
 export interface VocabSelection {
-  /** 範囲をテストで決めているときのテスト */
-  test: CocetTest | null;
+  /** 範囲を定期テストで決めているときの、選んだテスト（新しい順）。番号で指定なら空 */
+  tests: CocetTest[];
   /** 範囲の単語（番号順） */
   words: Word[];
-  /** 範囲の説明（例: "1〜25"、"2026年 2年 後期中間 第1回（12月8日）"） */
+  /** 範囲の説明（例: "1〜25"、"2026年 2年 後期期末 第1回（12月8日）"） */
   label: string;
 }
 
@@ -71,24 +73,29 @@ class VocabWordsState {
     });
   }
 
+  /** 定期テストで選んだ単語（番号順。仕様書 9.6） */
+  inPicks(picks: TestPicks): Word[] {
+    return pickedWords(this.tests, picks).flatMap((n) => {
+      const w = this.byN.get(n);
+      return w ? [w] : [];
+    });
+  }
+
   /** 設定に保存した範囲（ホームで選んだもの）の単語 */
   selected(): VocabSelection {
-    const { test: id, quizzes, range } = vocabSettings.value;
-    const test = this.findTest(id);
-    if (test) {
-      const names = test.quizzes
-        .filter((q) => !quizzes || quizzes.includes(q.name))
-        .map(quizLabel);
-      const all = !quizzes || names.length === test.quizzes.length;
-      return {
-        test,
-        words: this.inTest(test, quizzes),
-        label: `${testLabel(test)}${all ? "" : ` ${names.join("・")}`}`,
-      };
+    const { picks, range } = vocabSettings.value;
+    if (picks) {
+      const tests = pickedTests(this.tests, picks);
+      if (tests.length > 0)
+        return {
+          tests,
+          words: this.inPicks(picks),
+          label: picksLabel(this.tests, picks),
+        };
     }
     const r = sanitizeVocabRange(range, this.max);
     const words = this.inRange(r.from, r.to);
-    return { test: null, words, label: `${r.from}〜${r.to}` };
+    return { tests: [], words, label: `${r.from}〜${r.to}` };
   }
 
   /** 範囲の中の単語（番号順） */

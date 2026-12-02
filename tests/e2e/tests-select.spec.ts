@@ -34,8 +34,12 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   page,
 }) => {
   await page.goto("/#/en");
-  await page.getByTestId("vocab-test").selectOption("2026-2-2M");
-  const quizzes = page.getByTestId("vocab-quizzes");
+  await page.getByTestId("vocab-range-mode").selectOption("test");
+  // いちばん新しいテスト（後期中間）がすべて選ばれる
+  const group = page
+    .getByTestId("vocab-test-group")
+    .filter({ hasText: "2026年 2年 後期中間" });
+  const quizzes = group.getByTestId("vocab-quizzes");
   await expect(quizzes.getByRole("checkbox")).toHaveCount(2);
   await expect(page.getByTestId("range-words")).toContainText("20 語");
 
@@ -79,4 +83,61 @@ test("英単語の単語一覧: テストを選ぶと小テストの回ごと（
   await expect(groups.nth(1)).toContainText("第2回（12月15日）");
   await expect(page.getByTestId("list-count")).toContainText("20 語");
   await expect(page.getByTestId("word-list").nth(1)).toContainText("11");
+});
+
+test("漢字: 出題範囲の回を定期テストごとに区切り、テストの回をまとめて選べる", async ({
+  page,
+}) => {
+  await page.goto("/#/setup");
+  const groups = page.getByTestId("round-group");
+  await expect(groups).toHaveCount(2);
+  // 古いテストから
+  await expect(groups.nth(0)).toContainText("2026年 2年 前期期末");
+  await expect(groups.nth(1)).toContainText("2026年 2年 後期中間");
+  await page.getByRole("checkbox", { name: "すべての回" }).uncheck();
+  await groups
+    .nth(1)
+    .getByRole("checkbox", { name: "2026年 2年 後期中間" })
+    .check();
+  for (const r of [52, 53, 54])
+    await expect(
+      groups.nth(1).getByRole("button", { name: new RegExp(`第${r}回`) }),
+    ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    groups.nth(0).getByRole("button", { name: /第49回/ }),
+  ).toHaveAttribute("aria-pressed", "false");
+
+  // 漢字一覧もテストの見出しで区切る
+  await page.goto("/#/list");
+  await expect(page.getByTestId("list-test-head")).toHaveText([
+    "2026年 2年 前期期末",
+    "2026年 2年 後期中間",
+  ]);
+});
+
+test("英単語: 定期テストごとに区切った範囲から、テストをまたいで選べる", async ({
+  page,
+}) => {
+  await page.goto("/#/en");
+  await page.getByTestId("vocab-range-mode").selectOption("test");
+  const groups = page.getByTestId("vocab-test-group");
+  await expect(groups).toHaveCount(2);
+  await expect(page.getByTestId("range-words")).toContainText("20 語");
+  // 前期期末（21〜25 と 26・28・30）も足す
+  await groups
+    .filter({ hasText: "2026年 2年 前期期末" })
+    .getByRole("checkbox", { name: "2026年 2年 前期期末" })
+    .check();
+  await expect(page.getByTestId("range-words")).toContainText("28 語");
+
+  // 単語一覧の「ホームで選んだ範囲」は、テストと小テストの回ごとに分ける
+  await page.goto("/#/en/list");
+  await expect(page.getByTestId("list-view")).toHaveValue("");
+  await expect(page.getByTestId("list-group")).toHaveCount(4);
+  await expect(page.getByTestId("list-count")).toContainText("28 語");
+
+  // 番号で指定に戻せる
+  await page.goto("/#/en");
+  await page.getByTestId("vocab-range-mode").selectOption("number");
+  await expect(page.getByLabel("開始番号")).toBeVisible();
 });
