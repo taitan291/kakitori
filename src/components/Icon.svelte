@@ -5,6 +5,11 @@
   import undo from "@material-symbols/svg-400/rounded/undo.svg?raw";
   import redo from "@material-symbols/svg-400/rounded/redo.svg?raw";
   import deleteSweep from "@material-symbols/svg-400/rounded/delete_sweep.svg?raw";
+  import panTool from "@material-symbols/svg-400/rounded/pan_tool.svg?raw";
+  import zoomIn from "@material-symbols/svg-400/rounded/zoom_in.svg?raw";
+  import zoomOut from "@material-symbols/svg-400/rounded/zoom_out.svg?raw";
+  import fitWidth from "@material-symbols/svg-400/rounded/fit_width.svg?raw";
+  import pdf from "@material-symbols/svg-400/rounded/picture_as_pdf.svg?raw";
 
   const icons = {
     pen: stylus,
@@ -12,6 +17,11 @@
     undo,
     redo,
     clear: deleteSweep,
+    hand: panTool,
+    zoomIn,
+    zoomOut,
+    fitWidth,
+    pdf,
   } as const;
   export type IconName = keyof typeof icons;
 </script>

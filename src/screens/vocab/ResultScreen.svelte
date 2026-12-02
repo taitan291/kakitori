@@ -17,6 +17,7 @@
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
   import { candidateWords, makePaper, pickWords } from "./start";
+  import { makeSheet, rangeSubtitle } from "./sheet-make";
 
   /** 英単語の結果（岩英語の結果画面と同じ。仕様書 13.3） */
   const r = $derived(vocabResult.value);
@@ -46,7 +47,11 @@
         vocabWords.list,
         Math.random,
       );
-      await launcher.launchVocab(paper, r.range, review);
+      const sheet =
+        paper.mode === "exam"
+          ? await makeSheet(paper, rangeSubtitle(r.range))
+          : null;
+      await launcher.launchVocab(paper, r.range, review, sheet);
     } else {
       vocabStudy.start(mode, words, r.range, review);
       router.go("en/study");
@@ -74,7 +79,11 @@
         rangeWords(),
         vocabWords.list,
       );
-      await launcher.launchVocab(paper, r.range, r.review);
+      const sheet =
+        paper.mode === "exam"
+          ? await makeSheet(paper, rangeSubtitle(r.range))
+          : null;
+      await launcher.launchVocab(paper, r.range, r.review, sheet);
     } else {
       await run(mode, pickWords(list, vocabSettings.value.count), r.review);
     }

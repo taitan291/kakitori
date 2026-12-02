@@ -1,6 +1,7 @@
 import type { Mode, QuestionId, RangeSpec } from "../domain/types";
 import type { VocabPaper } from "../domain/vocab/paper";
 import type { VocabRange } from "../domain/vocab/records";
+import type { SheetLayout } from "../domain/vocab/sheet";
 import type { BaseDraft, HandwrittenQuiz } from "./handwritten-quiz.svelte";
 import { kanjiQuiz } from "./kanji/quiz.svelte";
 import { router } from "./router.svelte";
@@ -34,11 +35,16 @@ class Launcher {
   }
 
   /** 英単語のテストを始める */
-  async launchVocab(paper: VocabPaper, range: VocabRange, review: boolean) {
+  async launchVocab(
+    paper: VocabPaper,
+    range: VocabRange,
+    review: boolean,
+    sheet: SheetLayout | null = null,
+  ) {
     if (paper.numbers.length === 0) return;
     await this.whenFree(vocabQuiz, "テスト", async () => {
-      await vocabQuiz.start(paper, range, review);
-      router.go("en/write");
+      await vocabQuiz.start(paper, range, review, sheet);
+      router.go(vocabQuiz.route);
     });
   }
 

@@ -20,6 +20,7 @@ export const ROUTES = [
   "en/stats",
   "en/study",
   "en/write",
+  "en/sheet",
   "en/grade",
   "en/result",
 ] as const;

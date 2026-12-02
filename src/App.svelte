@@ -16,6 +16,7 @@
   import KanjiSetupScreen from "./screens/kanji/SetupScreen.svelte";
   import KanjiStatsScreen from "./screens/kanji/StatsScreen.svelte";
   import VocabAnswerScreen from "./screens/vocab/AnswerScreen.svelte";
+  import VocabSheetScreen from "./screens/vocab/SheetScreen.svelte";
   import VocabGradingScreen from "./screens/vocab/GradingScreen.svelte";
   import VocabHomeScreen from "./screens/vocab/HomeScreen.svelte";
   import VocabListScreen from "./screens/vocab/ListScreen.svelte";
@@ -97,6 +98,8 @@
       <VocabStudyScreen />
     {:else if router.current === "en/write"}
       <VocabAnswerScreen />
+    {:else if router.current === "en/sheet"}
+      <VocabSheetScreen />
     {:else if router.current === "en/grade"}
       <VocabGradingScreen />
     {:else if router.current === "en/result"}
