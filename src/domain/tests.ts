@@ -30,7 +30,10 @@ export interface KanjiTest extends TestInfo {
 
 /** COCET の小テスト */
 export interface CocetQuiz {
+  /** 小テストの回（"1" なら第1回） */
   name: string;
+  /** 小テストの日付（YYYY-MM-DD）。なくてもよい */
+  date?: string;
   /** 単語の番号（昇順） */
   words: number[];
 }
@@ -134,9 +137,16 @@ export function parseTestIndex(raw: unknown): TestIndex {
     if (!isObj(v) || !Array.isArray(v.quizzes)) continue;
     const t = info(v);
     if (!t) continue;
-    const quizzes = v.quizzes.filter(
-      (q): q is CocetQuiz =>
-        isObj(q) && typeof q.name === "string" && isIntList(q.words),
+    const quizzes = v.quizzes.flatMap((q): CocetQuiz[] =>
+      isObj(q) && typeof q.name === "string" && isIntList(q.words)
+        ? [
+            {
+              name: q.name,
+              words: q.words,
+              ...(isDate(q.date) ? { date: q.date } : {}),
+            },
+          ]
+        : [],
     );
     coset.push({ ...t, quizzes });
   }
@@ -157,9 +167,19 @@ export function cocetTestWords(
   return [...set].sort((a, b) => a - b);
 }
 
-/** 小テストの名前（回の番号なら「小テスト1」） */
-export function quizLabel(name: string): string {
-  return /^\d+$/.test(name) ? `小テスト${name}` : name;
+/** 日付（YYYY-MM-DD）として正しいか */
+export function isDate(v: unknown): v is string {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+}
+
+/** 小テストの名前（例: "第1回（12月8日）"）。回が数字でなければそのまま */
+export function quizLabel(q: Pick<CocetQuiz, "name" | "date">): string {
+  const name = /^\d+$/.test(q.name) ? `第${q.name}回` : q.name;
+  if (!q.date) return name;
+  const [, m, d] = q.date.split("-").map(Number);
+  return `${name}（${m}月${d}日）`;
 }
 
 /** 番号の一覧を短く書く（例: [1,2,3,5] → "1〜3, 5"） */

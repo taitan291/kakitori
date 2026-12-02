@@ -190,7 +190,7 @@
               onchange={() => toggleQuiz(q.name)}
             />
             <span
-              >{quizLabel(q.name)}<span class="ml-1 text-sm text-stone-500"
+              >{quizLabel(q)}<span class="ml-1 text-sm text-stone-500"
                 >{formatWordList(q.words)}</span
               ></span
             >

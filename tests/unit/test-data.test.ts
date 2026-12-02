@@ -12,6 +12,7 @@ import {
   parseTestId,
   parseTestIndex,
   parseWordList,
+  quizLabel,
   testLabel,
 } from "../../src/domain/tests";
 import { statsByTest } from "../../src/domain/vocab/stats";
@@ -72,6 +73,14 @@ describe("単語の番号の指定", () => {
     expect(parseWordList("3-1").ok).toBe(false);
     expect(parseWordList("a").ok).toBe(false);
     expect(parseWordList("").ok).toBe(false);
+  });
+
+  it("小テストの名前は回と日付", () => {
+    expect(quizLabel({ name: "1", date: "2026-12-08" })).toBe(
+      "第1回（12月8日）",
+    );
+    expect(quizLabel({ name: "3" })).toBe("第3回");
+    expect(quizLabel({ name: "まとめ" })).toBe("まとめ");
   });
 
   it("短く書き直せる", () => {
@@ -155,6 +164,31 @@ describe("問題データのリポジトリからサイトのデータを作る"
     expect(text).toMatch(/2026-2-1M\.json: JSON として読めません/);
   });
 
+  it("小テストに日付を付けられる。日付の形が違えば失敗する", () => {
+    const d = buildData(
+      files({
+        "coset/2026-2-2M.json": JSON.stringify({
+          "1": { date: "2026-12-08", words: "1-2" },
+          "2": [3],
+        }),
+      }),
+    );
+    expect(d.errors).toEqual([]);
+    expect(d.index.coset[0]?.quizzes).toEqual([
+      { name: "1", date: "2026-12-08", words: [1, 2] },
+      { name: "2", words: [3] },
+    ]);
+    const bad = buildData(
+      files({
+        "coset/2026-2-2M.json": JSON.stringify({
+          "1": { date: "12/8", words: "1-2" },
+          "2": { date: "2026-02-30", words: "3" },
+        }),
+      }),
+    );
+    expect(bad.errors.filter((e) => /date は/.test(e))).toHaveLength(2);
+  });
+
   it("coset.csv がなければ失敗する", () => {
     const f = files();
     f.delete("coset/coset.csv");
@@ -212,7 +246,7 @@ describe("テストの一覧（tests.json）", () => {
       [test],
     );
     expect(s).toMatchObject({ total: 3, correct: 2, tried: 2, size: 3 });
-    expect(s?.quizzes.map((q) => [q.name, q.total, q.tried])).toEqual([
+    expect(s?.quizzes.map((q) => [q.quiz.name, q.total, q.tried])).toEqual([
       ["1", 2, 1],
       ["2", 1, 1],
     ]);

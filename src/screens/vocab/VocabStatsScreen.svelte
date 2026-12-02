@@ -246,13 +246,11 @@
           </tr>
         </thead>
         <tbody>
-          {#each t.quizzes as q (q.name)}
+          {#each t.quizzes as q (q.quiz.name)}
             <tr class="border-t border-stone-100">
               <td class="p-2"
-                >{quizLabel(q.name)}<span class="block text-xs text-stone-500"
-                  >{formatWordList(
-                    t.test.quizzes.find((x) => x.name === q.name)?.words ?? [],
-                  )}</span
+                >{quizLabel(q.quiz)}<span class="block text-xs text-stone-500"
+                  >{formatWordList(q.quiz.words)}</span
                 ></td
               >
               <td class="p-2">{q.tried} / {q.size}</td>

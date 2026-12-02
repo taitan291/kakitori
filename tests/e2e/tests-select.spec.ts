@@ -39,11 +39,11 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   await expect(quizzes.getByRole("checkbox")).toHaveCount(2);
   await expect(page.getByTestId("range-words")).toContainText("20 語");
 
-  await quizzes.getByLabel(/小テスト2/).uncheck();
+  await quizzes.getByLabel(/第2回（12月15日）/).uncheck();
   await expect(page.getByTestId("range-words")).toContainText("10 語");
-  await quizzes.getByLabel(/小テスト1/).uncheck();
+  await quizzes.getByLabel(/第1回（12月8日）/).uncheck();
   await expect(page.getByRole("alert")).toContainText("小テストを1つ以上");
-  await quizzes.getByLabel(/小テスト1/).check();
+  await quizzes.getByLabel(/第1回（12月8日）/).check();
 
   await page.getByRole("radio", { name: /^すべて/ }).check();
   await page.getByRole("button", { name: /フラッシュカード/ }).click();
@@ -58,10 +58,10 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   const table = page
     .getByTestId("vocab-test-stats")
     .filter({ hasText: "2026年 2年 後期中間" });
-  await expect(table.getByRole("row", { name: /小テスト1/ })).toContainText(
-    "10 / 10",
-  );
-  await expect(table.getByRole("row", { name: /小テスト2/ })).toContainText(
-    "0 / 10",
-  );
+  await expect(
+    table.getByRole("row", { name: /第1回（12月8日）/ }),
+  ).toContainText("10 / 10");
+  await expect(
+    table.getByRole("row", { name: /第2回（12月15日）/ }),
+  ).toContainText("0 / 10");
 });
