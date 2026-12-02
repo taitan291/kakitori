@@ -7,7 +7,7 @@
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
 
-  /** 手書き以外の7つのモード（岩英語と同じ動き。仕様書 13.3） */
+  /** 練習用のモード（岩英語と同じ動き。仕様書 13.3）。前の形のタイピング・穴埋めもここで動く */
   const w = $derived(st.current);
   const mode = $derived(st.mode);
   const total = $derived(st.queue.length);
@@ -226,16 +226,20 @@
         {:else if mode === "je"}
           <p class={label}>この意味の英単語は？</p>
           <p class="text-2xl font-bold"><Meaning ja={w.ja} /></p>
-        {:else if mode === "fmc"}
+        {:else if mode === "fmc" || mode === "fmcja"}
           <p class={label}>空欄に入る英単語は？</p>
           <Sentence
             word={w}
             show={st.answered ? "mark" : "blank"}
-            withJa={st.answered}
+            withJa={st.answered || mode === "fmcja"}
           />
         {:else}
-          <p class={label}>ハイライトされた単語の意味は？</p>
-          <Sentence word={w} show="mark" withJa={st.answered} />
+          <p class={label}>太字の単語の意味は？</p>
+          <Sentence
+            word={w}
+            show={st.answered ? "mark" : "bold"}
+            withJa={st.answered}
+          />
         {/if}
       </div>
       <div class="grid gap-2" role="group" aria-label="選択肢">

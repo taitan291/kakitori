@@ -5,8 +5,9 @@ import {
   type ConfirmResult,
   type QuizState,
 } from "../../domain/quiz-session";
+import type { TestKind, TestMode } from "../../domain/vocab/modes";
+import { autoGrade, type VocabPaper } from "../../domain/vocab/paper";
 import type { VocabRange } from "../../domain/vocab/records";
-import { isTypedCorrect } from "../../domain/vocab/words";
 import {
   deleteVocabDraft,
   loadVocabDraft,
@@ -21,14 +22,18 @@ import { vocabSettings } from "./settings.svelte";
 import { vocabWords } from "./words.svelte";
 
 /**
- * 英単語の手書きの書き取り（仕様書 13.4）。流れと保存は漢字と同じ HandwrittenQuiz。
- * 違う所: 1問ずつ「手書き」か「キーボード」で答えられ、キーボードの問題は採点に進むときに自動で○×を付ける。
+ * 英単語のテスト（仕様書 13.4）。流れと保存は漢字と同じ HandwrittenQuiz。
+ * 違う所: 問題ごとに形（A 語群から選ぶ・B 和訳つきの穴埋め・C 太字の意味）があり、
+ * 1問ずつ「手書き」か「キーボード」で答えられ、キーボードの問題は採点に進むときに自動で○×を付ける。
  * 確定したら、記録を英単語の形に直して保存し、結果は vocabResult に渡す。
  */
 class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   range = $state.raw<VocabRange>({ from: 1, to: 1 });
   methods = $state.raw<InputMethod[]>([]);
   typed = $state.raw<string[]>([]);
+  paperMode = $state<TestMode>("exam");
+  kinds = $state.raw<TestKind[]>([]);
+  choices = $state.raw<number[][]>([]);
 
   constructor() {
     super({
@@ -39,16 +44,24 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   }
 
   /** quiz の mode は「normal（範囲から）/ review（復習リストから）」の意味で使う */
-  async start(numbers: number[], range: VocabRange, review: boolean) {
+  async start(paper: VocabPaper, range: VocabRange, review: boolean) {
+    const numbers = paper.numbers;
     this.begin({
       questionIds: numbers.map(String),
       mode: review ? "review" : "normal",
     });
     this.range = range;
+    this.paperMode = paper.mode;
+    this.kinds = [...paper.kinds];
+    this.choices = paper.choices.map((c) => [...c]);
     const method = vocabSettings.value.writeInput;
     this.methods = numbers.map(() => method);
     this.typed = numbers.map(() => "");
     await this.saveNow();
+  }
+
+  kindAt(i: number): TestKind {
+    return this.kinds[i] ?? "tfill";
   }
 
   /** i 問目の答え方を変える。次の問題からもこの答え方で始める */
@@ -86,20 +99,25 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
       : this.hasInkAt(i);
   }
 
-  /** キーボードで答えた問題は自動で○×を付ける（採点画面で付け直せる） */
+  /**
+   * キーボードで答えた問題は自動で○×を付ける（採点画面で付け直せる）。
+   * C（意味）で訳と一致しなかったものは付けずに残す
+   */
   protected override afterFinish(q: QuizState): QuizState {
     q.questionIds.forEach((id, i) => {
       if (this.methods[i] !== "type") return;
       const w = vocabWords.get(id);
-      q = grade(
-        q,
-        i,
-        !!w && isTypedCorrect(w, this.typed[i] ?? "", vocabWords.spellings),
-      );
+      const g = w ? autoGrade(w, this.kindAt(i), this.typed[i] ?? "") : false;
+      if (g !== null) q = grade(q, i, g);
     });
-    // 最初の手書きの問題から採点する（全部キーボードなら1問目）
-    const firstInk = this.methods.findIndex((m) => m !== "type");
-    return goTo(q, Math.max(0, firstInk));
+    // まだ○×のない最初の問題から採点する（全部付いていれば1問目）
+    return goTo(
+      q,
+      Math.max(
+        0,
+        q.grades.findIndex((g) => g === null),
+      ),
+    );
   }
 
   protected async commit(r: ConfirmResult) {
@@ -109,20 +127,16 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
         id: r.session.id,
         startedAt: r.session.startedAt,
         ...(r.session.finishedAt ? { finishedAt: r.session.finishedAt } : {}),
-        mode: "write",
+        mode: this.paperMode,
         count: r.session.count,
         range: this.range,
         review,
       },
-      // キーボードで答えた問題は「タイピング」の解答として記録する
-      r.attempts.map((a, i) => ({
-        ...a,
-        mode:
-          this.methods[i] === "type" ? ("type" as const) : ("write" as const),
-      })),
+      // 解答の記録のモードは問題の形（A・B・C）。手書きかキーボードかは分けない
+      r.attempts.map((a, i) => ({ ...a, mode: this.kindAt(i) })),
     );
     vocabResult.set({
-      mode: "write",
+      mode: this.paperMode,
       range: this.range,
       review,
       numbers: r.state.questionIds.map(Number),
@@ -136,6 +150,9 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
       range: this.range,
       methods: this.methods,
       typed: this.typed,
+      paperMode: this.paperMode,
+      kinds: this.kinds,
+      choices: this.choices,
     };
   }
 
@@ -143,11 +160,16 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     this.range = d.range;
     this.methods = d.methods;
     this.typed = d.typed;
+    this.paperMode = d.paperMode;
+    this.kinds = d.kinds;
+    this.choices = d.choices;
   }
 
   protected resetExtras() {
     this.methods = [];
     this.typed = [];
+    this.kinds = [];
+    this.choices = [];
   }
 }
 

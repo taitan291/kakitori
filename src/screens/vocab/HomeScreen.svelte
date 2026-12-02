@@ -6,12 +6,14 @@
   import UpdateBanner from "../../components/UpdateBanner.svelte";
   import { btn, card } from "../../components/buttons";
   import {
-    CATEGORIES,
     MODE_INFO,
-    VOCAB_MODES,
+    PRACTICE_MODES,
+    TEST_MODES,
+    isTestMode,
     needsSentence,
     type VocabMode,
   } from "../../domain/vocab/modes";
+  import { EXAM_LAYOUT, EXAM_SIZE } from "../../domain/vocab/paper";
   import {
     parseRangeInput,
     sanitizeVocabRange,
@@ -26,9 +28,9 @@
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
-  import { candidateWords, pickWords } from "./start";
+  import { candidateWords, makePaper, pickWords } from "./start";
 
-  /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、モードを選ぶ */
+  /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、テスト用・練習用のモードを選ぶ */
   const initial = untrack(() =>
     sanitizeVocabRange(vocabSettings.value.range, vocabWords.max),
   );
@@ -111,14 +113,17 @@
             : "この範囲には単語がありません。";
       return;
     }
-    const picked = pickWords(list, vocabSettings.value.count);
-    if (mode === "write") {
-      await launcher.launchVocab(
-        picked.map((w) => w.n),
-        r,
-        target === "review",
+    if (isTestMode(mode)) {
+      const paper = makePaper(
+        mode,
+        list,
+        vocabSettings.value.count,
+        words,
+        vocabWords.list,
       );
+      await launcher.launchVocab(paper, r, target === "review");
     } else {
+      const picked = pickWords(list, vocabSettings.value.count);
       vocabStudy.start(mode, picked, r, target === "review");
       router.go("en/study");
     }
@@ -134,8 +139,8 @@
 
   {#if vocabQuiz.pending}
     <PendingBanner
-      text="途中の書き取り（{vocabQuiz.pending.quiz.questionIds
-        .length} 語）があります。"
+      text="途中のテスト（{vocabQuiz.pending.quiz.questionIds
+        .length} 問）があります。"
       onresume={() => {
         vocabQuiz.resumePending();
         router.go(vocabQuiz.route);
@@ -266,40 +271,55 @@
     />
     {#if withSentence < words.length}
       <p class="text-sm text-stone-500">
-        文章を使う3つのモードは、例文に該当の語がある {withSentence} 語が対象です。
+        テスト用と、例文を使う練習は、例文に該当の語がある {withSentence} 語が対象です。
       </p>
     {/if}
   </section>
 
   {#if notice}<p class="text-red-700" role="alert">{notice}</p>{/if}
 
-  {#each CATEGORIES as c (c.id)}
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold">
-        {c.title}<small class="ml-2 text-sm font-normal text-stone-500"
-          >{c.sub}</small
+  {#snippet modeButton(m: VocabMode, primary: boolean)}
+    <button
+      class="flex w-full items-center gap-3 rounded-2xl border-2 p-4 text-left disabled:opacity-40 {primary
+        ? 'border-stone-900 bg-stone-900 text-white'
+        : 'border-stone-300 bg-white'}"
+      disabled={!ok}
+      onclick={() => start(m)}
+    >
+      <span class="min-w-0 flex-1">
+        <span class="block text-lg font-bold">{MODE_INFO[m].title}</span>
+        <span
+          class="block text-sm {primary ? 'text-stone-300' : 'text-stone-500'}"
+          >{MODE_INFO[m].description}</span
         >
-      </h2>
-      {#each VOCAB_MODES.filter((m) => MODE_INFO[m].category === c.id) as m (m)}
-        <button
-          class="flex w-full items-center gap-3 rounded-2xl border-2 p-4 text-left disabled:opacity-40 {m ===
-          'write'
-            ? 'border-stone-900 bg-stone-900 text-white'
-            : 'border-stone-300 bg-white'}"
-          disabled={!ok}
-          onclick={() => start(m)}
-        >
-          <span class="min-w-0 flex-1">
-            <span class="block text-lg font-bold">{MODE_INFO[m].title}</span>
-            <span
-              class="block text-sm {m === 'write'
-                ? 'text-stone-300'
-                : 'text-stone-500'}">{MODE_INFO[m].description}</span
-            >
-          </span>
-          <span aria-hidden="true" class="text-2xl">›</span>
-        </button>
-      {/each}
-    </section>
-  {/each}
+      </span>
+      <span aria-hidden="true" class="text-2xl">›</span>
+    </button>
+  {/snippet}
+
+  <section class="space-y-2" aria-labelledby="vocab-test-heading">
+    <h2 id="vocab-test-heading" class="text-lg font-bold">
+      テスト用<small class="ml-2 text-sm font-normal text-stone-500"
+        >手書きかキーボードで答え、最後にまとめて採点</small
+      >
+    </h2>
+    {#each TEST_MODES as m (m)}
+      {@render modeButton(m, m === "exam")}
+    {/each}
+    <p class="text-sm text-stone-500">
+      小テスト形式は問題数の設定に関係なく {EXAM_SIZE} 問（A {EXAM_LAYOUT.tchoose}・B
+      {EXAM_LAYOUT.tfill}・C {EXAM_LAYOUT.tmean}）です。範囲の単語が足りないときは減らします。
+    </p>
+  </section>
+
+  <section class="space-y-2" aria-labelledby="vocab-practice-heading">
+    <h2 id="vocab-practice-heading" class="text-lg font-bold">
+      練習用<small class="ml-2 text-sm font-normal text-stone-500"
+        >1問ずつその場で答え合わせ</small
+      >
+    </h2>
+    {#each PRACTICE_MODES as m (m)}
+      {@render modeButton(m, false)}
+    {/each}
+  </section>
 </div>

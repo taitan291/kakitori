@@ -8,6 +8,8 @@
   import { shuffle } from "../../domain/random";
   import type { SortDir } from "../../domain/tally";
   import { MODE_INFO } from "../../domain/vocab/modes";
+  import { EXAM_SIZE, buildPaper } from "../../domain/vocab/paper";
+  import { blankInfo, type Word } from "../../domain/vocab/words";
   import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
   import {
     matchesWord,
@@ -57,15 +59,25 @@
     }
   }
 
-  /** 苦手な単語を手書きで書き取る */
-  async function writeWeak() {
-    const ns = weak.map((s) => s.n).filter((n) => vocabWords.get(n));
-    if (!ns.length) return;
-    await launcher.launchVocab(
-      shuffle(ns, Math.random).slice(0, 20),
-      { from: Math.min(...ns), to: Math.max(...ns) },
-      false,
+  /** 苦手な単語で小テスト形式のテストをする（例文に語がある単語だけ） */
+  const weakForTest = $derived(
+    weak
+      .map((s) => vocabWords.get(s.n))
+      .filter((w): w is Word => w !== undefined && blankInfo(w) !== null),
+  );
+  async function testWeak() {
+    const list = weakForTest;
+    if (!list.length) return;
+    const ns = list.map((w) => w.n);
+    const range = { from: Math.min(...ns), to: Math.max(...ns) };
+    const paper = buildPaper(
+      "exam",
+      shuffle(list, Math.random),
+      vocabWords.inRange(range.from, range.to),
+      vocabWords.list,
+      Math.random,
     );
+    await launcher.launchVocab(paper, range, false);
   }
 
   const tabs = $derived(
@@ -132,9 +144,14 @@
           </li>
         {/each}
       </ul>
-      <button class={btn.primary} onclick={writeWeak}
-        >苦手な単語を書き取る（{Math.min(weak.length, 20)}語）</button
-      >
+      {#if weakForTest.length}
+        <button class={btn.primary} onclick={testWeak}
+          >苦手な単語で小テスト（{Math.min(
+            weakForTest.length,
+            EXAM_SIZE,
+          )}問）</button
+        >
+      {/if}
     {:else}
       <p class="text-stone-500">苦手な単語はまだありません。</p>
     {/if}
