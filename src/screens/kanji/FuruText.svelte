@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { splitFuru } from "../domain/kanji/furu";
+  import { splitFuru } from "../../domain/kanji/furu";
 
   /** 例文。yomi の部分を太字にする（仕様書 9.1）。vertical なら縦書き */
   let {

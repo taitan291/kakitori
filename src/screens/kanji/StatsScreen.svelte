@@ -2,7 +2,7 @@
   import StatCard from "../../components/StatCard.svelte";
   import TabBar from "../../components/TabBar.svelte";
   import ScreenHeader from "../../components/ScreenHeader.svelte";
-  import TestBadge from "../../components/TestBadge.svelte";
+  import TestBadge from "./TestBadge.svelte";
   import { formatRate } from "../../domain/format";
   import { btn } from "../../components/buttons";
   import { shuffle } from "../../domain/random";

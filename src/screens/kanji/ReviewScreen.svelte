@@ -1,6 +1,6 @@
 <script lang="ts">
   import ScreenHeader from "../../components/ScreenHeader.svelte";
-  import TestBadge from "../../components/TestBadge.svelte";
+  import TestBadge from "./TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
   import { btn, card } from "../../components/buttons";
   import { pickReview, resolveCount } from "../../domain/picker";
@@ -16,7 +16,7 @@
   import { launcher } from "../../state/launcher.svelte";
   import { practicePlan } from "../../state/kanji/practice-plan.svelte";
   import { router } from "../../state/router.svelte";
-  import { settings } from "../../state/kanji/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
 
   /** 復習の出題（仕様書 6.3）。連続正解の少ないもの、間違いの多いものを優先 */
   let wanted = $state(settings.value.lastCount);

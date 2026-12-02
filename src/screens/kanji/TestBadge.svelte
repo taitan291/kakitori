@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { testLabel } from "../domain/tests";
-  import { questions } from "../state/kanji/questions.svelte";
+  import { testLabel } from "../../domain/tests";
+  import { questions } from "../../state/kanji/questions.svelte";
 </script>
 
 <!-- 漢字のテストを選んでいるときに、画面の見出しの横に出す（仕様書 9.6） -->

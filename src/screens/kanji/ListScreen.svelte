@@ -1,8 +1,8 @@
 <script lang="ts">
   import ScreenHeader from "../../components/ScreenHeader.svelte";
-  import TestBadge from "../../components/TestBadge.svelte";
+  import TestBadge from "./TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import FuruText from "../../components/FuruText.svelte";
+  import FuruText from "./FuruText.svelte";
   import { btn } from "../../components/buttons";
   import {
     NO_LIST_FILTER,

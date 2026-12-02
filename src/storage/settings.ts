@@ -1,9 +1,12 @@
-import { sanitizeRange } from "../../domain/kanji/range";
-import type { RangeSpec } from "../../domain/types";
-import { PEN_WIDTHS, type PenWidth } from "../../handwriting/strokes";
-import { readLocalObject, writeLocalJson } from "../local";
+import { sanitizeRange } from "../domain/kanji/range";
+import type { RangeSpec } from "../domain/types";
+import { PEN_WIDTHS, type PenWidth } from "../handwriting/strokes";
+import { readLocalObject, writeLocalJson } from "./local";
 
-/** 端末ごとの設定（localStorage）。JSONの書き出しには含めない（仕様書 7.3） */
+/**
+ * 端末ごとの設定（localStorage の kanji-study:settings）。JSONの書き出しには含めない（仕様書 7.3）。
+ * ペンの設定は漢字・英単語で共通。出題範囲などは漢字の前回の選択（英単語の分は state/vocab/settings）
+ */
 export interface Settings {
   penWidth: PenWidth;
   penOnly: boolean;

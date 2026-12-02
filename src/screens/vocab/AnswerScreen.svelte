@@ -16,7 +16,7 @@
   } from "../../handwriting/strokes";
   import { tick } from "svelte";
   import { router } from "../../state/router.svelte";
-  import { settings } from "../../state/kanji/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import ToolBar from "../../components/ToolBar.svelte";

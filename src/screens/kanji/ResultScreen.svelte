@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FuruText from "../../components/FuruText.svelte";
+  import FuruText from "./FuruText.svelte";
   import { btn } from "../../components/buttons";
   import { wrongQuestionIds } from "../../domain/quiz-session";
   import { shuffle } from "../../domain/random";

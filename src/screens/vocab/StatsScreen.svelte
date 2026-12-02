@@ -6,7 +6,7 @@
   import { DEFAULT_CONFIG } from "../../domain/config";
   import { formatRate } from "../../domain/format";
   import { shuffle } from "../../domain/random";
-  import type { SortDir } from "../../domain/kanji/stats";
+  import type { SortDir } from "../../domain/tally";
   import { MODE_INFO } from "../../domain/vocab/modes";
   import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
   import {

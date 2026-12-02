@@ -1,6 +1,6 @@
 <script lang="ts">
   import ScreenHeader from "../../components/ScreenHeader.svelte";
-  import TestBadge from "../../components/TestBadge.svelte";
+  import TestBadge from "./TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
   import { btn, card } from "../../components/buttons";
   import {
@@ -20,7 +20,7 @@
   import { history } from "../../state/kanji/history.svelte";
   import { launcher } from "../../state/launcher.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
-  import { settings } from "../../state/kanji/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
   import RangePicker from "./RangePicker.svelte";
 
   // 前回始めたときの範囲から始める（初めてなら、すべての回）。null はまだ変えていない

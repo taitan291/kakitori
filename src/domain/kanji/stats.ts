@@ -6,6 +6,7 @@ import {
   tally,
   tallyByQuestion,
   type QuestionTally,
+  type SortDir,
   type Tally,
 } from "../tally";
 import type { Attempt, Question, QuestionId } from "../types";
@@ -98,7 +99,7 @@ export function weakQuestions(
 }
 
 export type StatsSortKey = "order" | "rate" | "correct" | "wrong" | "total";
-export type SortDir = "asc" | "desc";
+export type { SortDir };
 
 /**
  * 漢字ごとの統計を並べ替える。items は問題の順に並んでいるものとし、

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FuruText from "../../components/FuruText.svelte";
+  import FuruText from "./FuruText.svelte";
   import GradingLayout from "../../components/layout/GradingLayout.svelte";
   import InkView from "../../handwriting/InkView.svelte";
   import type { Op } from "../../handwriting/strokes";

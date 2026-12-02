@@ -8,7 +8,7 @@
   import { exportBackup } from "../../state/export";
   import { history } from "../../state/kanji/history.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
-  import { settings } from "../../state/kanji/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
   import ClearDialog from "./ClearDialog.svelte";
   import ImportDialog from "./ImportDialog.svelte";
 

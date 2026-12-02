@@ -12,6 +12,7 @@ import {
 } from "../domain/quiz-session";
 import { nowIso } from "../domain/time";
 import { compactOps, hasInk, type Op } from "../handwriting/strokes";
+import type { Draft } from "../storage/draft";
 import { newId } from "./ids";
 
 const SAVE_DELAY_MS = 500;
@@ -24,11 +25,7 @@ export interface DraftStore<D> {
 }
 
 /** 保存する回に、どちらにもある項目 */
-export interface BaseDraft {
-  quiz: QuizState;
-  inks: Op[][];
-  savedAt: string;
-}
+export type BaseDraft = Draft;
 
 /** 手書きの回の、画面の上での段階。none は回を開いていない */
 export type QuizStep = "none" | "answering" | "grading" | "confirmed";

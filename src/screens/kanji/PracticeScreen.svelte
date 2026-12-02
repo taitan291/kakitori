@@ -1,7 +1,7 @@
 <script lang="ts">
   import ScreenHeader from "../../components/ScreenHeader.svelte";
-  import TestBadge from "../../components/TestBadge.svelte";
-  import FuruText from "../../components/FuruText.svelte";
+  import TestBadge from "./TestBadge.svelte";
+  import FuruText from "./FuruText.svelte";
   import AnswerLayout from "../../components/layout/AnswerLayout.svelte";
   import { btn } from "../../components/buttons";
   import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
@@ -33,7 +33,7 @@
   import { launcher } from "../../state/launcher.svelte";
   import { practicePlan } from "../../state/kanji/practice-plan.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
-  import { settings } from "../../state/kanji/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
 
   /**

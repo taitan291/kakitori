@@ -1,6 +1,6 @@
 <script lang="ts">
   import Dialog from "../../components/Dialog.svelte";
-  import FuruText from "../../components/FuruText.svelte";
+  import FuruText from "./FuruText.svelte";
   import AnswerLayout from "../../components/layout/AnswerLayout.svelte";
   import { btn } from "../../components/buttons";
   import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
@@ -18,7 +18,7 @@
   import { kanjiQuiz } from "../../state/kanji/quiz.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
   import { router } from "../../state/router.svelte";
-  import { settings } from "../../state/kanji/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
 
   let tool = $state<Tool>("pen");

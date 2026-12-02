@@ -17,14 +17,14 @@ import {
 import {
   deleteDraft,
   loadDraft,
-  sanitizeDraft,
   saveDraft,
 } from "../../src/storage/kanji/drafts-repo";
+import { sanitizeDraft } from "../../src/storage/draft";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
   saveSettings,
-} from "../../src/storage/kanji/settings";
+} from "../../src/storage/settings";
 import { att } from "./helpers";
 
 class MemoryStorage implements Storage {

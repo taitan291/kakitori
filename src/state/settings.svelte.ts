@@ -1,8 +1,4 @@
-import {
-  loadSettings,
-  saveSettings,
-  type Settings,
-} from "../../storage/kanji/settings";
+import { loadSettings, saveSettings, type Settings } from "../storage/settings";
 
 class SettingsState {
   value = $state<Settings>(loadSettings());

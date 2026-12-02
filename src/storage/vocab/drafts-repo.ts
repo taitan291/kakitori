@@ -1,5 +1,5 @@
 import type { VocabRange } from "../../domain/vocab/records";
-import { sanitizeDraft, type Draft } from "../kanji/drafts-repo";
+import { sanitizeDraft, type Draft } from "../draft";
 import { getVocabDB } from "./db";
 
 export const VOCAB_DRAFT_KEY = "current";
