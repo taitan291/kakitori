@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// 見本（example/）には、漢字・英単語ともにテストが2つある（2026-2-前期期末、2026-2-後期中間）
+// 見本（example/）には、漢字・英単語ともにテストが2つある（2026-2-1E = 前期期末、2026-2-2M = 後期中間）
 
 test("漢字: テストを選ぶと、そのテストの回だけになり、次に開いたときも覚えている", async ({
   page,
@@ -13,7 +13,7 @@ test("漢字: テストを選ぶと、そのテストの回だけになり、次
     "2026年 2年 後期中間（63 問）",
     "2026年 2年 前期期末（66 問）",
   ]);
-  await select.selectOption("2026-2-前期期末");
+  await select.selectOption("2026-2-1E");
 
   await page.goto("/#/list");
   await expect(page.getByTestId("test-badge")).toHaveText(
@@ -24,7 +24,7 @@ test("漢字: テストを選ぶと、そのテストの回だけになり、次
 
   await page.reload();
   await page.goto("/#/kanji");
-  await expect(page.getByTestId("kanji-test")).toHaveValue("2026-2-前期期末");
+  await expect(page.getByTestId("kanji-test")).toHaveValue("2026-2-1E");
   await page.getByTestId("kanji-test").selectOption("");
   await page.goto("/#/list");
   await expect(page.getByTestId("test-badge")).toHaveCount(0);
@@ -34,7 +34,7 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   page,
 }) => {
   await page.goto("/#/en");
-  await page.getByTestId("vocab-test").selectOption("2026-2-後期中間");
+  await page.getByTestId("vocab-test").selectOption("2026-2-2M");
   const quizzes = page.getByTestId("vocab-quizzes");
   await expect(quizzes.getByRole("checkbox")).toHaveCount(2);
   await expect(page.getByTestId("range-words")).toContainText("20 語");

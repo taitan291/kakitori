@@ -70,7 +70,7 @@ npm run pages:dev                # http://localhost:8788
 
 ## 問題を足す・直す
 
-問題データは教材をもとにしているため、このリポジトリには入れず、非公開リポジトリ `taitan291/kanji-study-dict` に定期テストごとに置いています（[docs/spec.md](docs/spec.md) の 9.6）。テストIDは「年-学年-定期テスト」（例: `2026-2-後期期末`）です。
+問題データは教材をもとにしているため、このリポジトリには入れず、非公開リポジトリ `taitan291/kanji-study-dict` に定期テストごとに置いています（[docs/spec.md](docs/spec.md) の 9.6）。テストIDは「年-学年-定期テスト」（例: `2026-2-2E`。定期テストは `1M` 前期中間・`1E` 前期期末・`2M` 後期中間・`2E` 後期期末）です。
 
 1. `kanji-study-dict` を編集する。
    - 漢字: `kanji/<テストID>/kanji.json`（形式は [docs/spec.md](docs/spec.md) の 9.2）。新しいテストはフォルダーを足す。

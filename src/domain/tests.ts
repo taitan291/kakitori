@@ -6,18 +6,18 @@
  *   - coset/coset.csv             … COCET の一覧（全単語）
  *   - coset/<テストID>.json       … そのテストに出る COCET の小テストと単語の番号
  *
- * テストIDは「年-学年-定期テスト」（例: 2026-2-後期期末）。
+ * テストIDは「年-学年-定期テスト」（例: 2026-2-2E）。
  * ビルドのときに public/data/tests.json（この TestIndex）を作り、画面でテストを選べるようにする。
  */
 
 export interface TestInfo {
-  /** テストID（例: "2026-2-後期期末"） */
+  /** テストID（例: "2026-2-2E"） */
   id: string;
   /** 年（例: 2026） */
   year: number;
   /** 学年（例: 2） */
   grade: number;
-  /** 定期テスト（例: "後期期末"、略号なら "2E"） */
+  /** 定期テストの略号（例: "2E" = 後期期末） */
   term: string;
 }
 
