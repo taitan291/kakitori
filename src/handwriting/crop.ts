@@ -31,7 +31,11 @@ export function cropOps(ops: readonly Op[], r: Rect, margin = 0): Op[] {
     .map((o) => ({
       ...o,
       width: o.width / w,
-      points: o.points.map((p) => ({ x: (p.x - r.x) / w, y: (p.y - r.y) / w })),
+      points: o.points.map((p) => ({
+        ...p,
+        x: (p.x - r.x) / w,
+        y: (p.y - r.y) / w,
+      })),
     }));
 }
 
