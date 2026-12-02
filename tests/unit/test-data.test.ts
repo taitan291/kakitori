@@ -14,6 +14,14 @@ import {
   parseWordList,
   quizLabel,
   testLabel,
+  groupRoundsByTest,
+  pickedTests,
+  pickedWords,
+  picksLabel,
+  setTestPick,
+  toggleQuizPick,
+  type CocetTest,
+  type KanjiTest,
 } from "../../src/domain/tests";
 import { statsByTest } from "../../src/domain/vocab/stats";
 import type { VocabAttempt } from "../../src/domain/vocab/records";
@@ -250,5 +258,75 @@ describe("テストの一覧（tests.json）", () => {
       ["1", 2, 1],
       ["2", 1, 1],
     ]);
+  });
+});
+
+describe("定期テストで区切る", () => {
+  const kt = (id: string, rounds: number[]): KanjiTest => ({
+    ...parseTestId(id)!,
+    rounds,
+  });
+  it("回をテストごとに分ける（古いテストから。どのテストにもない回は最後）", () => {
+    const tests = [
+      kt("2026-2-2M", [52, 53, 54]),
+      kt("2026-2-1E", [49, 50, 51]),
+    ];
+    expect(
+      groupRoundsByTest([49, 50, 52, 54, 60], tests).map((g) => [
+        g.test?.id ?? null,
+        g.rounds,
+      ]),
+    ).toEqual([
+      ["2026-2-1E", [49, 50]],
+      ["2026-2-2M", [52, 54]],
+      [null, [60]],
+    ]);
+    // 回のないテストは出さない
+    expect(groupRoundsByTest([52], tests).map((g) => g.test?.id)).toEqual([
+      "2026-2-2M",
+    ]);
+  });
+
+  const ct = (id: string, quizzes: [string, number[]][]): CocetTest => ({
+    ...parseTestId(id)!,
+    quizzes: quizzes.map(([name, words]) => ({ name, words })),
+  });
+  const e = ct("2026-2-2E", [
+    ["1", [5, 6]],
+    ["2", [7, 8]],
+  ]);
+  const m = ct("2026-2-2M", [
+    ["1", [1, 2]],
+    ["2", [3, 4, 5]],
+  ]);
+  const tests = [e, m];
+
+  it("いくつかのテストをまたいで単語を選ぶ", () => {
+    expect(
+      pickedWords(tests, { "2026-2-2E": null, "2026-2-2M": ["2"] }),
+    ).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(pickedWords(tests, { nothing: null })).toEqual([]);
+    expect(
+      pickedTests(tests, { "2026-2-2M": [], "2026-2-2E": null }).map(
+        (t) => t.id,
+      ),
+    ).toEqual(["2026-2-2E"]);
+    expect(picksLabel(tests, { "2026-2-2E": null, "2026-2-2M": ["2"] })).toBe(
+      "2026年 2年 後期期末、2026年 2年 後期中間 第2回",
+    );
+  });
+
+  it("小テスト・テストを選ぶ・外す", () => {
+    let p = toggleQuizPick({}, m, "1");
+    expect(p).toEqual({ "2026-2-2M": ["1"] });
+    p = toggleQuizPick(p, m, "2");
+    expect(p).toEqual({ "2026-2-2M": null });
+    p = toggleQuizPick(p, m, "1");
+    expect(p).toEqual({ "2026-2-2M": ["2"] });
+    p = toggleQuizPick(p, m, "2");
+    expect(p).toEqual({});
+    p = setTestPick(p, e, null);
+    expect(p).toEqual({ "2026-2-2E": null });
+    expect(setTestPick(p, e, undefined)).toEqual({});
   });
 });

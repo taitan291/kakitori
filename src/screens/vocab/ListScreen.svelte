@@ -6,6 +6,7 @@
   import type { Word } from "../../domain/vocab/words";
   import { matchesWord, statsByWord } from "../../domain/vocab/stats";
   import { vocabHistory } from "../../state/vocab/history.svelte";
+  import { vocabSettings } from "../../state/vocab/settings.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
@@ -13,11 +14,16 @@
   /**
    * 英単語の一覧（岩英語の単語一覧）。ホームで選んだ範囲の単語を番号順に並べる。
    * テストを選ぶと、小テストの回ごと（日付つき）に分けて並べる（仕様書 9.6）。
+   * ホームで定期テストをいくつか選んでいるときは、テストと小テストの回ごとに分けて並べる。
    * 文字で探すときは全部の単語から探す。英単語か意味を隠して、覚えたかの確認にも使える。
    */
   const selection = untrack(() => vocabWords.selected());
   /** 表示するもの: "" はホームの範囲、テストIDならそのテストの回ごと */
-  let view = $state(untrack(() => selection.test?.id ?? ""));
+  let view = $state(
+    untrack(() => (selection.tests.length === 1 ? selection.tests[0]!.id : "")),
+  );
+  /** ホームで定期テストを選んでいるときの、選んだ小テスト */
+  const picks = untrack(() => vocabSettings.value.picks);
   const viewTest = $derived(vocabWords.findTest(view));
   let query = $state("");
   let hide = $state<"none" | "en" | "ja">("none");
@@ -52,6 +58,20 @@
         sub: formatWordList(q.words),
         words: vocabWords.inTest(viewTest, [q.name]),
       }));
+    // ホームでいくつかのテストを選んでいるときは、テストと小テストの回ごとに分ける
+    if (picks && selection.tests.length > 0)
+      return selection.tests.flatMap((t) =>
+        t.quizzes
+          .filter((q) => {
+            const on = picks[t.id];
+            return !on || on.includes(q.name);
+          })
+          .map((q) => ({
+            title: `${testLabel(t)} ${quizLabel(q)}`,
+            sub: formatWordList(q.words),
+            words: vocabWords.inTest(t, [q.name]),
+          })),
+      );
     return [{ title: null, sub: "", words: selection.words }];
   });
   const count = $derived(
