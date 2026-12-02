@@ -91,52 +91,55 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │
 │   ├── domain/                   ← 純粋なロジック（画面・保存先に依存しない）
 │   │   ├── types.ts              ← Question、Attempt、Session、Grade などの型
-│   │   ├── questions.ts          ← 問題データの読み込みと検査、ID（"49-1"）の作成・分解
-│   │   ├── furu.ts               ← 例文を「前・太字・後」の3つに分ける
-│   │   ├── range.ts              ← 出題範囲（始まり〜終わり、回の選択、足し合わせ）
-│   │   ├── picker.ts             ← 範囲からランダムに選んで並べる（乱数は外から渡す）
-│   │   ├── quiz-session.ts       ← 1回の出題の状態遷移（解答中 → 採点中 → 確定）
-│   │   ├── review.ts             ← 解答記録から復習リストと連続正解を計算
-│   │   ├── stats.ts              ← 漢字ごと・回ごと・全体の集計、苦手な漢字
-│   │   ├── backup.ts             ← バックアップJSONの作成、検査、統合（id で重複除去）
-│   │   ├── backup-migrations.ts  ← schemaVersion の変換
-│   │   └── config.ts             ← 調整できる値の初期値（卒業3回など）
+│   │   ├── quiz-session.ts       ← 手書きの回の状態遷移（解答中 → 採点中 → 確定。漢字・英単語で共通）
+│   │   ├── review.ts             ← 解答記録から復習リストと連続正解を計算（共通）
+│   │   ├── tally.ts              ← 正答率・問題ごとの集計・苦手の並べ方（共通）
+│   │   ├── picker.ts、random.ts  ← 範囲からランダムに選んで並べる（乱数は外から渡す）
+│   │   ├── tests.ts              ← 定期テストの一覧（仕様書 9.6）
+│   │   ├── backup.ts、backup-migrations.ts ← バックアップJSONの作成・検査・統合、版の変換
+│   │   ├── config.ts、time.ts、format.ts、guards.ts
+│   │   ├── kanji/                ← 漢字だけ: questions（データと ID "49-1"）、furu、range（出題範囲）、stats、kanji-list、practice
+│   │   └── vocab/                ← 英単語だけ: words、modes、records、stats
 │   │
 │   ├── handwriting/              ← 手書き（キャンバスのエンジン部分）
 │   │   ├── strokes.ts            ← ストロークと操作（ペン、消しゴム、全部消す）のデータ、1つ戻す
 │   │   ├── renderer.ts           ← ストロークを canvas に描く（大きさに合わせて拡大縮小）
 │   │   ├── input.ts              ← Pointer Events を受け、ペンのみ設定や誤操作防止を処理
-│   │   └── HandwritingCanvas.svelte  ← 上の3つをまとめた部品
+│   │   ├── guides.ts             ← 英語ノートの4本線
+│   │   └── HandwritingCanvas.svelte、InkView.svelte
 │   │
 │   ├── storage/                  ← ブラウザの保存先（IndexedDB と localStorage）
-│   │   ├── db.ts                 ← IndexedDB を開く、ストアの定義、版の更新
-│   │   ├── attempts-repo.ts      ← 解答記録・回の記録の読み書き
-│   │   ├── drafts-repo.ts        ← 未完了の回（手書き・採点途中）の読み書き
-│   │   ├── settings.ts           ← 設定（ペンの太さ、ペンのみ、最後の出題範囲など）
-│   │   ├── meta.ts               ← 最後に書き出した日時など
-│   │   └── persist.ts            ← navigator.storage.persist() の依頼と状態の確認
+│   │   ├── local.ts              ← localStorage の読み書き（保存できなくても動かす）
+│   │   ├── draft.ts              ← 採点前の回の形と検査（共通）
+│   │   ├── settings.ts           ← 端末の設定（ペンの太さ・ペンのみ＝共通、漢字の最後の出題範囲など）
+│   │   ├── meta.ts、persist.ts   ← 最後に書き出した日時、navigator.storage.persist()
+│   │   ├── kanji/                ← IndexedDB kanji-study: db、attempts-repo、drafts-repo
+│   │   └── vocab/                ← IndexedDB kanji-study-vocab: db、repo、drafts-repo
 │   │
 │   ├── state/                    ← 画面と保存・ロジックをつなぐ状態（Svelte の runes）
-│   │   ├── questions.svelte.ts   ← 問題データの取得と保持
-│   │   ├── history.svelte.ts     ← 解答記録の保持と、統計・復習の派生値
-│   │   ├── active-quiz.svelte.ts ← 今の出題の状態と、手書きの自動保存
-│   │   └── router.svelte.ts      ← ハッシュルーター
+│   │   ├── router.svelte.ts      ← ハッシュルーター
+│   │   ├── handwritten-quiz.svelte.ts ← 手書きの回の共通部分（自動保存・中断・再開・破棄・採点・確定）
+│   │   ├── launcher.svelte.ts    ← 新しい回を始める窓口（途中の回の破棄を聞く。漢字・英単語で共通）
+│   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、pwa.svelte.ts、ids.ts
+│   │   ├── kanji/                ← questions、history、quiz（kanjiQuiz）、practice-plan
+│   │   └── vocab/                ← words、history、settings、quiz（vocabQuiz）、study（手書き以外の回）、result
 │   │
-│   ├── screens/                  ← 画面（1画面1フォルダー）
-│   │   ├── home/HomeScreen.svelte
-│   │   ├── setup/SetupScreen.svelte、RangePicker.svelte
-│   │   ├── answer/AnswerScreen.svelte、ToolBar.svelte
-│   │   ├── grading/GradingScreen.svelte、GradingCard.svelte
-│   │   ├── result/ResultScreen.svelte
-│   │   ├── stats/StatsScreen.svelte、KanjiTable.svelte、WeakList.svelte
-│   │   └── settings/SettingsScreen.svelte、ImportDialog.svelte、ClearDialog.svelte
+│   ├── screens/                  ← 画面。同じ役目の画面は漢字・英単語で同じファイル名
+│   │   ├── common/               ← TopScreen、SettingsScreen（＋ImportDialog・ClearDialog）、TrialScreen
+│   │   ├── kanji/                ← HomeScreen、SetupScreen、ReviewScreen、PracticeScreen、AnswerScreen、
+│   │   │                            GradingScreen、ResultScreen、ListScreen、StatsScreen ＋ 漢字だけの部品
+│   │   └── vocab/                ← HomeScreen、StudyScreen、AnswerScreen、GradingScreen、ResultScreen、
+│   │                                ListScreen、StatsScreen ＋ 英単語だけの部品
 │   │
-│   ├── components/               ← 画面をまたいで使う小さな部品
-│   │   ├── FuruText.svelte       ← 例文（yomi を太字）
-│   │   ├── Button.svelte、Dialog.svelte、Banner.svelte
+│   ├── components/               ← 漢字・英単語で共通の部品
+│   │   ├── ScreenHeader.svelte   ← 見出し（戻る・題・設定）
+│   │   ├── PendingBanner.svelte、UpdateBanner.svelte ← 途中の回の再開 / 破棄、新しい版の案内
+│   │   ├── GradingFrame.svelte   ← 自己採点の枠（○×の一覧・前へ/次へ・○×・確定）
+│   │   ├── StatCard.svelte、TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte
+│   │   ├── buttons.ts            ← ボタンとカードの見た目
 │   │   └── layout/               ← 縦横で並びを変える枠（2列・3列・縦積み）
 │   │
-│   └── App.svelte                ← ルーターで画面を切り替える。起動時の再開確認
+│   └── App.svelte                ← ルーターで画面を切り替える。起動時の再開確認、途中の回の破棄の確認
 │
 ├── tests/
 │   ├── unit/                     ← domain、handwriting/strokes、storage の単体テスト
@@ -151,6 +154,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 ### 3.0 英単語の追加（2026-12-01）
 
 英単語（仕様書 13章）は、同じ層の分け方のまま、層ごとに `vocab/` のフォルダーを足した。
+2026-12-02 に、漢字の分も `kanji/` に分けて形をそろえた（[unify-2026-12.md](unify-2026-12.md)。上の図は分けた後の形）。下の一覧は追加したときの記録。
 
 ```
 src/domain/vocab/      words.ts（データの検査・例文の空欄・4択）、modes.ts、records.ts（記録の型・範囲）、stats.ts
@@ -265,7 +269,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | --- | --- |
 | `questions.svelte.ts` | `questions.json` を取得して検査し、保持する。取得できないとき（オフライン初回など）の表示用の状態も持つ |
 | `history.svelte.ts` | 解答記録を起動時に読み込んで保持し、`review` と `stats` の結果を派生値として出す。確定・統合・クリアのあとに更新 |
-| `active-quiz.svelte.ts` | `quiz-session` の状態を持ち、手書きの自動保存と、起動時の再開・破棄を扱う |
+| `handwritten-quiz.svelte.ts`（`kanji/quiz`・`vocab/quiz` が継ぐ） | `quiz-session` の状態を持ち、手書きの自動保存と、起動時の再開・破棄を扱う |
 | `router.svelte.ts` | `location.hash` と今の画面を対応させる |
 
 #### screens / components（画面）

@@ -4,7 +4,7 @@ import {
   filterKanjiList,
   groupByRound,
   toKatakana,
-} from "../../src/domain/kanji-list";
+} from "../../src/domain/kanji/kanji-list";
 import { loadFixtureQuestions } from "./helpers";
 
 const qs = loadFixtureQuestions();

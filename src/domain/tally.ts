@@ -8,6 +8,9 @@ export interface Tally {
   rate: number;
 }
 
+/** 表の並べ替えの向き */
+export type SortDir = "asc" | "desc";
+
 /** 正答率。解答なしは 0 */
 export const rate = (correct: number, total: number): number =>
   total === 0 ? 0 : correct / total;
