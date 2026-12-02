@@ -7,6 +7,7 @@ dist/
 # 問題データは非公開リポジトリ kanji-study-dict から取ってくる（scripts/fetch-questions.ts）
 /public/data/questions.json
 /public/data/vocab.json
+/public/data/tests.json
 test-results/
 playwright-report/
 coverage/

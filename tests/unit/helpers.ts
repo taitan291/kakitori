@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseQuestions } from "../../src/domain/questions";
 import type { Attempt, Question } from "../../src/domain/types";
+import { buildData, readDataDir } from "../../scripts/lib/data-layout";
 
 export function loadFixtureQuestions(): Question[] {
   return parseQuestions(
@@ -8,9 +9,14 @@ export function loadFixtureQuestions(): Question[] {
   ).questions;
 }
 
+/** 見本（example/）をビルドと同じ手順でまとめたもの */
+export function loadSampleData() {
+  return buildData(readDataDir("example"));
+}
+
 /** 本物と同じ形（第49〜54回、129問）の見本データ。中身は自作 */
 export function loadSampleQuestions(): ReturnType<typeof parseQuestions> {
-  return parseQuestions(JSON.parse(readFileSync("example.json", "utf8")));
+  return parseQuestions(loadSampleData().questions);
 }
 
 let n = 0;

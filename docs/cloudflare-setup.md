@@ -55,4 +55,4 @@
 - `https://kanji.taitan.uk/` を開くとログイン画面に転送される
 - `https://kanji.taitan.uk/data/questions.json` をログインなしで開くと 401
 - `*.pages.dev` の URL と、PR ごとのプレビュー URL でもログインが出る
-- ビルドのログに「kanji-study-dict@main の questions.json を取得しました」と出る（「見本データを使います」ではない）
+- ビルドのログに「kanji-study-dict@main から ◯ 個のファイルを取得しました」と出る（「見本（example/）を使います」ではない）
