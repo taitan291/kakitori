@@ -79,21 +79,81 @@
     setInk(h.ops, h.redo);
   }
 
-  /** 拡大・縮小する。cx・cy（画面の座標）の場所が動かないようにスクロールを合わせる */
+  let page: HTMLDivElement | undefined = $state();
+  /**
+   * 指で拡大・縮小している間は、紙面を描き直さずに CSS の変形（transform）だけで見せる。
+   * 指を離したら新しい大きさで1回だけ描き直す（PDF ビューアーと同じやり方）。
+   * a は紙面の左上が見える位置（スクロールする枠の左上から）、b は変形しないときの位置、
+   * s は今の大きさに対する倍率
+   */
+  type Live = { ax: number; ay: number; bx: number; by: number; s: number };
+  let live = $state<Live | null>(null);
+  let liveCenter = { x: 0, y: 0 };
+  let wheelTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** 紙面の左上が、スクロールする枠のどこに見えているか */
+  function pageOrigin() {
+    const el = scroller;
+    const pg = page;
+    if (!el || !pg) return null;
+    const r = el.getBoundingClientRect();
+    const pr = pg.getBoundingClientRect();
+    return { r, ax: pr.left - r.left, ay: pr.top - r.top };
+  }
+
+  function beginLive(cx: number, cy: number) {
+    const o = pageOrigin();
+    if (!o) return;
+    if (!live) live = { ax: o.ax, ay: o.ay, bx: o.ax, by: o.ay, s: 1 };
+    liveCenter = { x: cx - o.r.left, y: cy - o.r.top };
+  }
+
+  /** ratio 倍にしながら、指の中心を (cx, cy) に動かす */
+  function updateLive(ratio: number, cx: number, cy: number) {
+    const el = scroller;
+    if (!live || !el) return;
+    const r = el.getBoundingClientRect();
+    const c = { x: cx - r.left, y: cy - r.top };
+    const s =
+      Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * live.s * ratio)) / zoom;
+    const k = s / live.s;
+    live = {
+      ...live,
+      ax: c.x + k * (live.ax - liveCenter.x),
+      ay: c.y + k * (live.ay - liveCenter.y),
+      s,
+    };
+    liveCenter = c;
+  }
+
+  /** 変形で見せていた大きさを確定して描き直し、同じ場所が見えるようにスクロールを合わせる */
+  async function commitLive() {
+    const l = live;
+    const el = scroller;
+    if (!l || !el) {
+      live = null;
+      return;
+    }
+    zoom = zoom * l.s;
+    live = null;
+    await tick();
+    const o = pageOrigin();
+    if (!o) return;
+    // 確定後の紙面の左上（スクロール 0 のとき）から、見せたい位置までスクロールする
+    el.scrollLeft += o.ax - l.ax;
+    el.scrollTop += o.ay - l.ay;
+  }
+
+  /** ボタン・キーで拡大・縮小する。cx・cy（画面の座標）の場所が動かないようにする */
   async function zoomTo(next: number, cx?: number, cy?: number) {
     const el = scroller;
-    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
-    if (!el || z === zoom) return;
+    if (!el || live) return;
     const r = el.getBoundingClientRect();
-    const ox = (cx ?? r.left + r.width / 2) - r.left;
-    const oy = (cy ?? r.top + r.height / 2) - r.top;
-    const ratio = z / zoom;
-    const sx = (el.scrollLeft + ox) * ratio - ox;
-    const sy = (el.scrollTop + oy) * ratio - oy;
-    zoom = z;
-    await tick();
-    el.scrollLeft = sx;
-    el.scrollTop = sy;
+    const x = cx ?? r.left + r.width / 2;
+    const y = cy ?? r.top + r.height / 2;
+    beginLive(x, y);
+    updateLive(next / zoom, x, y);
+    await commitLive();
   }
 
   const gestures = {
@@ -103,16 +163,21 @@
       scroller.scrollLeft += dx;
       scroller.scrollTop += dy;
     },
+    onPinchStart: (cx: number, cy: number) => beginLive(cx, cy),
     onPinch: (ratio: number, cx: number, cy: number) =>
-      void zoomTo(zoom * ratio, cx, cy),
+      updateLive(ratio, cx, cy),
+    onPinchEnd: () => void commitLive(),
     onCancel: () => {},
   };
 
   function onWheel(e: WheelEvent) {
-    // トラックパッドのピンチ・Ctrl＋ホイールで拡大・縮小
+    // トラックパッドのピンチ・Ctrl＋ホイールで拡大・縮小（止まったら描き直す）
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    void zoomTo(zoom * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    if (!live) beginLive(e.clientX, e.clientY);
+    updateLive(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => void commitLive(), 150);
   }
 
   async function download(withInk: boolean) {
@@ -160,6 +225,11 @@
     else if (e.key === "0") void zoomTo(1);
   }
 
+  /** 変形の間、紙面の左上を a に、倍率 s で見せる（変形しないときの位置からのずれ） */
+  function liveTransform(l: Live) {
+    return `translate(${l.ax - l.bx}px, ${l.ay - l.by}px) scale(${l.s})`;
+  }
+
   const zoomBtn =
     "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-stone-300 bg-white disabled:opacity-40";
 </script>
@@ -185,7 +255,7 @@
       >
       <span
         class="w-11 text-center text-sm tabular-nums sm:w-14 sm:text-base"
-        data-testid="zoom">{Math.round(zoom * 100)}%</span
+        data-testid="zoom">{Math.round(zoom * (live?.s ?? 1) * 100)}%</span
       >
       <button
         class={zoomBtn}
@@ -270,7 +340,10 @@
     >
       {#if fitWidth > 0}
         <div
-          class="relative mx-auto bg-white shadow-md"
+          bind:this={page}
+          class="relative mx-auto origin-top-left bg-white shadow-md"
+          style:transform={live ? liveTransform(live) : undefined}
+          style:will-change={live ? "transform" : undefined}
           style:width="{size}px"
           style:height="{size * sheet.height}px"
           data-testid="sheet-page"

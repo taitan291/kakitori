@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { attachInput, type Gestures } from "./input";
-  import { drawSegment, renderOps, setupCanvas } from "./renderer";
+  import { createLiveStroke, renderOps, setupCanvas } from "./renderer";
   import { addOp, type Op, type Tool } from "./strokes";
 
   /**
@@ -26,6 +26,7 @@
   const MAX_PIXELS = 12_000_000;
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
+  const live = createLiveStroke(() => ctx);
 
   onMount(() =>
     attachInput(canvas, {
@@ -36,14 +37,20 @@
       gestures: {
         getPanMode: () => gestures.getPanMode(),
         onPan: (dx, dy) => gestures.onPan(dx, dy),
+        onPinchStart: (x, y) => gestures.onPinchStart(x, y),
         onPinch: (r, x, y) => gestures.onPinch(r, x, y),
+        onPinchEnd: () => gestures.onPinchEnd(),
         onCancel: () => {
+          live.reset();
           if (ctx) renderOps(ctx, ops);
           gestures.onCancel();
         },
       },
-      onProgress: (op, from) => ctx && drawSegment(ctx, op, from),
-      onStrokeEnd: (op) => onchange(addOp(ops, op)),
+      onProgress: (op, from) => live.draw(op, from),
+      onStrokeEnd: (op) => {
+        live.reset();
+        onchange(addOp(ops, op));
+      },
     }),
   );
 

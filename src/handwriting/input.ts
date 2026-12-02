@@ -20,8 +20,12 @@ export interface Gestures {
   getPanMode: () => boolean;
   /** 紙面を動かす量（画面の px） */
   onPan: (dx: number, dy: number) => void;
-  /** 2本指で拡大・縮小する。ratio は前回からの倍率、cx・cy は指の中心（画面の座標） */
+  /** 2本指が触れた。cx・cy は指の中心（画面の座標） */
+  onPinchStart: (cx: number, cy: number) => void;
+  /** 2本指で拡大・縮小・移動する。ratio は前回からの倍率、cx・cy は今の指の中心 */
   onPinch: (ratio: number, cx: number, cy: number) => void;
+  /** 指が離れて2本指の操作が終わった */
+  onPinchEnd: () => void;
   /** 書きかけの線を捨てた（2本目の指が触れたとき）。描き直してもらう */
   onCancel: () => void;
 }
@@ -42,15 +46,19 @@ export function attachInput(
   let mode: "none" | "draw" | "pan" | "pinch" = "none";
   let last = { x: 0, y: 0 };
   let pinchDist = 0;
+  let pinching = false;
 
   const toPoint = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
-    return normalizePoint(
+    const pt = normalizePoint(
       e.clientX - r.left,
       e.clientY - r.top,
       r.width || 1,
       o.maxY ?? 1,
     );
+    // 筆圧はペンのときだけ使う（マウスや指は 0.5 などの決まった値なので、速さから決める）
+    if (e.pointerType === "pen" && e.pressure > 0) pt.p = e.pressure;
+    return pt;
   };
   const capture = (e: PointerEvent) => {
     try {
@@ -87,7 +95,12 @@ export function attachInput(
         }
         pointerId = null;
         mode = "pinch";
-        pinchDist = pair()?.dist ?? 1;
+        const p = pair();
+        pinchDist = p?.dist ?? 1;
+        if (p && !pinching) {
+          pinching = true;
+          g.onPinchStart(p.cx, p.cy);
+        }
         capture(e);
         return;
       }
@@ -138,6 +151,10 @@ export function attachInput(
   const up = (e: PointerEvent) => {
     touches.delete(e.pointerId);
     if (mode === "pinch") {
+      if (pinching && touches.size < 2) {
+        pinching = false;
+        g?.onPinchEnd();
+      }
       // 指がすべて離れるまで、残った指では書かない
       if (touches.size === 0) mode = "none";
       return;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { attachInput } from "./input";
-  import { drawSegment, renderOps, setupCanvas } from "./renderer";
+  import { createLiveStroke, renderOps, setupCanvas } from "./renderer";
   import { englishGuideBackground } from "./guides";
   import { addOp, type Op, type Tool } from "./strokes";
 
@@ -32,6 +32,7 @@
   let container: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
+  const live = createLiveStroke(() => ctx);
   let size = $state(0);
 
   // 空いている場所に収まる最大の大きさ（漢字は正方形。設計計画書 4.2）。size は幅
@@ -46,8 +47,11 @@
       getTool: () => tool,
       getWidth: () => width,
       getPenOnly: () => penOnly,
-      onProgress: (op, from) => ctx && drawSegment(ctx, op, from),
-      onStrokeEnd: (op) => onchange(addOp(ops, op)),
+      onProgress: (op, from) => live.draw(op, from),
+      onStrokeEnd: (op) => {
+        live.reset();
+        onchange(addOp(ops, op));
+      },
     });
     return () => {
       ro.disconnect();

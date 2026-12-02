@@ -33,6 +33,7 @@
 | 画面の切り替え | 自前の小さなハッシュルーター（`#/quiz` など） | 画面は8つだけで、ルーターのライブラリは不要。ハッシュ方式なら Pages の設定もいらない 【計画で選択】 |
 | Tailwind | Tailwind CSS v4（`@tailwindcss/vite`） | 設定ファイルがほぼ不要。`portrait:` / `landscape:` も標準で使える 【計画で選択】 |
 | IndexedDB | `idb`（小さな薄いラッパー） | 生のIndexedDB APIはコールバックが多く書きにくいため 【計画で選択】 |
+| 手書きの線 | `perfect-freehand`（依存なし・小さい） | 筆圧や速さで太さが変わる線の輪郭を作る。入力の受け取り・消しゴム・保存の形式は自前のまま（2026-12-02 ユーザー決定） |
 | PWA | `vite-plugin-pwa`（Workbox） | マニフェストとService Workerを自動生成できる 【計画で選択】 |
 | 単体テスト | Vitest ＋ `fake-indexeddb` | Viteと設定を共有できる。IndexedDBもNode上で試せる 【計画で選択】 |
 | 画面のテスト | Playwright（手元とCIで実行） | 出題〜採点の一連の流れを自動で確認する 【計画で選択】 |
