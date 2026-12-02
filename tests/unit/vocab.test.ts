@@ -401,6 +401,8 @@ describe("英単語の保存先", () => {
       paperMode: "tfill",
       kinds: ["tfill", "tfill"],
       choices: [[], []],
+      sheet: null,
+      pageInk: [],
       savedAt: "",
     });
     const loaded = await loadVocabDraft();

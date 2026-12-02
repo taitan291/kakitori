@@ -116,11 +116,15 @@ test("漢字と英単語のホームに、トップと設定へのリンクが�
   }
 });
 
-test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、キーボードの答えは自動で採点する", async ({
+test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問ずつの画面ではキーボードの答えを自動で採点する", async ({
   page,
 }) => {
   await setRange(page, 1, 30);
   await page.getByRole("button", { name: /小テスト形式/ }).click();
+  // 紙面から1問ずつの画面に切り替える
+  await expect(page).toHaveURL(/#\/en\/sheet$/);
+  await page.getByLabel("PDF").click();
+  await page.getByRole("button", { name: /1問ずつの画面で解く/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 10");
   await expect(page.getByTestId("test-kind")).toHaveText("A 語群");
   await expect(page.getByTestId("word-box").locator("li")).toHaveCount(5);
@@ -249,4 +253,100 @@ test("テスト: 1問ずつ手書きとキーボードを切り替えられ、�
     page.getByRole("cell", { name: "B 和訳つきの穴埋め" }),
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: /タイピング/ })).toHaveCount(0);
+});
+
+/** 紙面の答えの場所に、ペンで線を引く（合成した Pointer Events） */
+async function drawInBox(page: Page, index: number) {
+  const box = page.getByTestId("answer-box").nth(index);
+  await box.scrollIntoViewIfNeeded();
+  const r = (await box.boundingBox())!;
+  await page.getByLabel("紙面の手書き").evaluate(
+    (c, r) => {
+      const ev = (type: string, x: number) =>
+        c.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 7,
+            pointerType: "pen",
+            clientX: r.x + r.width * x,
+            clientY: r.y + r.height * 0.5,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      ev("pointerdown", 0.2);
+      for (let i = 1; i <= 6; i++) ev("pointermove", 0.2 + i * 0.1);
+      ev("pointerup", 0.8);
+    },
+    { x: r.x, y: r.y, width: r.width, height: r.height },
+  );
+}
+
+test("紙の小テスト: 紙面を拡大して直接書き、PDF を出し、問題ごとに採点して記録する", async ({
+  page,
+}) => {
+  await setRange(page, 1, 30);
+  await page.getByRole("button", { name: /小テスト形式/ }).click();
+  await expect(page).toHaveURL(/#\/en\/sheet$/);
+  await expect(page.getByTestId("answer-box")).toHaveCount(10);
+  await expect(page.getByTestId("sheet-page")).toContainText("COCET 小テスト");
+
+  // 拡大・縮小
+  await expect(page.getByTestId("zoom")).toHaveText("100%");
+  const before = (await page.getByTestId("sheet-page").boundingBox())!.width;
+  await page.getByRole("button", { name: "拡大" }).click();
+  await expect(page.getByTestId("zoom")).toHaveText("125%");
+  await expect
+    .poll(
+      async () => (await page.getByTestId("sheet-page").boundingBox())!.width,
+    )
+    .toBeGreaterThan(before * 1.2);
+
+  // 問題の PDF
+  await page.getByLabel("PDF").click();
+  const [dl] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "問題をダウンロード" }).click(),
+  ]);
+  expect(dl.suggestedFilename()).toMatch(/^cocet-quiz-\d{8}-questions\.pdf$/);
+  const head = await new Promise<string>((resolve, reject) => {
+    void dl.createReadStream().then((st) => {
+      let s = "";
+      st.on("data", (c: Buffer) => (s += c.toString("latin1")));
+      st.on("end", () => resolve(s.slice(0, 8)));
+      st.on("error", reject);
+    });
+  });
+  expect(head).toBe("%PDF-1.4");
+
+  // 1問目以外に書く。採点へ進むと1問目が未記入と出る
+  for (let i = 1; i < 10; i++) await drawInBox(page, i);
+  await page.getByRole("button", { name: "採点へ進む" }).click();
+  await expect(page.getByRole("dialog")).toContainText("1問目");
+  await page.getByRole("button", { name: "戻って書く" }).click();
+  await drawInBox(page, 0);
+
+  // 中断して再開しても、書いたものは残る
+  await page.getByRole("button", { name: "中断" }).click();
+  await page.getByRole("button", { name: "あとで再開" }).click();
+  await expect(page.getByText("途中のテスト（10 問）")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "続きから再開する" }).click();
+  await expect(page).toHaveURL(/#\/en\/sheet$/);
+  await expect
+    .poll(() => inkPixels(page, '[aria-label="紙面の手書き"]'))
+    .toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "採点へ進む" }).click();
+  await expect(page.getByRole("heading", { name: "自己採点" })).toBeVisible();
+  await expect(page.getByTestId("sheet-crop")).toBeVisible();
+  await page.getByRole("button", { name: /紙面全体/ }).click();
+  await expect(page.getByTestId("sheet-whole")).toBeVisible();
+  await page.getByRole("button", { name: "この問題だけ見る" }).click();
+  for (let i = 0; i < 10; i++)
+    await page
+      .getByRole("button", { name: i < 7 ? "正解（○）" : "不正解（×）" })
+      .click();
+  await page.getByRole("button", { name: "採点を確定" }).click();
+  await expect(page.getByTestId("score")).toHaveText(/7\s*\/\s*10/);
+  await expect(page.getByText(/^小テスト形式/)).toBeVisible();
 });
