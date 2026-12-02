@@ -17,8 +17,10 @@ export async function makeSheet(
     subtitle +
     words.map((w) => (w ? w.ex + w.exja + w.en : "")).join("");
   await loadSheetFonts(text);
+  // 見出しの下の1行に収まるように切る
+  const sub = subtitle.length > 60 ? `${subtitle.slice(0, 59)}…` : subtitle;
   return layoutSheet(
-    { paper, word: (n) => vocabWords.get(n), subtitle },
+    { paper, word: (n) => vocabWords.get(n), subtitle: sub },
     canvasMeasure(),
   );
 }

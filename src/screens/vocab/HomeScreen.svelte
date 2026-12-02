@@ -23,6 +23,7 @@
     quizLabel,
     setTestPick,
     testLabel,
+    picksLabel,
     toggleQuizPick,
     type CocetTest,
   } from "../../domain/tests";
@@ -141,9 +142,7 @@
         mode === "exam"
           ? await makeSheet(
               paper,
-              test
-                ? `${testLabel(test)}・${rangeSubtitle(r)}`
-                : rangeSubtitle(r),
+              picks ? picksLabel(vocabWords.tests, picks) : rangeSubtitle(r),
             )
           : null;
       await launcher.launchVocab(paper, r, target === "review", sheet);
