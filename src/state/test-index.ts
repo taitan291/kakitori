@@ -3,6 +3,7 @@ import {
   parseTestIndex,
   type TestIndex,
 } from "../domain/tests";
+import { readLocal, writeLocal } from "../storage/local";
 import { fetchData } from "./fetch-data";
 
 let loading: Promise<TestIndex> | null = null;
@@ -26,18 +27,9 @@ export function loadTestIndex(): Promise<TestIndex> {
 
 /** 選んだテストを端末ごとに覚える（localStorage）。null は「すべて」 */
 export function loadChoice(key: string): string | null {
-  try {
-    return globalThis.localStorage?.getItem(key) || null;
-  } catch {
-    return null;
-  }
+  return readLocal(key) || null;
 }
 
 export function saveChoice(key: string, value: string | null) {
-  try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
-  } catch {
-    // 保存できなくても動かす
-  }
+  writeLocal(key, value || null);
 }

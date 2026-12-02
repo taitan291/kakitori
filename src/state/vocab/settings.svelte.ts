@@ -1,4 +1,5 @@
 import type { VocabRange } from "../../domain/vocab/records";
+import { readLocalObject, writeLocalJson } from "../../storage/local";
 
 /** 英単語の端末ごとの設定（localStorage）。JSONの書き出しには含めない */
 export interface VocabSettings {
@@ -29,32 +30,26 @@ const DEFAULTS: VocabSettings = {
 export function loadVocabSettings(
   storage: Storage | undefined = globalThis.localStorage,
 ): VocabSettings {
-  try {
-    const raw = storage?.getItem(KEY);
-    if (!raw) return { ...DEFAULTS };
-    const v = JSON.parse(raw) as Record<string, unknown>;
-    const r = v.range as Record<string, unknown> | null | undefined;
-    return {
-      range:
-        r && Number.isInteger(r.from) && Number.isInteger(r.to)
-          ? { from: r.from as number, to: r.to as number }
-          : null,
-      count:
-        typeof v.count === "number" && Number.isFinite(v.count) && v.count >= 0
-          ? Math.floor(v.count)
-          : DEFAULTS.count,
-      target: v.target === "review" ? "review" : "all",
-      writeInput: v.writeInput === "type" ? "type" : "ink",
-      test: typeof v.test === "string" && v.test ? v.test : null,
-      quizzes:
-        Array.isArray(v.quizzes) &&
-        v.quizzes.every((q) => typeof q === "string")
-          ? v.quizzes
-          : null,
-    };
-  } catch {
-    return { ...DEFAULTS };
-  }
+  const v = readLocalObject(KEY, storage);
+  if (!v) return { ...DEFAULTS };
+  const r = v.range as Record<string, unknown> | null | undefined;
+  return {
+    range:
+      r && Number.isInteger(r.from) && Number.isInteger(r.to)
+        ? { from: r.from as number, to: r.to as number }
+        : null,
+    count:
+      typeof v.count === "number" && Number.isFinite(v.count) && v.count >= 0
+        ? Math.floor(v.count)
+        : DEFAULTS.count,
+    target: v.target === "review" ? "review" : "all",
+    writeInput: v.writeInput === "type" ? "type" : "ink",
+    test: typeof v.test === "string" && v.test ? v.test : null,
+    quizzes:
+      Array.isArray(v.quizzes) && v.quizzes.every((q) => typeof q === "string")
+        ? v.quizzes
+        : null,
+  };
 }
 
 class VocabSettingsState {
@@ -62,11 +57,7 @@ class VocabSettingsState {
 
   update(patch: Partial<VocabSettings>) {
     this.value = { ...this.value, ...patch };
-    try {
-      localStorage.setItem(KEY, JSON.stringify($state.snapshot(this.value)));
-    } catch {
-      // 保存できなくても動かす
-    }
+    writeLocalJson(KEY, $state.snapshot(this.value));
   }
 }
 
