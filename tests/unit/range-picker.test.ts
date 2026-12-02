@@ -5,7 +5,7 @@ import {
   resolveRange,
   restoreRange,
   sanitizeRange,
-} from "../../src/domain/range";
+} from "../../src/domain/kanji/range";
 import {
   ALL_QUESTIONS,
   pickPrioritized,

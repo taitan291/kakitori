@@ -4,8 +4,8 @@ import {
   makeQuestionId,
   parseQuestionId,
   parseQuestions,
-} from "../../src/domain/questions";
-import { splitFuru } from "../../src/domain/furu";
+} from "../../src/domain/kanji/questions";
+import { splitFuru } from "../../src/domain/kanji/furu";
 import { loadSampleQuestions } from "./helpers";
 
 describe("問題データ", () => {

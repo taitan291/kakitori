@@ -1,5 +1,5 @@
 import { cocetTestWords, type CocetTest } from "../tests";
-import type { SortDir } from "../stats";
+import type { SortDir } from "../kanji/stats";
 import {
   pickWeak,
   rate,

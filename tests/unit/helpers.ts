@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { parseQuestions } from "../../src/domain/questions";
+import { parseQuestions } from "../../src/domain/kanji/questions";
 import type { Attempt, Question } from "../../src/domain/types";
 import { buildData, readDataDir } from "../../scripts/lib/data-layout";
 

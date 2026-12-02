@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   practiceQuestions,
   type PracticeSource,
-} from "../../src/domain/practice";
+} from "../../src/domain/kanji/practice";
 import { computeReview } from "../../src/domain/review";
-import { statsByQuestion } from "../../src/domain/stats";
+import { statsByQuestion } from "../../src/domain/kanji/stats";
 import { att, loadFixtureQuestions } from "./helpers";
 
 const qs = loadFixtureQuestions();

@@ -1,5 +1,5 @@
 import type { Mode, QuestionId, RangeSpec } from "../domain/types";
-import { activeQuiz } from "./active-quiz.svelte";
+import { kanjiQuiz } from "./kanji/quiz.svelte";
 import { router } from "./router.svelte";
 
 /** 途中の回を破棄してよいと決まったあとに行うこと */
@@ -15,7 +15,7 @@ class Launcher {
   async launch(questionIds: QuestionId[], mode: Mode, range?: RangeSpec) {
     if (questionIds.length === 0) return;
     await this.beforeNewQuiz(async () => {
-      await activeQuiz.start(questionIds, mode, range);
+      await kanjiQuiz.start(questionIds, mode, range);
       router.go("answer");
     });
   }
@@ -25,7 +25,7 @@ class Launcher {
    * 練習を終えたあとではなく、練習を始める前に聞くためのもの。
    */
   async beforeNewQuiz(action: Action) {
-    if (activeQuiz.hasUnfinished) {
+    if (kanjiQuiz.hasUnfinished) {
       this.waiting = action;
       return;
     }
@@ -37,7 +37,7 @@ class Launcher {
     const action = this.waiting;
     this.waiting = null;
     if (!action) return;
-    await activeQuiz.discard();
+    await kanjiQuiz.discard();
     await action();
   }
 

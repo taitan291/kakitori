@@ -6,8 +6,8 @@ import {
   clearHistory,
   commitSession,
   loadHistory,
-} from "../../src/storage/attempts-repo";
-import { getDB, resetDBConnection } from "../../src/storage/db";
+} from "../../src/storage/kanji/attempts-repo";
+import { getDB, resetDBConnection } from "../../src/storage/kanji/db";
 import {
   readLocal,
   readLocalObject,
@@ -19,12 +19,12 @@ import {
   loadDraft,
   sanitizeDraft,
   saveDraft,
-} from "../../src/storage/drafts-repo";
+} from "../../src/storage/kanji/drafts-repo";
 import {
   DEFAULT_SETTINGS,
   loadSettings,
   saveSettings,
-} from "../../src/storage/settings";
+} from "../../src/storage/kanji/settings";
 import { att } from "./helpers";
 
 class MemoryStorage implements Storage {

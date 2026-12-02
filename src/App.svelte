@@ -2,33 +2,33 @@
   import { onMount } from "svelte";
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
-  import AnswerScreen from "./screens/answer/AnswerScreen.svelte";
-  import GradingScreen from "./screens/grading/GradingScreen.svelte";
-  import HomeScreen from "./screens/home/HomeScreen.svelte";
-  import KanjiListScreen from "./screens/list/KanjiListScreen.svelte";
-  import ResultScreen from "./screens/result/ResultScreen.svelte";
-  import PracticeScreen from "./screens/practice/PracticeScreen.svelte";
-  import ReviewScreen from "./screens/review/ReviewScreen.svelte";
-  import StatsScreen from "./screens/stats/StatsScreen.svelte";
-  import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
-  import SetupScreen from "./screens/setup/SetupScreen.svelte";
-  import TrialScreen from "./screens/trial/TrialScreen.svelte";
-  import TopScreen from "./screens/top/TopScreen.svelte";
-  import VocabHomeScreen from "./screens/vocab/VocabHomeScreen.svelte";
-  import VocabListScreen from "./screens/vocab/VocabListScreen.svelte";
-  import VocabStatsScreen from "./screens/vocab/VocabStatsScreen.svelte";
-  import VocabStudyScreen from "./screens/vocab/VocabStudyScreen.svelte";
-  import VocabWriteScreen from "./screens/vocab/VocabWriteScreen.svelte";
-  import VocabGradeScreen from "./screens/vocab/VocabGradeScreen.svelte";
-  import VocabResultScreen from "./screens/vocab/VocabResultScreen.svelte";
-  import { activeQuiz } from "./state/active-quiz.svelte";
-  import { history } from "./state/history.svelte";
+  import AnswerScreen from "./screens/kanji/AnswerScreen.svelte";
+  import GradingScreen from "./screens/kanji/GradingScreen.svelte";
+  import HomeScreen from "./screens/kanji/HomeScreen.svelte";
+  import KanjiListScreen from "./screens/kanji/ListScreen.svelte";
+  import ResultScreen from "./screens/kanji/ResultScreen.svelte";
+  import PracticeScreen from "./screens/kanji/PracticeScreen.svelte";
+  import ReviewScreen from "./screens/kanji/ReviewScreen.svelte";
+  import StatsScreen from "./screens/kanji/StatsScreen.svelte";
+  import SettingsScreen from "./screens/common/SettingsScreen.svelte";
+  import SetupScreen from "./screens/kanji/SetupScreen.svelte";
+  import TrialScreen from "./screens/common/TrialScreen.svelte";
+  import TopScreen from "./screens/common/TopScreen.svelte";
+  import VocabHomeScreen from "./screens/vocab/HomeScreen.svelte";
+  import VocabListScreen from "./screens/vocab/ListScreen.svelte";
+  import VocabStatsScreen from "./screens/vocab/StatsScreen.svelte";
+  import VocabStudyScreen from "./screens/vocab/StudyScreen.svelte";
+  import VocabWriteScreen from "./screens/vocab/AnswerScreen.svelte";
+  import VocabGradeScreen from "./screens/vocab/GradingScreen.svelte";
+  import VocabResultScreen from "./screens/vocab/ResultScreen.svelte";
+  import { kanjiQuiz } from "./state/kanji/quiz.svelte";
+  import { history } from "./state/kanji/history.svelte";
   import { launcher } from "./state/launcher.svelte";
-  import { questions } from "./state/questions.svelte";
+  import { questions } from "./state/kanji/questions.svelte";
   import { isVocabRoute, router } from "./state/router.svelte";
   import { vocabHistory } from "./state/vocab/history.svelte";
   import { vocabWords } from "./state/vocab/words.svelte";
-  import { vocabWrite } from "./state/vocab/write.svelte";
+  import { vocabQuiz } from "./state/vocab/quiz.svelte";
   import { requestPersist } from "./storage/persist";
 
   let startupError = $state("");
@@ -40,11 +40,11 @@
       await Promise.all([
         questions.load(),
         history.load(),
-        activeQuiz.checkPending(),
+        kanjiQuiz.checkPending(),
       ]);
       // 漢字の画面を開いていて未完了の回があれば、漢字のホームで「再開 / 破棄」を聞く（仕様書 4.4）
       const r = router.current;
-      if (activeQuiz.pending && r !== "top" && !isVocabRoute(r))
+      if (kanjiQuiz.pending && r !== "top" && !isVocabRoute(r))
         router.go("home", true);
       void requestPersist();
       // 英単語の記録も読んでおく（JSONの書き出しに入れるため。データ本体は英単語の画面で読む）
@@ -63,11 +63,10 @@
         await Promise.all([
           vocabWords.load(),
           vocabHistory.load(),
-          vocabWrite.checkPending(),
+          vocabQuiz.checkPending(),
         ]);
         // 途中の書き取りがあれば、英単語のホームで「再開 / 破棄」を聞く
-        if (vocabWrite.pending && router.current !== "en")
-          router.go("en", true);
+        if (vocabQuiz.pending && router.current !== "en") router.go("en", true);
       } catch (e) {
         vocabError = e instanceof Error ? e.message : String(e);
       }
