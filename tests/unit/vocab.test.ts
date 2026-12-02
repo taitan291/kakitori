@@ -1,5 +1,4 @@
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { createBackup, parseBackup, planMerge } from "../../src/domain/backup";
 import { seededRng } from "../../src/domain/random";
@@ -36,10 +35,9 @@ import {
   loadVocabHistory,
 } from "../../src/storage/vocab/repo";
 import { candidateWords, pickWords } from "../../src/screens/vocab/start";
+import { loadSampleData } from "./helpers";
 
-const sample = parseWords(
-  JSON.parse(readFileSync("example-vocab.json", "utf8")),
-);
+const sample = parseWords(loadSampleData().vocab);
 const words = sample.words;
 const w = (n: number) => words.find((x) => x.n === n) as Word;
 

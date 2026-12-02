@@ -54,10 +54,11 @@ export default defineConfig({
             },
           },
           {
-            // 問題データ（漢字・英単語）は「まずネット、だめならキャッシュ」
+            // 問題データ（漢字・英単語・テストの一覧）は「まずネット、だめならキャッシュ」
             urlPattern: ({ url }) =>
               url.pathname === "/data/questions.json" ||
-              url.pathname === "/data/vocab.json",
+              url.pathname === "/data/vocab.json" ||
+              url.pathname === "/data/tests.json",
             handler: "NetworkFirst",
             options: {
               cacheName: "questions",

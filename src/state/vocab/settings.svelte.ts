@@ -8,10 +8,20 @@ export interface VocabSettings {
   count: number;
   /** 出題する単語: 範囲のすべて / 範囲の中の復習リスト */
   target: "all" | "review";
+  /** 範囲をテストで決めるときのテストID（仕様書 9.6）。null は番号で指定 */
+  test: string | null;
+  /** そのテストで選んだ小テスト。null はすべて */
+  quizzes: string[] | null;
 }
 
 const KEY = "kanji-study:vocab-settings";
-const DEFAULTS: VocabSettings = { range: null, count: 0, target: "all" };
+const DEFAULTS: VocabSettings = {
+  range: null,
+  count: 0,
+  target: "all",
+  test: null,
+  quizzes: null,
+};
 
 export function loadVocabSettings(
   storage: Storage | undefined = globalThis.localStorage,
@@ -31,6 +41,12 @@ export function loadVocabSettings(
           ? Math.floor(v.count)
           : DEFAULTS.count,
       target: v.target === "review" ? "review" : "all",
+      test: typeof v.test === "string" && v.test ? v.test : null,
+      quizzes:
+        Array.isArray(v.quizzes) &&
+        v.quizzes.every((q) => typeof q === "string")
+          ? v.quizzes
+          : null,
     };
   } catch {
     return { ...DEFAULTS };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TestBadge from "../../components/TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import FuruText from "../../components/FuruText.svelte";
   import { btn } from "../../components/buttons";
@@ -60,6 +61,7 @@
     <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <a href="#/kanji" class="text-stone-500 underline">戻る</a>
       <h1 class="text-xl font-bold">漢字一覧</h1>
+      <TestBadge />
       <span class="text-sm text-stone-500" data-testid="list-count"
         >{filtered
           ? `${shown.length} / ${questions.list.length} 問`

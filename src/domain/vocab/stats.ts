@@ -1,3 +1,4 @@
+import { cocetTestWords, type CocetTest } from "../tests";
 import { sortAttempts } from "../review";
 import type { SortDir } from "../stats";
 import { VOCAB_MODES, type VocabMode } from "./modes";
@@ -202,4 +203,54 @@ export function matchesWord(w: Word | undefined, query: string): boolean {
   if (!w) return false;
   const text = `${w.n} ${w.en} ${w.ja}`.normalize("NFKC").toLowerCase();
   return terms.every((t) => text.includes(t));
+}
+
+/** 選んだ単語の中の集計（テストの範囲のときに使う） */
+export function wordsSummary(
+  attempts: readonly VocabAttempt[],
+  words: readonly Pick<Word, "n">[],
+): VocabOverall {
+  const ids = new Set(words.map((w) => String(w.n)));
+  return vocabOverall(attempts.filter((a) => ids.has(a.questionId)));
+}
+
+export interface GroupStats extends Tally {
+  /** 解いたことのある単語の数 */
+  tried: number;
+  /** その中の単語の数 */
+  size: number;
+}
+
+/** 単語の番号の集まりについての集計（テスト・小テストごとの統計に使う） */
+export function statsForWords(
+  attempts: readonly VocabAttempt[],
+  words: readonly number[],
+): GroupStats {
+  const ids = new Set(words.map(String));
+  const hit = attempts.filter((a) => ids.has(a.questionId));
+  return {
+    ...tally(hit),
+    tried: new Set(hit.map((a) => a.questionId)).size,
+    size: ids.size,
+  };
+}
+
+export interface TestStats extends GroupStats {
+  test: CocetTest;
+  quizzes: (GroupStats & { name: string })[];
+}
+
+/** COCET のテストごと、小テストごとの集計（仕様書 13.6・9.6） */
+export function statsByTest(
+  attempts: readonly VocabAttempt[],
+  tests: readonly CocetTest[],
+): TestStats[] {
+  return tests.map((test) => ({
+    test,
+    ...statsForWords(attempts, cocetTestWords(test, null)),
+    quizzes: test.quizzes.map((q) => ({
+      name: q.name,
+      ...statsForWords(attempts, q.words),
+    })),
+  }));
 }

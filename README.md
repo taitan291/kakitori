@@ -9,12 +9,12 @@
 
 ## リポジトリの分け方
 
-| リポジトリ                      | 公開   | 中身                                                                                                  |
-| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
-| `taitan291/kanji-study`（ここ） | 公開   | アプリのコード、テスト、仕様書・計画書                                                                |
-| `taitan291/kanji-study-dict`    | 非公開 | 問題データ `questions.json` と英単語 `vocab.json`（他人の作成物・教材をもとにしているため公開しない） |
+| リポジトリ                      | 公開   | 中身                                                                                                               |
+| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| `taitan291/kanji-study`（ここ） | 公開   | アプリのコード、テスト、仕様書・計画書                                                                             |
+| `taitan291/kanji-study-dict`    | 非公開 | 定期テストごとの漢字の問題 `kanji/` と COCET の英単語 `coset/`（他人の作成物・教材をもとにしているため公開しない） |
 
-このリポジトリには問題データが入っていません。ビルドのときに `kanji-study-dict` から取ってきます（下の「問題データの取り込み」）。手元やテストでは、同じ形の自作の見本データ [`example.json`](example.json)（129問）と [`example-vocab.json`](example-vocab.json)（英単語30語）で動きます。問題データの形式を知りたいときもこのファイルを見てください。
+このリポジトリには問題データが入っていません。ビルドのときに `kanji-study-dict` から取ってきます（下の「問題データの取り込み」）。手元やテストでは、同じ並びの自作の見本データ [`example/`](example)（漢字129問・英単語30語、テスト2つずつ）で動きます。問題データの形式を知りたいときもこのフォルダーを見てください。
 
 - 仕様書: [docs/spec.md](docs/spec.md)
 - 設計・実装計画書: [docs/design-plan.md](docs/design-plan.md)
@@ -70,24 +70,26 @@ npm run pages:dev                # http://localhost:8788
 
 ## 問題を足す・直す
 
-問題データは教材をもとにしているため、このリポジトリには入れず、非公開リポジトリ `taitan291/kanji-study-dict` の `questions.json` に置いています。
+問題データは教材をもとにしているため、このリポジトリには入れず、非公開リポジトリ `taitan291/kanji-study-dict` に定期テストごとに置いています（[docs/spec.md](docs/spec.md) の 9.6）。テストIDは「年-学年-定期テスト」（例: `2026-2-後期期末`）です。
 
-1. `kanji-study-dict` の `questions.json` を編集する（形式は [docs/spec.md](docs/spec.md) の 9.2）。
-   - 回の番号と問題番号（ID `"49-1"` など）は一度決めたら変えない。直すときは中身だけを直す。
-   - `yomi` は `furu` の中にちょうど1回出てくるようにする。
-2. 検査する: このリポジトリで `KANJI_DATA_DIR=../kanji-study-dict npm run fetch:data && npm run validate:questions`（ビルドでも自動で検査される）。
+1. `kanji-study-dict` を編集する。
+   - 漢字: `kanji/<テストID>/kanji.json`（形式は [docs/spec.md](docs/spec.md) の 9.2）。新しいテストはフォルダーを足す。
+     - 回の番号と問題番号（ID `"49-1"` など）は一度決めたら変えない。直すときは中身だけを直す。回の番号はテストをまたいで重ならないようにする。
+     - `yomi` は `furu` の中にちょうど1回出てくるようにする。
+   - 英単語: 一覧は `coset/coset.csv`。テストに出る範囲は `coset/<テストID>.json` に、小テストの回ごとに番号を書く（`{"1": "1-100", "2": "101-200"}`）。
+2. 検査する: このリポジトリで `npx tsx scripts/validate-questions.ts ../kanji-study-dict`（ビルドでも自動で検査される）。
 3. `kanji-study-dict` の `main` に push すると、その GitHub Actions が Cloudflare Pages の Deploy Hook を呼んでサイトを作り直す。アプリは次に開いたとき（ネットにつながっていれば）新しい問題を読み込む。
 
 ### 問題データの取り込み（`npm run fetch:data`）
 
-`npm run dev` と `npm run build` の最初に自動で動き、`public/data/questions.json` と `public/data/vocab.json`（git には入らない）を用意します。表は `questions.json` の例で、`vocab.json` も同じ順に探します（見本は `example-vocab.json`）。
+`npm run dev` と `npm run build` の最初に自動で動き、`kanji-study-dict` の `kanji/` と `coset/` をまとめて、`public/data/` に `questions.json`・`vocab.json`・`tests.json`（git には入らない）を作ります。
 
-| 条件                                       | 使うデータ                                                     |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `KANJI_DATA_DIR` がある                    | そのフォルダー（手元の `kanji-study-dict`）の `questions.json` |
-| `KANJI_DATA_TAKEN` がある                  | GitHub から `kanji-study-dict` の `questions.json` を取得      |
-| すでに `public/data/questions.json` がある | そのまま                                                       |
-| どれもない                                 | 見本データ（`example.json`、自作の129問）                      |
+| 条件                                | 使うデータ                                            |
+| ----------------------------------- | ----------------------------------------------------- |
+| `KANJI_DATA_DIR` がある             | そのフォルダー（手元の `kanji-study-dict`）           |
+| `KANJI_DATA_TAKEN` がある           | GitHub から `kanji-study-dict` の中身を取得           |
+| すでに `public/data/` に3つともある | そのまま                                              |
+| どれもない                          | 見本データ（`example/`、自作の漢字129問・英単語30語） |
 
 テストと CI は見本データで動きます。Cloudflare Pages の本番ビルド（`main`）で本物が取れないときは、ビルドを失敗させます。
 

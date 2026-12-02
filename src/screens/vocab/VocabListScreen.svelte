@@ -1,10 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { btn } from "../../components/buttons";
-  import { sanitizeVocabRange } from "../../domain/vocab/records";
   import { matchesWord, statsByWord } from "../../domain/vocab/stats";
   import { vocabHistory } from "../../state/vocab/history.svelte";
-  import { vocabSettings } from "../../state/vocab/settings.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
@@ -13,9 +11,7 @@
    * 英単語の一覧（岩英語の単語一覧）。ホームで選んだ範囲の単語を番号順に並べる。
    * 文字で探すときは全部の単語から探す。英単語か意味を隠して、覚えたかの確認にも使える。
    */
-  const range = untrack(() =>
-    sanitizeVocabRange(vocabSettings.value.range, vocabWords.max),
-  );
+  const selection = untrack(() => vocabWords.selected());
   let query = $state("");
   let hide = $state<"none" | "en" | "ja">("none");
   let opened = $state<number | null>(null);
@@ -30,7 +26,7 @@
   const shown = $derived(
     searching
       ? vocabWords.list.filter((w) => matchesWord(w, query))
-      : vocabWords.inRange(range.from, range.to),
+      : selection.words,
   );
 
   function reveal(n: number) {
@@ -52,7 +48,7 @@
       <span class="text-sm text-stone-500" data-testid="list-count"
         >{searching
           ? `${shown.length} 語（全体から）`
-          : `${range.from}〜${range.to}（${shown.length} 語）`}</span
+          : `${selection.label}（${shown.length} 語）`}</span
       >
     </header>
     <div class="flex flex-wrap items-center gap-2 text-sm">

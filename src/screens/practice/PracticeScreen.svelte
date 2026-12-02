@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TestBadge from "../../components/TestBadge.svelte";
   import FuruText from "../../components/FuruText.svelte";
   import AnswerLayout from "../../components/layout/AnswerLayout.svelte";
   import { btn } from "../../components/buttons";
@@ -307,6 +308,7 @@
     <header class="flex items-center gap-3">
       <a href="#/kanji" class="text-stone-500 underline">戻る</a>
       <h1 class="text-xl font-bold">練習</h1>
+      <TestBadge />
     </header>
     {@render sourcePicker()}
     <p class="text-stone-600">

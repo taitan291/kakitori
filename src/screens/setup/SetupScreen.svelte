@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TestBadge from "../../components/TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
   import { btn } from "../../components/buttons";
   import {
@@ -70,6 +71,7 @@
   <header class="flex items-center gap-3">
     <a href="#/kanji" class="text-stone-500 underline">戻る</a>
     <h1 class="text-xl font-bold">出題の設定</h1>
+    <TestBadge />
   </header>
 
   <section class="rounded-2xl border border-stone-200 bg-white p-4">

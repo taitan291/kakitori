@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildData,
+  parseCocetCsv,
+  parseCsv,
+  toCsv,
+} from "../../scripts/lib/data-layout";
+import {
+  cocetTestWords,
+  compareTests,
+  formatWordList,
+  parseTestId,
+  parseTestIndex,
+  parseWordList,
+  testLabel,
+} from "../../src/domain/tests";
+import { statsByTest } from "../../src/domain/vocab/stats";
+import type { VocabAttempt } from "../../src/domain/vocab/records";
+import { loadSampleData } from "./helpers";
+
+const kanji = (round: number, n: number, kanji: string) => ({
+  [round]: {
+    [n]: { kanji, yomi: "ヨミ", furu: "ヨミの文。", imi: "意味" },
+  },
+});
+const CSV =
+  'n,en,ja,ex,exja,form\n1,apple,【名】りんご,"I eat an apple, every day.",毎日りんご,apple\n2,book,【名】本,A book.,本,book\n3,cat,【名】ねこ,A cat.,ねこ,cat\n';
+
+describe("テストID", () => {
+  it("年-学年-定期テストを読む", () => {
+    expect(parseTestId("2026-2-後期期末")).toEqual({
+      id: "2026-2-後期期末",
+      year: 2026,
+      grade: 2,
+      term: "後期期末",
+    });
+    expect(parseTestId("2026-2-2E")?.term).toBe("2E");
+    expect(parseTestId("2026-後期期末")).toBeNull();
+    expect(parseTestId("26-2-ES")).toBeNull();
+  });
+
+  it("略号は日本語の名前で表示し、新しいテストを先に並べる", () => {
+    expect(testLabel(parseTestId("2026-2-2E")!)).toBe("2026年 2年 後期期末");
+    const ids = [
+      "2026-2-前期中間",
+      "2026-2-後期期末",
+      "2025-1-後期期末",
+      "2026-2-前期期末",
+      "2026-2-後期中間",
+    ];
+    expect(
+      ids
+        .map((id) => parseTestId(id)!)
+        .sort(compareTests)
+        .map((t) => t.id),
+    ).toEqual([
+      "2026-2-後期期末",
+      "2026-2-後期中間",
+      "2026-2-前期期末",
+      "2026-2-前期中間",
+      "2025-1-後期期末",
+    ]);
+  });
+});
+
+describe("単語の番号の指定", () => {
+  it("範囲とカンマ区切り、全角を受け付ける", () => {
+    expect(parseWordList("1-3, 5，７〜８")).toEqual({
+      ok: true,
+      words: [1, 2, 3, 5, 7, 8],
+    });
+    expect(parseWordList("3-1").ok).toBe(false);
+    expect(parseWordList("a").ok).toBe(false);
+    expect(parseWordList("").ok).toBe(false);
+  });
+
+  it("短く書き直せる", () => {
+    expect(formatWordList([5, 1, 2, 3, 8, 9])).toBe("1〜3, 5, 8〜9");
+  });
+});
+
+describe("CSV", () => {
+  it("引用符の中のカンマと改行、二重の引用符を読む", () => {
+    expect(parseCsv('a,"b,c","d\n""e"""\r\nx,y,z\n\n')).toEqual([
+      ["a", "b,c", 'd\n"e"'],
+      ["x", "y", "z"],
+    ]);
+  });
+
+  it("書き出したものを読み戻せる", () => {
+    const rows = [
+      ["n", "ex"],
+      ["1", 'He said, "hi"'],
+    ];
+    expect(parseCsv(toCsv(rows))).toEqual(rows);
+  });
+
+  it("coset.csv を単語にする", () => {
+    const { words, errors } = parseCocetCsv(CSV);
+    expect(errors).toEqual([]);
+    expect(words.map((w) => w.en)).toEqual(["apple", "book", "cat"]);
+    expect(words[0]?.ex).toBe("I eat an apple, every day.");
+    expect(parseCocetCsv("n,en\n1,a\n").errors[0]).toMatch(/ja, ex, exja/);
+  });
+});
+
+describe("問題データのリポジトリからサイトのデータを作る", () => {
+  const files = (extra: Record<string, string> = {}) =>
+    new Map(
+      Object.entries({
+        "kanji/2026-2-前期期末/kanji.json": JSON.stringify(
+          kanji(49, 1, "漢字"),
+        ),
+        "kanji/2026-2-後期中間/kanji.json": JSON.stringify(kanji(50, 1, "字")),
+        "coset/coset.csv": CSV,
+        "coset/2026-2-後期中間.json": JSON.stringify({ "2": [3], "1": "1-2" }),
+        "README.md": "無視する",
+        ...extra,
+      }),
+    );
+
+  it("テストをまとめ、一覧を作る", () => {
+    const d = buildData(files());
+    expect(d.errors).toEqual([]);
+    expect(Object.keys(d.questions)).toEqual(["49", "50"]);
+    expect(d.vocab).toHaveLength(3);
+    expect(d.index.kanji.map((t) => [t.id, t.rounds])).toEqual([
+      ["2026-2-後期中間", [50]],
+      ["2026-2-前期期末", [49]],
+    ]);
+    expect(d.index.coset[0]?.quizzes).toEqual([
+      { name: "1", words: [1, 2] },
+      { name: "2", words: [3] },
+    ]);
+  });
+
+  it("回がテストをまたいで重なったら失敗する", () => {
+    const d = buildData(
+      files({
+        "kanji/2027-3-前期中間/kanji.json": JSON.stringify(kanji(49, 2, "語")),
+      }),
+    );
+    expect(d.errors.join("\n")).toMatch(
+      /第49回が 2026-2-前期期末 にもあります/,
+    );
+  });
+
+  it("名前の形、CSV にない番号、壊れた JSON を見つける", () => {
+    const d = buildData(
+      files({
+        "kanji/後期/kanji.json": JSON.stringify(kanji(60, 1, "語")),
+        "coset/2026-2-後期期末.json": JSON.stringify({ "1": "1-5" }),
+        "coset/2026-2-前期中間.json": "{",
+      }),
+    );
+    const text = d.errors.join("\n");
+    expect(text).toMatch(/kanji\/後期\/kanji\.json: フォルダー名/);
+    expect(text).toMatch(/番号 4, 5 が coset\/coset\.csv にありません/);
+    expect(text).toMatch(/2026-2-前期中間\.json: JSON として読めません/);
+  });
+
+  it("coset.csv がなければ失敗する", () => {
+    const f = files();
+    f.delete("coset/coset.csv");
+    expect(buildData(f).errors).toContain("coset/coset.csv がありません");
+  });
+
+  it("見本（example/）はエラーなくまとまる", () => {
+    const d = loadSampleData();
+    expect(d.errors).toEqual([]);
+    expect(Object.values(d.questions).flatMap(Object.keys)).toHaveLength(129);
+    expect(d.index.kanji).toHaveLength(2);
+    expect(d.index.coset).toHaveLength(2);
+  });
+});
+
+describe("テストの一覧（tests.json）", () => {
+  it("壊れた項目を除いて読む", () => {
+    const index = parseTestIndex({
+      kanji: [
+        { id: "2026-2-後期中間", rounds: [1] },
+        { id: "x", rounds: [] },
+      ],
+      coset: [
+        {
+          id: "2026-2-後期中間",
+          quizzes: [{ name: "1", words: [1, 2] }, { name: 2 }],
+        },
+      ],
+    });
+    expect(index.kanji.map((t) => t.id)).toEqual(["2026-2-後期中間"]);
+    expect(index.coset[0]?.quizzes).toEqual([{ name: "1", words: [1, 2] }]);
+    expect(parseTestIndex(null)).toEqual({ kanji: [], coset: [] });
+  });
+
+  it("選んだ小テストの単語と、テスト・小テストごとの統計", () => {
+    const test = {
+      ...parseTestId("2026-2-後期中間")!,
+      quizzes: [
+        { name: "1", words: [1, 2] },
+        { name: "2", words: [2, 3] },
+      ],
+    };
+    expect(cocetTestWords(test, null)).toEqual([1, 2, 3]);
+    expect(cocetTestWords(test, ["2"])).toEqual([2, 3]);
+    const a = (n: number, correct: boolean): VocabAttempt => ({
+      id: `${n}-${String(correct)}-${Math.random()}`,
+      questionId: String(n),
+      sessionId: "s",
+      mode: "ej",
+      correct,
+      answeredAt: "2026-12-02T00:00:00Z",
+    });
+    const [s] = statsByTest(
+      [a(1, true), a(1, false), a(3, true), a(9, true)],
+      [test],
+    );
+    expect(s).toMatchObject({ total: 3, correct: 2, tried: 2, size: 3 });
+    expect(s?.quizzes.map((q) => [q.name, q.total, q.tried])).toEqual([
+      ["1", 2, 1],
+      ["2", 1, 1],
+    ]);
+  });
+});

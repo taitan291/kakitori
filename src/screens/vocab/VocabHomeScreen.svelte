@@ -14,7 +14,8 @@
     parseRangeInput,
     sanitizeVocabRange,
   } from "../../domain/vocab/records";
-  import { rangeSummary } from "../../domain/vocab/stats";
+  import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
+  import { wordsSummary } from "../../domain/vocab/stats";
   import { blankInfo } from "../../domain/vocab/words";
   import { router } from "../../state/router.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
@@ -35,10 +36,46 @@
 
   const parsed = $derived(parseRangeInput(fromText, toText, vocabWords.max));
   const range = $derived(parsed.ok ? parsed.range : initial);
-  const words = $derived(vocabWords.inRange(range.from, range.to));
-  const summary = $derived(
-    rangeSummary(vocabHistory.attempts, range.from, range.to),
+  // 範囲をテスト（小テストの組み合わせ）で決めるとき（仕様書 9.6）
+  const test = $derived(vocabWords.findTest(vocabSettings.value.test));
+  const quizzes = $derived(vocabSettings.value.quizzes);
+  const words = $derived(
+    test
+      ? vocabWords.inTest(test, quizzes)
+      : vocabWords.inRange(range.from, range.to),
   );
+  const ok = $derived(test ? words.length > 0 : parsed.ok);
+  /** 記録に残す範囲（テストのときは、選んだ単語の最初から最後まで） */
+  const sessionRange = $derived(
+    test
+      ? words.length
+        ? { from: words[0]!.n, to: words[words.length - 1]!.n }
+        : null
+      : parsed.ok
+        ? parsed.range
+        : null,
+  );
+  const summary = $derived(wordsSummary(vocabHistory.attempts, words));
+
+  function chooseTest(id: string) {
+    vocabSettings.update({ test: id || null, quizzes: null });
+  }
+
+  function isQuizOn(name: string) {
+    return !quizzes || quizzes.includes(name);
+  }
+
+  function toggleQuiz(name: string) {
+    if (!test) return;
+    const all = test.quizzes.map((q) => q.name);
+    const on = quizzes ?? all;
+    const next = all.filter((n) =>
+      n === name ? !on.includes(n) : on.includes(n),
+    );
+    vocabSettings.update({
+      quizzes: next.length === all.length ? null : next,
+    });
+  }
   const reviewInRange = $derived(
     words.filter((w) => vocabHistory.review.has(String(w.n))).length,
   );
@@ -59,7 +96,8 @@
 
   async function start(mode: VocabMode, force = false) {
     notice = "";
-    if (!parsed.ok) return;
+    const r = sessionRange;
+    if (!ok || !r) return;
     const review = target === "review" ? vocabHistory.review : null;
     const list = candidateWords(words, mode, review);
     if (list.length === 0) {
@@ -80,12 +118,12 @@
       waiting = null;
       await vocabWrite.start(
         picked.map((w) => w.n),
-        parsed.range,
+        r,
         target === "review",
       );
       router.go("en/write");
     } else {
-      vocabStudy.start(mode, picked, parsed.range, target === "review");
+      vocabStudy.start(mode, picked, r, target === "review");
       router.go("en/study");
     }
   }
@@ -124,34 +162,70 @@
   {/if}
 
   <section class="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
-    <h2 class="font-bold">出題範囲（番号）</h2>
-    <div class="flex flex-wrap items-end gap-3">
-      <label class="flex flex-col text-sm text-stone-600">
-        開始
-        <input
-          bind:value={fromText}
-          inputmode="numeric"
-          autocomplete="off"
-          aria-label="開始番号"
-          aria-invalid={!parsed.ok}
-          class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
-        />
-      </label>
-      <span class="pb-3 text-xl">〜</span>
-      <label class="flex flex-col text-sm text-stone-600">
-        終了
-        <input
-          bind:value={toText}
-          inputmode="numeric"
-          autocomplete="off"
-          aria-label="終了番号"
-          aria-invalid={!parsed.ok}
-          class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
-        />
-      </label>
-      <span class="pb-3 text-sm text-stone-500">全 {vocabWords.max} 語</span>
-    </div>
-    {#if parsed.ok}
+    <h2 class="font-bold">出題範囲</h2>
+    {#if vocabWords.tests.length > 0}
+      <select
+        class="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-lg"
+        aria-label="範囲の決め方"
+        data-testid="vocab-test"
+        value={test?.id ?? ""}
+        onchange={(e) => chooseTest(e.currentTarget.value)}
+      >
+        <option value="">番号で指定</option>
+        {#each vocabWords.tests as t (t.id)}
+          <option value={t.id}>{testLabel(t)} の範囲</option>
+        {/each}
+      </select>
+    {/if}
+    {#if test}
+      <div class="flex flex-wrap gap-2" data-testid="vocab-quizzes">
+        {#each test.quizzes as q (q.name)}
+          <label
+            class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3"
+          >
+            <input
+              type="checkbox"
+              class="size-5"
+              checked={isQuizOn(q.name)}
+              onchange={() => toggleQuiz(q.name)}
+            />
+            <span
+              >{quizLabel(q.name)}<span class="ml-1 text-sm text-stone-500"
+                >{formatWordList(q.words)}</span
+              ></span
+            >
+          </label>
+        {/each}
+      </div>
+    {:else}
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="flex flex-col text-sm text-stone-600">
+          開始
+          <input
+            bind:value={fromText}
+            inputmode="numeric"
+            autocomplete="off"
+            aria-label="開始番号"
+            aria-invalid={!parsed.ok}
+            class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
+          />
+        </label>
+        <span class="pb-3 text-xl">〜</span>
+        <label class="flex flex-col text-sm text-stone-600">
+          終了
+          <input
+            bind:value={toText}
+            inputmode="numeric"
+            autocomplete="off"
+            aria-label="終了番号"
+            aria-invalid={!parsed.ok}
+            class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
+          />
+        </label>
+        <span class="pb-3 text-sm text-stone-500">全 {vocabWords.max} 語</span>
+      </div>
+    {/if}
+    {#if ok}
       <p data-testid="range-words">
         <strong>{words.length}</strong> 語
         {#if summary.words}
@@ -163,7 +237,9 @@
         {/if}
       </p>
     {:else}
-      <p class="text-red-700" role="alert">{parsed.error}</p>
+      <p class="text-red-700" role="alert">
+        {test || parsed.ok ? "小テストを1つ以上選んでください" : parsed.error}
+      </p>
     {/if}
     <div class="flex flex-wrap gap-2">
       <a href="#/en/list" class={btn.small}>単語一覧</a>
@@ -227,7 +303,7 @@
           'write'
             ? 'border-stone-900 bg-stone-900 text-white'
             : 'border-stone-300 bg-white'}"
-          disabled={!parsed.ok}
+          disabled={!ok}
           onclick={() => start(m)}
         >
           <span class="min-w-0 flex-1">
