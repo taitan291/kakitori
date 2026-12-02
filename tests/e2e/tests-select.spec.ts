@@ -65,3 +65,18 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
     table.getByRole("row", { name: /第2回（12月15日）/ }),
   ).toContainText("0 / 10");
 });
+
+test("英単語の単語一覧: テストを選ぶと小テストの回ごと（日付つき）に分けて並べる", async ({
+  page,
+}) => {
+  await page.goto("/#/en/list");
+  await expect(page.getByTestId("list-group")).toHaveCount(0);
+  await page.getByTestId("list-view").selectOption("2026-2-2M");
+  const groups = page.getByTestId("list-group");
+  await expect(groups).toHaveCount(2);
+  await expect(groups.nth(0)).toContainText("第1回（12月8日）");
+  await expect(groups.nth(0)).toContainText("1〜10（10 語）");
+  await expect(groups.nth(1)).toContainText("第2回（12月15日）");
+  await expect(page.getByTestId("list-count")).toContainText("20 語");
+  await expect(page.getByTestId("word-list").nth(1)).toContainText("11");
+});
