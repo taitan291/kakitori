@@ -1,7 +1,12 @@
 <script lang="ts">
   import { btn } from "../../components/buttons";
   import { shuffle } from "../../domain/random";
-  import { MODE_INFO, type VocabMode } from "../../domain/vocab/modes";
+  import {
+    MODE_INFO,
+    isTestMode,
+    type VocabMode,
+  } from "../../domain/vocab/modes";
+  import { buildPaper } from "../../domain/vocab/paper";
   import type { Word } from "../../domain/vocab/words";
   import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
@@ -11,7 +16,7 @@
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
-  import { candidateWords, pickWords } from "./start";
+  import { candidateWords, makePaper, pickWords } from "./start";
 
   /** 英単語の結果（岩英語の結果画面と同じ。仕様書 13.3） */
   const r = $derived(vocabResult.value);
@@ -27,14 +32,21 @@
     if (!r) router.go("en", true);
   });
 
+  const rangeWords = () =>
+    r ? vocabWords.inRange(r.range.from, r.range.to) : [];
+
+  /** 間違えた単語だけでやり直す（テストは同じ形で、前の形の書き取りは B にする） */
   async function run(mode: VocabMode, words: Word[], review: boolean) {
     if (!r || words.length === 0) return;
-    if (mode === "write") {
-      await launcher.launchVocab(
-        shuffle(words, Math.random).map((w) => w.n),
-        r.range,
-        review,
+    if (isTestMode(mode) || mode === "write") {
+      const paper = buildPaper(
+        mode === "write" ? "tfill" : mode,
+        shuffle(words, Math.random),
+        rangeWords(),
+        vocabWords.list,
+        Math.random,
       );
+      await launcher.launchVocab(paper, r.range, review);
     } else {
       vocabStudy.start(mode, words, r.range, review);
       router.go("en/study");
@@ -45,14 +57,27 @@
   const retry = () => r && run(r.mode, wrongWords, r.review);
 
   /** 同じ範囲・同じ設定で続けてやる */
-  function again() {
+  async function again() {
     if (!r) return;
+    const mode = r.mode === "write" ? "tfill" : r.mode;
     const list = candidateWords(
-      vocabWords.inRange(r.range.from, r.range.to),
-      r.mode,
+      rangeWords(),
+      mode,
       r.review ? vocabHistory.review : null,
     );
-    void run(r.mode, pickWords(list, vocabSettings.value.count), r.review);
+    if (isTestMode(mode)) {
+      if (!list.length) return;
+      const paper = makePaper(
+        mode,
+        list,
+        vocabSettings.value.count,
+        rangeWords(),
+        vocabWords.list,
+      );
+      await launcher.launchVocab(paper, r.range, r.review);
+    } else {
+      await run(mode, pickWords(list, vocabSettings.value.count), r.review);
+    }
   }
 </script>
 

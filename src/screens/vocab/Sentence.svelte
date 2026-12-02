@@ -2,7 +2,8 @@
   import { sentenceParts, type Word } from "../../domain/vocab/words";
 
   /**
-   * 例文。show: "mark" は対象の語を強調、"blank" は空欄、"plain" はそのまま。
+   * 例文。show: "mark" は対象の語を強調、"bold" は太字＋下線（小テストの C と同じ）、
+   * "blank" は空欄、"plain" はそのまま。
    * withJa なら和訳も出す。
    */
   let {
@@ -12,7 +13,7 @@
     class: cls = "",
   }: {
     word: Word;
-    show?: "mark" | "blank" | "plain";
+    show?: "mark" | "bold" | "blank" | "plain";
     withJa?: boolean;
     class?: string;
   } = $props();
@@ -28,6 +29,9 @@
     {#each parts as p, i (i)}{#if p.target && show === "mark"}<mark
           class="rounded bg-amber-200 px-0.5 font-bold text-stone-950"
           >{p.text}</mark
+        >{:else if p.target && show === "bold"}<strong
+          class="font-black underline decoration-2 underline-offset-4"
+          data-testid="bold-word">{p.text}</strong
         >{:else if p.target && show === "blank"}<span
           class="mx-0.5 inline-block border-b-2 border-stone-800 align-baseline"
           style:min-width="{Math.max(2.4, p.text.length * 0.62)}em"

@@ -20,13 +20,12 @@
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
-  import Meaning from "./Meaning.svelte";
-  import Sentence from "./Sentence.svelte";
+  import TestPrompt from "./TestPrompt.svelte";
 
   /**
-   * 英単語の書き取り（仕様書 13.4）。意味と、空欄にした例文を見て英単語を書く。
+   * 英単語のテスト（仕様書 13.4）。問題の形は A 語群から選んで書く・B 和訳つきの穴埋め・C 太字の意味。
    * 1問ずつ「手書き」か「キーボード」を選べる。
-   * 手書きの欄は横長で、英語ノートの4本線を引く。太さは横長の欄に合わせて細くする。
+   * 手書きの欄は横長で、英単語を書く A・B は英語ノートの4本線を引く。太さは横長の欄に合わせて細くする。
    */
   const PEN_SCALE = 0.5;
 
@@ -46,6 +45,12 @@
   const redo = $derived(redoStacks[index] ?? []);
   const isLast = $derived(index === total - 1);
   const method = $derived(vocabQuiz.methods[index] ?? "ink");
+  const kind = $derived(vocabQuiz.kindAt(index));
+  const choiceWords = $derived(
+    (vocabQuiz.choices[index] ?? [])
+      .map((n) => vocabWords.get(n))
+      .filter((w) => w !== undefined),
+  );
   let input: HTMLInputElement | undefined = $state();
 
   // キーボードのときは、問題が変わるたびに入力欄にカーソルを置く
@@ -151,19 +156,7 @@
       {/if}
     </div>
 
-    <div class="rounded-2xl bg-white p-4">
-      <p class="text-2xl font-bold md:text-3xl" data-testid="write-meaning">
-        <Meaning ja={word.ja} />
-      </p>
-      <Sentence
-        {word}
-        show="blank"
-        class="mt-2 [@media(max-height:500px)]:hidden"
-      />
-      <p class="mt-1 text-sm text-stone-500">
-        この意味の英単語を{method === "type" ? "打ちましょう" : "書きましょう"}
-      </p>
-    </div>
+    <TestPrompt {word} {kind} choices={choiceWords} {method} />
 
     {#if method === "type"}
       <div class="flex min-h-0 flex-1 flex-col gap-2">
@@ -173,17 +166,19 @@
           oninput={(e) => vocabQuiz.setTyped(index, e.currentTarget.value)}
           onkeydown={onInputKey}
           type="text"
-          lang="en"
+          lang={kind === "tmean" ? "ja" : "en"}
           autocomplete="off"
           autocapitalize="none"
           spellcheck="false"
           enterkeyhint={isLast ? "done" : "next"}
-          placeholder="英単語を入力"
+          placeholder={kind === "tmean" ? "意味を日本語で入力" : "英単語を入力"}
           aria-label="{index + 1}問目の答え"
           class="min-h-16 rounded-xl border-2 border-stone-900 bg-white px-4 text-3xl"
         />
         <p class="text-sm text-stone-500">
-          Enter で次の問題へ。打った答えは、採点に進むと自動で○×が付きます。
+          Enter で次の問題へ。{kind === "tmean"
+            ? "訳と同じ言葉なら、採点に進むと自動で○が付きます。"
+            : "打った答えは、採点に進むと自動で○×が付きます。"}
         </p>
       </div>
     {:else}
@@ -193,7 +188,7 @@
             {ops}
             {tool}
             aspect={ENGLISH_ASPECT}
-            guide="english"
+            guide={kind === "tmean" ? null : "english"}
             width={(tool === "pen"
               ? PEN_WIDTHS[settings.value.penWidth]
               : ERASER_WIDTH) * PEN_SCALE}

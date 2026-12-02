@@ -26,7 +26,7 @@
     >
       <span class="text-6xl font-bold" aria-hidden="true">Aa</span>
       <span class="text-2xl font-bold">英単語</span>
-      <span class="text-sm text-stone-500">COCET英単語の書き取りと練習</span>
+      <span class="text-sm text-stone-500">COCET英単語のテストと練習</span>
     </a>
   </nav>
 </div>

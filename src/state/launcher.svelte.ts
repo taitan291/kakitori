@@ -1,4 +1,5 @@
 import type { Mode, QuestionId, RangeSpec } from "../domain/types";
+import type { VocabPaper } from "../domain/vocab/paper";
 import type { VocabRange } from "../domain/vocab/records";
 import type { BaseDraft, HandwrittenQuiz } from "./handwritten-quiz.svelte";
 import { kanjiQuiz } from "./kanji/quiz.svelte";
@@ -10,7 +11,7 @@ type Action = () => void | Promise<void>;
 
 interface Waiting {
   quiz: HandwrittenQuiz<BaseDraft>;
-  /** ダイアログで回を呼ぶ名前（漢字: 回、英単語: 書き取り） */
+  /** ダイアログで回を呼ぶ名前（漢字: 回、英単語: テスト） */
   noun: string;
   action: Action;
 }
@@ -32,11 +33,11 @@ class Launcher {
     });
   }
 
-  /** 英単語の書き取りを始める */
-  async launchVocab(numbers: number[], range: VocabRange, review: boolean) {
-    if (numbers.length === 0) return;
-    await this.whenFree(vocabQuiz, "書き取り", async () => {
-      await vocabQuiz.start(numbers, range, review);
+  /** 英単語のテストを始める */
+  async launchVocab(paper: VocabPaper, range: VocabRange, review: boolean) {
+    if (paper.numbers.length === 0) return;
+    await this.whenFree(vocabQuiz, "テスト", async () => {
+      await vocabQuiz.start(paper, range, review);
       router.go("en/write");
     });
   }
