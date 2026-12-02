@@ -61,7 +61,7 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
     category: "test",
     title: "A 語群から選んで書く",
     short: "A 語群",
-    description: "英文の空欄に入る語を4つの語群から選び、文に合う形にして書く",
+    description: "英文の空欄に入る語を3つの語群から選び、文に合う形にして書く",
   },
   tfill: {
     id: "tfill",

@@ -190,13 +190,16 @@ export function makeChoices(
   rangeWords: readonly Word[],
   allWords: readonly Word[],
   rng: Rng,
+  /** 正解を含む選択肢の数（4択は 4） */
+  count = 4,
 ): Word[] {
   const key = dir === "ej" ? "ja" : "en";
+  const others = count - 1;
   const used = new Set<string>([w[key]]);
   const out: Word[] = [];
   const take = (list: readonly Word[]) => {
     for (const c of list) {
-      if (out.length >= 3) return;
+      if (out.length >= others) return;
       if (c.n === w.n || c.ja === w.ja || used.has(c[key])) continue;
       used.add(c[key]);
       out.push(c);
@@ -208,7 +211,7 @@ export function makeChoices(
       Number(partOfSpeech(y.ja) === pos) - Number(partOfSpeech(x.ja) === pos),
   );
   take(inRange);
-  if (out.length < 3) {
+  if (out.length < others) {
     const ns = new Set(rangeWords.map((x) => x.n));
     take(
       allWords
