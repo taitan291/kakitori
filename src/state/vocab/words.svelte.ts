@@ -10,6 +10,7 @@ import {
   spellingsByMeaning,
   type Word,
 } from "../../domain/vocab/words";
+import { fetchData, LoginRedirect } from "../fetch-data";
 import { loadTestIndex } from "../test-index";
 import { vocabSettings } from "./settings.svelte";
 
@@ -38,24 +39,17 @@ class VocabWordsState {
     if (this.status === "loading" || this.status === "ready") return;
     this.status = "loading";
     try {
-      const [res, index] = await Promise.all([
-        fetch("/data/vocab.json", {
-          credentials: "same-origin",
-          cache: "no-cache",
-        }),
+      const [raw, index] = await Promise.all([
+        fetchData("/data/vocab.json"),
         loadTestIndex(),
       ]);
-      if (res.status === 401) {
-        location.href = `/login?next=${encodeURIComponent(location.pathname + location.hash)}`;
-        return;
-      }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { words, errors } = parseWords(await res.json());
+      const { words, errors } = parseWords(raw);
       if (errors.length) console.warn("英単語のデータのエラー", errors);
       this.list = words;
       this.tests = index.coset;
       this.status = "ready";
     } catch (e) {
+      if (e instanceof LoginRedirect) return;
       this.errorMessage = e instanceof Error ? e.message : String(e);
       this.status = "error";
     }

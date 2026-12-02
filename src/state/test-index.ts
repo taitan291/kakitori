@@ -3,6 +3,7 @@ import {
   parseTestIndex,
   type TestIndex,
 } from "../domain/tests";
+import { fetchData } from "./fetch-data";
 
 let loading: Promise<TestIndex> | null = null;
 
@@ -13,12 +14,7 @@ let loading: Promise<TestIndex> | null = null;
 export function loadTestIndex(): Promise<TestIndex> {
   loading ??= (async () => {
     try {
-      const res = await fetch("/data/tests.json", {
-        credentials: "same-origin",
-        cache: "no-cache",
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return parseTestIndex(await res.json());
+      return parseTestIndex(await fetchData("/data/tests.json"));
     } catch (e) {
       console.warn("テストの一覧を読めません", e);
       loading = null;
