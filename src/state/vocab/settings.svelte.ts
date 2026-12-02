@@ -1,3 +1,4 @@
+import { parseTestPicks, type TestPicks } from "../../domain/tests";
 import type { VocabRange } from "../../domain/vocab/records";
 import { readLocalObject, writeLocalJson } from "../../storage/local";
 
@@ -11,10 +12,11 @@ export interface VocabSettings {
   target: "all" | "review";
   /** 書き取りで最初に使う答え方（最後に選んだもの） */
   writeInput: "ink" | "type";
-  /** 範囲をテストで決めるときのテストID（仕様書 9.6）。null は番号で指定 */
-  test: string | null;
-  /** そのテストで選んだ小テスト。null はすべて */
-  quizzes: string[] | null;
+  /**
+   * 範囲を定期テストで決めるときに選んだテストと小テスト（仕様書 9.6）。null は番号で指定。
+   * 前は1つのテストだけを test・quizzes で覚えていたので、それも読む
+   */
+  picks: TestPicks | null;
 }
 
 const KEY = "kanji-study:vocab-settings";
@@ -23,8 +25,7 @@ const DEFAULTS: VocabSettings = {
   count: 0,
   target: "all",
   writeInput: "ink",
-  test: null,
-  quizzes: null,
+  picks: null,
 };
 
 export function loadVocabSettings(
@@ -44,12 +45,18 @@ export function loadVocabSettings(
         : DEFAULTS.count,
     target: v.target === "review" ? "review" : "all",
     writeInput: v.writeInput === "type" ? "type" : "ink",
-    test: typeof v.test === "string" && v.test ? v.test : null,
-    quizzes:
-      Array.isArray(v.quizzes) && v.quizzes.every((q) => typeof q === "string")
-        ? v.quizzes
-        : null,
+    picks: loadPicks(v),
   };
+}
+
+function loadPicks(v: Record<string, unknown>): TestPicks | null {
+  if ("picks" in v) return parseTestPicks(v.picks);
+  if (typeof v.test !== "string" || !v.test) return null;
+  const quizzes =
+    Array.isArray(v.quizzes) && v.quizzes.every((q) => typeof q === "string")
+      ? v.quizzes
+      : null;
+  return { [v.test]: quizzes };
 }
 
 class VocabSettingsState {

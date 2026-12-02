@@ -18,7 +18,14 @@
     parseRangeInput,
     sanitizeVocabRange,
   } from "../../domain/vocab/records";
-  import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
+  import {
+    formatWordList,
+    quizLabel,
+    setTestPick,
+    testLabel,
+    toggleQuizPick,
+    type CocetTest,
+  } from "../../domain/tests";
   import { wordsSummary } from "../../domain/vocab/stats";
   import { blankInfo } from "../../domain/vocab/words";
   import { launcher } from "../../state/launcher.svelte";
@@ -41,18 +48,19 @@
 
   const parsed = $derived(parseRangeInput(fromText, toText, vocabWords.max));
   const range = $derived(parsed.ok ? parsed.range : initial);
-  // 範囲をテスト（小テストの組み合わせ）で決めるとき（仕様書 9.6）
-  const test = $derived(vocabWords.findTest(vocabSettings.value.test));
-  const quizzes = $derived(vocabSettings.value.quizzes);
+  // 範囲を定期テスト（小テストの組み合わせ）で決めるとき（仕様書 9.6）。テストをまたいで選べる
+  const picks = $derived(
+    vocabWords.tests.length > 0 ? vocabSettings.value.picks : null,
+  );
   const words = $derived(
-    test
-      ? vocabWords.inTest(test, quizzes)
+    picks
+      ? vocabWords.inPicks(picks)
       : vocabWords.inRange(range.from, range.to),
   );
-  const ok = $derived(test ? words.length > 0 : parsed.ok);
+  const ok = $derived(picks ? words.length > 0 : parsed.ok);
   /** 記録に残す範囲（テストのときは、選んだ単語の最初から最後まで） */
   const sessionRange = $derived(
-    test
+    picks
       ? words.length
         ? { from: words[0]!.n, to: words[words.length - 1]!.n }
         : null
@@ -62,25 +70,32 @@
   );
   const summary = $derived(wordsSummary(vocabHistory.attempts, words));
 
-  function chooseTest(id: string) {
-    vocabSettings.update({ test: id || null, quizzes: null });
-  }
-
-  function isQuizOn(name: string) {
-    return !quizzes || quizzes.includes(name);
-  }
-
-  function toggleQuiz(name: string) {
-    if (!test) return;
-    const all = test.quizzes.map((q) => q.name);
-    const on = quizzes ?? all;
-    const next = all.filter((n) =>
-      n === name ? !on.includes(n) : on.includes(n),
-    );
+  /** 範囲の決め方を変える。定期テストにしたときは、いちばん新しいテストをすべて選ぶ */
+  function chooseMode(mode: string) {
+    const newest = vocabWords.tests[0];
     vocabSettings.update({
-      quizzes: next.length === all.length ? null : next,
+      picks: mode === "test" && newest ? { [newest.id]: null } : null,
     });
   }
+
+  function isQuizOn(t: CocetTest, name: string) {
+    if (!picks || !(t.id in picks)) return false;
+    const on = picks[t.id];
+    return !on || on.includes(name);
+  }
+
+  function toggleQuiz(t: CocetTest, name: string) {
+    if (picks) vocabSettings.update({ picks: toggleQuizPick(picks, t, name) });
+  }
+
+  /** そのテストの小テストをまとめて選ぶ・外す */
+  function setTest(t: CocetTest, on: boolean) {
+    if (picks)
+      vocabSettings.update({
+        picks: setTestPick(picks, t, on ? null : undefined),
+      });
+  }
+
   const reviewInRange = $derived(
     words.filter((w) => vocabHistory.review.has(String(w.n))).length,
   );
@@ -165,34 +180,52 @@
       <select
         class="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-lg"
         aria-label="範囲の決め方"
-        data-testid="vocab-test"
-        value={test?.id ?? ""}
-        onchange={(e) => chooseTest(e.currentTarget.value)}
+        data-testid="vocab-range-mode"
+        value={picks ? "test" : "number"}
+        onchange={(e) => chooseMode(e.currentTarget.value)}
       >
-        <option value="">番号で指定</option>
-        {#each vocabWords.tests as t (t.id)}
-          <option value={t.id}>{testLabel(t)} の範囲</option>
-        {/each}
+        <option value="test">定期テストで選ぶ</option>
+        <option value="number">番号で指定</option>
       </select>
     {/if}
-    {#if test}
-      <div class="flex flex-wrap gap-2" data-testid="vocab-quizzes">
-        {#each test.quizzes as q (q.name)}
-          <label
-            class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3"
+    {#if picks}
+      <div class="space-y-3" data-testid="vocab-tests">
+        {#each vocabWords.tests as t (t.id)}
+          {@const n = t.quizzes.filter((q) => isQuizOn(t, q.name)).length}
+          <div
+            class="rounded-xl border border-stone-200 p-3"
+            data-testid="vocab-test-group"
           >
-            <input
-              type="checkbox"
-              class="size-5"
-              checked={isQuizOn(q.name)}
-              onchange={() => toggleQuiz(q.name)}
-            />
-            <span
-              >{quizLabel(q)}<span class="ml-1 text-sm text-stone-500"
-                >{formatWordList(q.words)}</span
-              ></span
-            >
-          </label>
+            <label class="mb-2 flex min-h-11 w-fit items-center gap-2">
+              <input
+                type="checkbox"
+                class="size-5"
+                checked={n === t.quizzes.length}
+                indeterminate={n > 0 && n < t.quizzes.length}
+                onchange={(e) => setTest(t, e.currentTarget.checked)}
+              />
+              <span class="font-bold">{testLabel(t)}</span>
+            </label>
+            <div class="flex flex-wrap gap-2" data-testid="vocab-quizzes">
+              {#each t.quizzes as q (q.name)}
+                <label
+                  class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3"
+                >
+                  <input
+                    type="checkbox"
+                    class="size-5"
+                    checked={isQuizOn(t, q.name)}
+                    onchange={() => toggleQuiz(t, q.name)}
+                  />
+                  <span
+                    >{quizLabel(q)}<span class="ml-1 text-sm text-stone-500"
+                      >{formatWordList(q.words)}</span
+                    ></span
+                  >
+                </label>
+              {/each}
+            </div>
+          </div>
         {/each}
       </div>
     {:else}
@@ -236,7 +269,7 @@
       </p>
     {:else}
       <p class="text-red-700" role="alert">
-        {test || parsed.ok ? "小テストを1つ以上選んでください" : parsed.error}
+        {picks || parsed.ok ? "小テストを1つ以上選んでください" : parsed.error}
       </p>
     {/if}
     <div class="flex flex-wrap gap-2">

@@ -11,6 +11,7 @@
     type KanjiListFilter,
   } from "../../domain/kanji/kanji-list";
   import { listRounds } from "../../domain/kanji/questions";
+  import { groupRoundsByTest, testLabel } from "../../domain/tests";
   import { shuffle } from "../../domain/random";
   import { history } from "../../state/kanji/history.svelte";
   import { launcher } from "../../state/launcher.svelte";
@@ -26,6 +27,19 @@
   const opened = new SvelteSet<string>();
 
   const rounds = $derived(listRounds(questions.list));
+  /** 回の選択肢を定期テストごとに区切る（テストが1つだけなら区切らない） */
+  const roundGroups = $derived(groupRoundsByTest(rounds, questions.tests));
+  /** 回 → その回のテストの名前（テストが2つ以上あるときだけ、見出しに使う） */
+  const testOfRound = $derived(
+    new Map(
+      roundGroups.length > 1
+        ? roundGroups.flatMap((g) =>
+            g.rounds.map((r) => [r, g.test ? testLabel(g.test) : "その他の回"]),
+          )
+        : [],
+    ),
+  );
+
   const shown = $derived(filterKanjiList(questions.list, filter));
   const groups = $derived(groupByRound(shown));
   const filtered = $derived(
@@ -82,7 +96,15 @@
         aria-label="回で絞り込む"
       >
         <option value={null}>すべての回</option>
-        {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+        {#if roundGroups.length > 1}
+          {#each roundGroups as g (g.test?.id ?? "")}
+            <optgroup label={g.test ? testLabel(g.test) : "その他の回"}>
+              {#each g.rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+            </optgroup>
+          {/each}
+        {:else}
+          {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+        {/if}
       </select>
       <input
         type="search"
@@ -111,7 +133,16 @@
   </div>
 
   <div class="space-y-8 p-4">
-    {#each groups as g (g.round)}
+    {#each groups as g, i (g.round)}
+      {@const head = testOfRound.get(g.round)}
+      {#if head && (i === 0 || testOfRound.get(groups[i - 1]!.round) !== head)}
+        <h2
+          class="border-b-2 border-stone-300 pb-1 text-xl font-bold"
+          data-testid="list-test-head"
+        >
+          {head}
+        </h2>
+      {/if}
       <section aria-labelledby="round-{g.round}">
         <h2
           id="round-{g.round}"

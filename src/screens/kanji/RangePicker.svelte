@@ -1,6 +1,8 @@
 <script lang="ts">
   import { listRounds } from "../../domain/kanji/questions";
   import { resolveRange } from "../../domain/kanji/range";
+  import { groupRoundsByTest, testLabel } from "../../domain/tests";
+  import { questions as data } from "../../state/kanji/questions.svelte";
   import type { Question, QuestionRef, RangeSpec } from "../../domain/types";
   import { btn } from "../../components/buttons";
 
@@ -16,6 +18,9 @@
   } = $props();
 
   const rounds = $derived(listRounds(questions));
+  /** 回を定期テストごとに区切る（仕様書 9.6）。テストが1つだけなら区切らない */
+  const groups = $derived(groupRoundsByTest(rounds, data.tests));
+  const grouped = $derived(groups.length > 1);
   const countIn = (round: number) =>
     questions.filter((q) => q.round === round).length;
   const numbersOf = (round: number) =>
@@ -60,6 +65,15 @@
     onchange({ ...range, rounds: on ? [...rounds] : [] });
   }
 
+  /** そのテストの回をまとめて選ぶ・外す */
+  function setGroup(group: readonly number[], on: boolean) {
+    const rest = range.rounds.filter((r) => !group.includes(r));
+    onchange({
+      ...range,
+      rounds: on ? [...rest, ...group].sort((a, b) => a - b) : rest,
+    });
+  }
+
   function addSpan() {
     const from: QuestionRef = { round: fromRound, number: fromNumber };
     const to: QuestionRef = { round: toRound, number: toNumber };
@@ -89,28 +103,41 @@
       />
       すべての回
     </label>
-    <div class="flex flex-wrap gap-2">
-      {#each rounds as r (r)}
-        {@const on = range.rounds.includes(r)}
-        <button
-          type="button"
-          class="min-h-11 rounded-lg border px-3 {on
-            ? 'border-stone-900 bg-stone-900 text-white'
-            : 'border-stone-300 bg-white'}"
-          aria-pressed={on}
-          onclick={() => toggleRound(r)}
-        >
-          第{r}回 <span class="text-sm opacity-70">({countIn(r)}問)</span>
-        </button>
-      {/each}
-    </div>
+    {#if grouped}
+      <div class="space-y-3">
+        {#each groups as g (g.test?.id ?? "")}
+          {@const gAll = g.rounds.every((r) => range.rounds.includes(r))}
+          {@const gSome = g.rounds.some((r) => range.rounds.includes(r))}
+          <div
+            class="rounded-xl border border-stone-200 p-3"
+            data-testid="round-group"
+          >
+            <label class="mb-2 flex min-h-11 w-fit items-center gap-2">
+              <input
+                type="checkbox"
+                class="size-5"
+                checked={gAll}
+                indeterminate={gSome && !gAll}
+                onchange={(e) => setGroup(g.rounds, e.currentTarget.checked)}
+              />
+              <span class="font-bold"
+                >{g.test ? testLabel(g.test) : "その他の回"}</span
+              >
+            </label>
+            {@render roundButtons(g.rounds)}
+          </div>
+        {/each}
+      </div>
+    {:else}
+      {@render roundButtons(rounds)}
+    {/if}
   </fieldset>
 
   <fieldset>
     <legend class="mb-2 font-bold">始まりと終わりを指定</legend>
     <div class="flex flex-wrap items-center gap-2">
       <select class={select} bind:value={fromRound} aria-label="始まりの回">
-        {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+        {@render roundOptions()}
       </select>
       <select class={select} bind:value={fromNumber} aria-label="始まりの番号">
         {#each numbersOf(fromRound) as n (n)}<option value={n}>{n}番</option
@@ -118,7 +145,7 @@
       </select>
       <span>〜</span>
       <select class={select} bind:value={toRound} aria-label="終わりの回">
-        {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+        {@render roundOptions()}
       </select>
       <select class={select} bind:value={toNumber} aria-label="終わりの番号">
         {#each numbersOf(toRound) as n (n)}<option value={n}>{n}番</option
@@ -147,3 +174,33 @@
     {/if}
   </fieldset>
 </div>
+
+{#snippet roundButtons(list: readonly number[])}
+  <div class="flex flex-wrap gap-2">
+    {#each list as r (r)}
+      {@const on = range.rounds.includes(r)}
+      <button
+        type="button"
+        class="min-h-11 rounded-lg border px-3 {on
+          ? 'border-stone-900 bg-stone-900 text-white'
+          : 'border-stone-300 bg-white'}"
+        aria-pressed={on}
+        onclick={() => toggleRound(r)}
+      >
+        第{r}回 <span class="text-sm opacity-70">({countIn(r)}問)</span>
+      </button>
+    {/each}
+  </div>
+{/snippet}
+
+{#snippet roundOptions()}
+  {#if grouped}
+    {#each groups as g (g.test?.id ?? "")}
+      <optgroup label={g.test ? testLabel(g.test) : "その他の回"}>
+        {#each g.rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+      </optgroup>
+    {/each}
+  {:else}
+    {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
+  {/if}
+{/snippet}
