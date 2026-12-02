@@ -404,7 +404,7 @@ Safari には、**7日間そのサイトを開かないと、そのサイトが�
 問題データは定期テストごとにファイルを分ける。テストIDは **「年-学年-定期テスト」**（例: `2026-2-2E`）。
 
 ```
-kanji-study-dict/
+kakitori-data/
 ├── kanji/
 │   └── 2026-2-2E/
 │       └── kanji.json        ← そのテストの漢字（形は第9.2）
@@ -510,7 +510,7 @@ kanji-study-dict/
 
 ### 13.2 データ
 
-- 本物（2600語）は非公開リポジトリ `taitan291/kanji-study-dict` の `coset/coset.csv`。ビルド時に `scripts/fetch-questions.ts` が漢字の問題データと一緒に取ってきて、JSON に変えて `public/data/vocab.json` に置き、ログインで守る（第8章と同じ）。英単語の画面を開いたときに読み込む。
+- 本物（2600語）は非公開リポジトリ `taitan291/kakitori-data` の `coset/coset.csv`。ビルド時に `scripts/fetch-questions.ts` が漢字の問題データと一緒に取ってきて、JSON に変えて `public/data/vocab.json` に置き、ログインで守る（第8章と同じ）。英単語の画面を開いたときに読み込む。
 - このリポジトリには自作の見本 `example/coset/coset.csv`（30語）だけを入れる。
 - `coset.csv` は1行目が見出し `n,en,ja,ex,exja,form`、2行目から1行に1語（UTF-8。カンマや改行を含む項目は `"` で囲む）。`form` の列は省いてよい。
 - `vocab.json` の形式: 配列。1語が `{n, en, ja, ex, exja, form}`。

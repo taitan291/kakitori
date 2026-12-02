@@ -2,7 +2,7 @@ import { shuffle, type Rng } from "../random";
 
 /**
  * 英単語のデータ（仕様書 13.2）。COCET英単語（岩英語から移したもの）。
- * 本物は非公開リポジトリ kanji-study-dict の vocab.json。
+ * 本物は非公開リポジトリ kakitori-data の vocab.json。
  */
 export interface Word {
   /** 番号（1から） */

@@ -2,7 +2,7 @@
 
 最終更新: 2026-11-17
 もとにした仕様書: [spec.md](./spec.md)（ドラフト v0.1）
-問題データ: 非公開リポジトリ `taitan291/kanji-study-dict` の `kanji/<テストID>/kanji.json`（定期テストごと。仕様書 9.6）。ビルド時に `scripts/fetch-questions.ts` が `public/data/questions.json` へ取ってくる
+問題データ: 非公開リポジトリ `taitan291/kakitori-data` の `kanji/<テストID>/kanji.json`（定期テストごと。仕様書 9.6）。ビルド時に `scripts/fetch-questions.ts` が `public/data/questions.json` へ取ってくる
 
 この文書は、仕様書をどう作るかを決めるものです。**ファイル構成、モジュール構成、リファクタの進め方、全体の作業順序**をまとめます。コードはまだ書きません。
 
@@ -47,7 +47,7 @@
 ## 3. ファイル構成
 
 ```
-kanji-study/                      ← 非公開GitHubリポジトリ
+kakitori/                         ← GitHubリポジトリ（公開）
 ├── flake.nix                     ← flake-parts。devShell、treefmt、pre-commit
 ├── flake.lock
 ├── .nvmrc                        ← Node.js の版（Cloudflareのビルド用）

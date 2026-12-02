@@ -1,5 +1,5 @@
 /**
- * 問題データのリポジトリ（kanji-study-dict）のファイルから、サイトで読むデータを作る（仕様書 9.6）。
+ * 問題データのリポジトリ（kakitori-data）のファイルから、サイトで読むデータを作る（仕様書 9.6）。
  *
  *   kanji/<テストID>/kanji.json  →  public/data/questions.json（全テストをまとめたもの。形は仕様書 9.2）
  *   coset/coset.csv              →  public/data/vocab.json（形は仕様書 13.2）
