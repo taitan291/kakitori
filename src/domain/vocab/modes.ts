@@ -28,7 +28,8 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
     id: "write",
     category: "write",
     title: "手書きの書き取り",
-    description: "意味と例文を見て英単語を手で書き、最後にまとめて○×で自己採点",
+    description:
+      "意味と例文を見て英単語を書き、最後にまとめて○×で採点（1問ずつキーボードにも切り替えられる）",
   },
   flash: {
     id: "flash",
