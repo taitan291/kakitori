@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "../../components/TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import FuruText from "../../components/FuruText.svelte";
@@ -58,21 +59,21 @@
   <div
     class="top-0 z-10 space-y-3 border-b border-stone-200 bg-stone-50/95 p-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur [@media(min-height:600px)]:sticky"
   >
-    <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <a href="#/kanji" class="text-stone-500 underline">戻る</a>
-      <h1 class="text-xl font-bold">漢字一覧</h1>
+    <ScreenHeader title="漢字一覧" back="#/kanji">
       <TestBadge />
       <span class="text-sm text-stone-500" data-testid="list-count"
         >{filtered
           ? `${shown.length} / ${questions.list.length} 問`
           : `${questions.list.length} 問`}</span
       >
-      <button
-        class="{btn.small} ml-auto"
-        disabled={!shown.length}
-        onclick={startShown}>{shown.length} 問で出題する</button
-      >
-    </header>
+      {#snippet actions()}
+        <button
+          class="{btn.small} ml-auto"
+          disabled={!shown.length}
+          onclick={startShown}>{shown.length} 問で出題する</button
+        >
+      {/snippet}
+    </ScreenHeader>
 
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <select

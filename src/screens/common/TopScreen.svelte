@@ -1,28 +1,15 @@
 <script lang="ts">
-  import { btn } from "../../components/buttons";
-  import { pwa } from "../../state/pwa.svelte";
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
+  import UpdateBanner from "../../components/UpdateBanner.svelte";
 </script>
 
 <!-- トップ: 漢字か英単語かを選ぶ（仕様書 2章、13.1） -->
 <div
   class="mx-auto max-w-2xl space-y-6 p-4 pt-[max(1rem,env(safe-area-inset-top))]"
 >
-  <header class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold">書き取りの勉強</h1>
-    <a href="#/settings" class="text-stone-600 underline">設定</a>
-  </header>
+  <ScreenHeader title="書き取りの勉強" large settings />
 
-  {#if pwa.needRefresh}
-    <div
-      class="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4"
-      role="status"
-    >
-      <p>新しい版があります。</p>
-      <button class={btn.secondary} onclick={() => pwa.applyUpdate()}
-        >更新する</button
-      >
-    </div>
-  {/if}
+  <UpdateBanner />
 
   <nav class="grid gap-4 sm:grid-cols-2" aria-label="勉強するもの">
     <a

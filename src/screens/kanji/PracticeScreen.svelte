@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "../../components/TestBadge.svelte";
   import FuruText from "../../components/FuruText.svelte";
   import AnswerLayout from "../../components/layout/AnswerLayout.svelte";
@@ -305,11 +306,9 @@
   </AnswerLayout>
 {:else}
   <div class="mx-auto max-w-2xl space-y-4 p-4">
-    <header class="flex items-center gap-3">
-      <a href="#/kanji" class="text-stone-500 underline">戻る</a>
-      <h1 class="text-xl font-bold">練習</h1>
+    <ScreenHeader title="練習" back="#/kanji">
       <TestBadge />
-    </header>
+    </ScreenHeader>
     {@render sourcePicker()}
     <p class="text-stone-600">
       練習する問題はありません。復習リストと「間違えたことがある全部」には×が付いた問題が入ります。「すべての問題」を選ぶと、まだ間違えていない問題も練習できます。

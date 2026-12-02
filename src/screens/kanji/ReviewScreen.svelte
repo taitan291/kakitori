@@ -1,7 +1,8 @@
 <script lang="ts">
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "../../components/TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
-  import { btn } from "../../components/buttons";
+  import { btn, card } from "../../components/buttons";
   import { pickReview, resolveCount } from "../../domain/picker";
   import {
     allRoundsRange,
@@ -63,13 +64,11 @@
 </script>
 
 <div class="mx-auto max-w-2xl space-y-6 p-4">
-  <header class="flex items-center gap-3">
-    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
-    <h1 class="text-xl font-bold">復習する</h1>
+  <ScreenHeader title="復習する" back="#/kanji">
     <TestBadge />
-  </header>
+  </ScreenHeader>
 
-  <section class="rounded-2xl border border-stone-200 bg-white p-4">
+  <section class={card}>
     <p class="mb-1">
       復習リスト: <strong
         >{questions.test ? reviewQuestions.length : allEntries.length}</strong
@@ -93,7 +92,7 @@
   </section>
 
   {#if allEntries.length}
-    <section class="rounded-2xl border border-stone-200 bg-white p-4">
+    <section class={card}>
       <h2 class="mb-3 text-lg font-bold">復習する範囲</h2>
       <RangePicker
         questions={reviewQuestions}
@@ -105,7 +104,7 @@
         <strong data-testid="range-count">{entries.length}</strong> 問
       </p>
     </section>
-    <section class="rounded-2xl border border-stone-200 bg-white p-4">
+    <section class={card}>
       <h2 class="mb-3 text-lg font-bold">問題数</h2>
       <CountPicker
         value={wanted}

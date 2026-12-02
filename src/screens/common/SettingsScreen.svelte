@@ -1,6 +1,7 @@
 <script lang="ts">
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import { onMount } from "svelte";
-  import { btn } from "../../components/buttons";
+  import { btn, card } from "../../components/buttons";
   import { PEN_WIDTHS, type PenWidth } from "../../handwriting/strokes";
   import { getLastExportAt } from "../../storage/meta";
   import { requestPersist, type PersistState } from "../../storage/persist";
@@ -42,10 +43,7 @@
 </script>
 
 <div class="mx-auto max-w-2xl space-y-6 p-4 pb-16">
-  <header class="flex items-center gap-3">
-    <a href="#/" class="text-stone-500 underline">戻る</a>
-    <h1 class="text-xl font-bold">設定・データ管理</h1>
-  </header>
+  <ScreenHeader title="設定・データ管理" back="#/" />
 
   {#if message}<p
       class="rounded-xl bg-emerald-50 p-3 text-emerald-800"
@@ -54,7 +52,7 @@
       {message}
     </p>{/if}
 
-  <section class="space-y-4 rounded-2xl border border-stone-200 bg-white p-4">
+  <section class="{card} space-y-4">
     <h2 class="font-bold">手書き</h2>
     <label class="flex min-h-11 items-center gap-3">
       <input
@@ -83,7 +81,7 @@
     <a href="#/trial" class="text-stone-600 underline">試し書きする</a>
   </section>
 
-  <section class="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+  <section class="{card} space-y-3">
     <h2 class="font-bold">データ</h2>
     <p class="text-sm text-stone-600">
       解答記録 漢字 {history.attempts.length} 件・英単語 {vocabHistory.attempts

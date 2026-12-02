@@ -1,4 +1,7 @@
 <script lang="ts">
+  import StatCard from "../../components/StatCard.svelte";
+  import TabBar from "../../components/TabBar.svelte";
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import { btn } from "../../components/buttons";
   import { DEFAULT_CONFIG } from "../../domain/config";
   import { formatRate } from "../../domain/format";
@@ -86,46 +89,25 @@
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6 p-4 pb-16">
-  <header class="flex items-center gap-3">
-    <a href="#/en" class="text-stone-500 underline">戻る</a>
-    <h1 class="text-xl font-bold">英単語の統計</h1>
-  </header>
+  <ScreenHeader title="英単語の統計" back="#/en" />
 
   <section class="grid grid-cols-3 gap-3">
-    <div class="rounded-2xl border border-stone-200 bg-white p-4">
-      <p class="text-sm text-stone-500">累計の解答</p>
-      <p class="text-2xl font-bold" data-testid="vocab-total">
-        {overall.total}
-      </p>
-    </div>
-    <div class="rounded-2xl border border-stone-200 bg-white p-4">
-      <p class="text-sm text-stone-500">正答率</p>
-      <p class="text-2xl font-bold" data-testid="vocab-rate">
-        {overall.total ? formatRate(overall.rate) : "—"}
-      </p>
-    </div>
-    <div class="rounded-2xl border border-stone-200 bg-white p-4">
-      <p class="text-sm text-stone-500">挑戦した単語</p>
+    <StatCard label="累計の解答" value={overall.total} testid="vocab-total" />
+    <StatCard
+      label="正答率"
+      value={overall.total ? formatRate(overall.rate) : "—"}
+      testid="vocab-rate"
+    />
+    <StatCard label="挑戦した単語">
       <p class="text-2xl font-bold">
         {overall.words}<span class="text-sm font-normal text-stone-500">
           / {vocabWords.list.length}</span
         >
       </p>
-    </div>
+    </StatCard>
   </section>
 
-  <div class="flex flex-wrap gap-2" role="tablist">
-    {#each tabs as [k, label] (k)}
-      <button
-        role="tab"
-        aria-selected={tab === k}
-        class="min-h-11 rounded-lg border px-4 {tab === k
-          ? 'border-stone-900 bg-stone-900 text-white'
-          : 'border-stone-300 bg-white'}"
-        onclick={() => (tab = k)}>{label}</button
-      >
-    {/each}
-  </div>
+  <TabBar {tabs} value={tab} onchange={(k) => (tab = k)} />
 
   {#if tab === "weak"}
     {#if weak.length}

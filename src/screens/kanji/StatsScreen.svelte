@@ -1,4 +1,7 @@
 <script lang="ts">
+  import StatCard from "../../components/StatCard.svelte";
+  import TabBar from "../../components/TabBar.svelte";
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "../../components/TestBadge.svelte";
   import { formatRate } from "../../domain/format";
   import { btn } from "../../components/buttons";
@@ -21,25 +24,18 @@
 </script>
 
 <div class="mx-auto max-w-4xl space-y-6 p-4 pb-16">
-  <header class="flex items-center gap-3">
-    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
-    <h1 class="text-xl font-bold">統計</h1>
+  <ScreenHeader title="統計" back="#/kanji">
     <TestBadge />
-  </header>
+  </ScreenHeader>
 
   <section class="grid grid-cols-2 gap-3 md:grid-cols-4">
-    <div class="rounded-2xl border border-stone-200 bg-white p-4">
-      <p class="text-sm text-stone-500">累計の解答</p>
-      <p class="text-2xl font-bold" data-testid="total">{s.overall.total}</p>
-    </div>
-    <div class="rounded-2xl border border-stone-200 bg-white p-4">
-      <p class="text-sm text-stone-500">正答率</p>
-      <p class="text-2xl font-bold" data-testid="rate">
-        {s.overall.total ? formatRate(s.overall.rate) : "—"}
-      </p>
-    </div>
-    <div class="col-span-2 rounded-2xl border border-stone-200 bg-white p-4">
-      <p class="text-sm text-stone-500">直近の出題</p>
+    <StatCard label="累計の解答" value={s.overall.total} testid="total" />
+    <StatCard
+      label="正答率"
+      value={s.overall.total ? formatRate(s.overall.rate) : "—"}
+      testid="rate"
+    />
+    <StatCard label="直近の出題" class="col-span-2">
       {#if s.overall.lastSession}
         <p class="text-2xl font-bold">
           {s.overall.lastSession.correct} / {s.overall.lastSession.total}
@@ -50,21 +46,18 @@
       {:else}
         <p class="text-stone-500">まだありません</p>
       {/if}
-    </div>
+    </StatCard>
   </section>
 
-  <div class="flex gap-2" role="tablist">
-    {#each [["weak", "苦手な漢字"], ["kanji", "漢字ごと"], ["round", "回ごと"]] as [k, label] (k)}
-      <button
-        role="tab"
-        aria-selected={tab === k}
-        class="min-h-11 rounded-lg border px-4 {tab === k
-          ? 'border-stone-900 bg-stone-900 text-white'
-          : 'border-stone-300 bg-white'}"
-        onclick={() => (tab = k as typeof tab)}>{label}</button
-      >
-    {/each}
-  </div>
+  <TabBar
+    tabs={[
+      ["weak", "苦手な漢字"],
+      ["kanji", "漢字ごと"],
+      ["round", "回ごと"],
+    ]}
+    value={tab}
+    onchange={(k) => (tab = k)}
+  />
 
   {#if tab === "weak"}
     <WeakList items={s.weak} onstart={startWith} />

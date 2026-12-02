@@ -2,25 +2,26 @@
   import { onMount } from "svelte";
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
-  import AnswerScreen from "./screens/kanji/AnswerScreen.svelte";
-  import GradingScreen from "./screens/kanji/GradingScreen.svelte";
-  import HomeScreen from "./screens/kanji/HomeScreen.svelte";
-  import KanjiListScreen from "./screens/kanji/ListScreen.svelte";
-  import ResultScreen from "./screens/kanji/ResultScreen.svelte";
-  import PracticeScreen from "./screens/kanji/PracticeScreen.svelte";
-  import ReviewScreen from "./screens/kanji/ReviewScreen.svelte";
-  import StatsScreen from "./screens/kanji/StatsScreen.svelte";
+  import LoadGate from "./components/LoadGate.svelte";
   import SettingsScreen from "./screens/common/SettingsScreen.svelte";
-  import SetupScreen from "./screens/kanji/SetupScreen.svelte";
-  import TrialScreen from "./screens/common/TrialScreen.svelte";
   import TopScreen from "./screens/common/TopScreen.svelte";
+  import TrialScreen from "./screens/common/TrialScreen.svelte";
+  import KanjiAnswerScreen from "./screens/kanji/AnswerScreen.svelte";
+  import KanjiGradingScreen from "./screens/kanji/GradingScreen.svelte";
+  import KanjiHomeScreen from "./screens/kanji/HomeScreen.svelte";
+  import KanjiListScreen from "./screens/kanji/ListScreen.svelte";
+  import KanjiPracticeScreen from "./screens/kanji/PracticeScreen.svelte";
+  import KanjiResultScreen from "./screens/kanji/ResultScreen.svelte";
+  import KanjiReviewScreen from "./screens/kanji/ReviewScreen.svelte";
+  import KanjiSetupScreen from "./screens/kanji/SetupScreen.svelte";
+  import KanjiStatsScreen from "./screens/kanji/StatsScreen.svelte";
+  import VocabAnswerScreen from "./screens/vocab/AnswerScreen.svelte";
+  import VocabGradingScreen from "./screens/vocab/GradingScreen.svelte";
   import VocabHomeScreen from "./screens/vocab/HomeScreen.svelte";
   import VocabListScreen from "./screens/vocab/ListScreen.svelte";
+  import VocabResultScreen from "./screens/vocab/ResultScreen.svelte";
   import VocabStatsScreen from "./screens/vocab/StatsScreen.svelte";
   import VocabStudyScreen from "./screens/vocab/StudyScreen.svelte";
-  import VocabWriteScreen from "./screens/vocab/AnswerScreen.svelte";
-  import VocabGradeScreen from "./screens/vocab/GradingScreen.svelte";
-  import VocabResultScreen from "./screens/vocab/ResultScreen.svelte";
   import { kanjiQuiz } from "./state/kanji/quiz.svelte";
   import { history } from "./state/kanji/history.svelte";
   import { launcher } from "./state/launcher.svelte";
@@ -73,7 +74,7 @@
     })();
   });
 
-  const ready = $derived(questions.status === "ready" && history.loaded);
+  const kanjiReady = $derived(questions.status === "ready" && history.loaded);
   const vocabReady = $derived(
     vocabWords.status === "ready" && vocabHistory.loaded,
   );
@@ -82,72 +83,59 @@
 {#if router.current === "top"}
   <TopScreen />
 {:else if isVocabRoute(router.current)}
-  {#if vocabError || vocabWords.status === "error"}
-    <main class="p-6">
-      <p class="text-red-700" role="alert">
-        英単語のデータを読み込めませんでした: {vocabError ||
-          vocabWords.errorMessage}
-      </p>
-      <button class="{btn.secondary} mt-4" onclick={() => location.reload()}
-        >再読み込み</button
-      >
-    </main>
-  {:else if !vocabReady}
-    <main
-      class="flex min-h-full items-center justify-center p-6 text-stone-500"
-    >
-      読み込み中…
-    </main>
-  {:else if router.current === "en/list"}
-    <VocabListScreen />
-  {:else if router.current === "en/stats"}
-    <VocabStatsScreen />
-  {:else if router.current === "en/study"}
-    <VocabStudyScreen />
-  {:else if router.current === "en/write"}
-    <VocabWriteScreen />
-  {:else if router.current === "en/grade"}
-    <VocabGradeScreen />
-  {:else if router.current === "en/result"}
-    <VocabResultScreen />
-  {:else}
-    <VocabHomeScreen />
-  {/if}
-{:else if startupError || questions.status === "error"}
-  <main class="p-6">
-    <p class="text-red-700" role="alert">
-      読み込みに失敗しました: {startupError || questions.errorMessage}
-    </p>
-    <button class="{btn.secondary} mt-4" onclick={() => location.reload()}
-      >再読み込み</button
-    >
-  </main>
-{:else if !ready}
-  <main class="flex min-h-full items-center justify-center p-6 text-stone-500">
-    読み込み中…
-  </main>
-{:else if router.current === "setup"}
-  <SetupScreen />
-{:else if router.current === "review"}
-  <ReviewScreen />
-{:else if router.current === "practice"}
-  <PracticeScreen />
-{:else if router.current === "stats"}
-  <StatsScreen />
-{:else if router.current === "list"}
-  <KanjiListScreen />
-{:else if router.current === "answer"}
-  <AnswerScreen />
-{:else if router.current === "grading"}
-  <GradingScreen />
-{:else if router.current === "result"}
-  <ResultScreen />
-{:else if router.current === "settings"}
-  <SettingsScreen />
-{:else if router.current === "trial"}
-  <TrialScreen />
+  <LoadGate
+    error={vocabError ||
+      (vocabWords.status === "error" ? vocabWords.errorMessage : "")}
+    errorTitle="英単語のデータを読み込めませんでした"
+    ready={vocabReady}
+  >
+    {#if router.current === "en/list"}
+      <VocabListScreen />
+    {:else if router.current === "en/stats"}
+      <VocabStatsScreen />
+    {:else if router.current === "en/study"}
+      <VocabStudyScreen />
+    {:else if router.current === "en/write"}
+      <VocabAnswerScreen />
+    {:else if router.current === "en/grade"}
+      <VocabGradingScreen />
+    {:else if router.current === "en/result"}
+      <VocabResultScreen />
+    {:else}
+      <VocabHomeScreen />
+    {/if}
+  </LoadGate>
 {:else}
-  <HomeScreen />
+  <LoadGate
+    error={startupError ||
+      (questions.status === "error" ? questions.errorMessage : "")}
+    errorTitle="漢字のデータを読み込めませんでした"
+    ready={kanjiReady}
+  >
+    {#if router.current === "setup"}
+      <KanjiSetupScreen />
+    {:else if router.current === "review"}
+      <KanjiReviewScreen />
+    {:else if router.current === "practice"}
+      <KanjiPracticeScreen />
+    {:else if router.current === "stats"}
+      <KanjiStatsScreen />
+    {:else if router.current === "list"}
+      <KanjiListScreen />
+    {:else if router.current === "answer"}
+      <KanjiAnswerScreen />
+    {:else if router.current === "grading"}
+      <KanjiGradingScreen />
+    {:else if router.current === "result"}
+      <KanjiResultScreen />
+    {:else if router.current === "settings"}
+      <SettingsScreen />
+    {:else if router.current === "trial"}
+      <TrialScreen />
+    {:else}
+      <KanjiHomeScreen />
+    {/if}
+  </LoadGate>
 {/if}
 
 <Dialog

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "../../components/TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
-  import { btn } from "../../components/buttons";
+  import { btn, card } from "../../components/buttons";
   import {
     pickPrioritized,
     pickRandom,
@@ -68,13 +69,11 @@
 </script>
 
 <div class="mx-auto max-w-3xl space-y-6 p-4 pb-24">
-  <header class="flex items-center gap-3">
-    <a href="#/kanji" class="text-stone-500 underline">戻る</a>
-    <h1 class="text-xl font-bold">出題の設定</h1>
+  <ScreenHeader title="出題の設定" back="#/kanji">
     <TestBadge />
-  </header>
+  </ScreenHeader>
 
-  <section class="rounded-2xl border border-stone-200 bg-white p-4">
+  <section class={card}>
     <h2 class="mb-3 text-lg font-bold">出題範囲</h2>
     <RangePicker
       questions={questions.list}
@@ -87,7 +86,7 @@
     </p>
   </section>
 
-  <section class="rounded-2xl border border-stone-200 bg-white p-4">
+  <section class={card}>
     <h2 class="mb-3 text-lg font-bold">問題数</h2>
     <CountPicker
       value={wanted}
@@ -96,7 +95,7 @@
     />
   </section>
 
-  <section class="rounded-2xl border border-stone-200 bg-white p-4">
+  <section class={card}>
     <h2 class="mb-3 text-lg font-bold">出し方</h2>
     {#snippet toggle(on: boolean, label: string, flip: () => void)}
       <button

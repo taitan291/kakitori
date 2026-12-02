@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { btn } from "../../components/buttons";
+  import PendingBanner from "../../components/PendingBanner.svelte";
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
+  import UpdateBanner from "../../components/UpdateBanner.svelte";
+  import { btn, card } from "../../components/buttons";
   import { readLocal, writeLocal } from "../../storage/local";
   import { getLastExportAt } from "../../storage/meta";
   import { kanjiQuiz } from "../../state/kanji/quiz.svelte";
   import { history } from "../../state/kanji/history.svelte";
   import { router } from "../../state/router.svelte";
-  import { isIOS, isStandalone, pwa } from "../../state/pwa.svelte";
+  import { isIOS, isStandalone } from "../../state/pwa.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
   import { testLabel } from "../../domain/tests";
 
@@ -34,22 +37,15 @@
 <div
   class="mx-auto max-w-2xl space-y-6 p-4 pt-[max(1rem,env(safe-area-inset-top))]"
 >
-  <header class="flex items-center justify-between">
-    <h1 class="text-2xl font-bold">漢字の書き取り</h1>
-    <a href="#/settings" class="text-stone-600 underline">設定</a>
-  </header>
+  <ScreenHeader
+    title="漢字の書き取り"
+    back="#/"
+    backLabel="トップ"
+    large
+    settings
+  />
 
-  {#if pwa.needRefresh}
-    <div
-      class="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4"
-      role="status"
-    >
-      <p>新しい版があります。</p>
-      <button class={btn.secondary} onclick={() => pwa.applyUpdate()}
-        >更新する</button
-      >
-    </div>
-  {/if}
+  <UpdateBanner />
 
   {#if showInstallHint}
     <div class="rounded-2xl border border-sky-300 bg-sky-50 p-4" role="note">
@@ -63,29 +59,19 @@
   {/if}
 
   {#if kanjiQuiz.pending}
-    <div class="rounded-2xl border border-sky-300 bg-sky-50 p-4" role="status">
-      <p class="mb-2">
-        途中の回（{kanjiQuiz.pending.quiz.questionIds.length} 問）があります。
-      </p>
-      <div class="flex gap-2">
-        <button
-          class={btn.primary}
-          onclick={() => {
-            kanjiQuiz.resumePending();
-            router.go(kanjiQuiz.route);
-          }}>続きから再開する</button
-        >
-        <button class={btn.secondary} onclick={() => kanjiQuiz.discardPending()}
-          >破棄する</button
-        >
-      </div>
-    </div>
+    <PendingBanner
+      text="途中の回（{kanjiQuiz.pending.quiz.questionIds
+        .length} 問）があります。"
+      onresume={() => {
+        kanjiQuiz.resumePending();
+        router.go(kanjiQuiz.route);
+      }}
+      ondiscard={() => kanjiQuiz.discardPending()}
+    />
   {/if}
 
   {#if questions.tests.length > 1}
-    <label
-      class="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4"
-    >
+    <label class="{card} flex flex-wrap items-center gap-3">
       <span class="font-bold">テスト</span>
       <select
         class="min-h-12 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-lg"
@@ -119,7 +105,7 @@
     </div>
   </div>
 
-  <section class="rounded-2xl border border-stone-200 bg-white p-4">
+  <section class={card}>
     <h2 class="mb-2 font-bold">復習リスト</h2>
     <p>
       <span class="text-2xl font-bold" data-testid="review-count"

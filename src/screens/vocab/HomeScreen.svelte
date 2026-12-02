@@ -1,7 +1,10 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import CountPicker from "../../components/CountPicker.svelte";
-  import { btn } from "../../components/buttons";
+  import PendingBanner from "../../components/PendingBanner.svelte";
+  import ScreenHeader from "../../components/ScreenHeader.svelte";
+  import UpdateBanner from "../../components/UpdateBanner.svelte";
+  import { btn, card } from "../../components/buttons";
   import {
     CATEGORIES,
     MODE_INFO,
@@ -125,35 +128,23 @@
 <div
   class="mx-auto max-w-2xl space-y-5 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-16"
 >
-  <header class="flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <a href="#/" class="text-stone-500 underline">トップ</a>
-      <h1 class="text-2xl font-bold">英単語</h1>
-    </div>
-    <a href="#/settings" class="text-stone-600 underline">設定</a>
-  </header>
+  <ScreenHeader title="英単語" back="#/" backLabel="トップ" large settings />
+
+  <UpdateBanner />
 
   {#if vocabQuiz.pending}
-    <div class="rounded-2xl border border-sky-300 bg-sky-50 p-4" role="status">
-      <p class="mb-2">
-        途中の書き取り（{vocabQuiz.pending.quiz.questionIds.length} 語）があります。
-      </p>
-      <div class="flex gap-2">
-        <button
-          class={btn.primary}
-          onclick={() => {
-            vocabQuiz.resumePending();
-            router.go(vocabQuiz.route);
-          }}>続きから再開する</button
-        >
-        <button class={btn.secondary} onclick={() => vocabQuiz.discardPending()}
-          >破棄する</button
-        >
-      </div>
-    </div>
+    <PendingBanner
+      text="途中の書き取り（{vocabQuiz.pending.quiz.questionIds
+        .length} 語）があります。"
+      onresume={() => {
+        vocabQuiz.resumePending();
+        router.go(vocabQuiz.route);
+      }}
+      ondiscard={() => vocabQuiz.discardPending()}
+    />
   {/if}
 
-  <section class="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+  <section class="{card} space-y-3">
     <h2 class="font-bold">出題範囲</h2>
     {#if vocabWords.tests.length > 0}
       <select
@@ -239,7 +230,7 @@
     </div>
   </section>
 
-  <section class="space-y-3 rounded-2xl border border-stone-200 bg-white p-4">
+  <section class="{card} space-y-3">
     <h2 class="font-bold">出題する単語</h2>
     <div class="flex flex-wrap gap-x-5 gap-y-1">
       <label class="flex min-h-11 items-center gap-2">
