@@ -10,6 +10,8 @@
  * ビルドのときに public/data/tests.json（この TestIndex）を作り、画面でテストを選べるようにする。
  */
 
+import { isIntList, isObj } from "./guards";
+
 export interface TestInfo {
   /** テストID（例: "2026-2-2E"） */
   id: string;
@@ -113,11 +115,6 @@ export function parseWordList(spec: string): WordListResult {
   }
   return { ok: true, words: [...out].sort((a, b) => a - b) };
 }
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-const isIntList = (v: unknown): v is number[] =>
-  Array.isArray(v) && v.every((n) => Number.isInteger(n));
 
 function info(v: Record<string, unknown>): TestInfo | null {
   return typeof v.id === "string" ? parseTestId(v.id) : null;

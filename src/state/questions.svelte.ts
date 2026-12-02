@@ -1,6 +1,7 @@
 import { parseQuestions } from "../domain/questions";
 import type { KanjiTest } from "../domain/tests";
 import type { Question, QuestionId } from "../domain/types";
+import { fetchData, LoginRedirect } from "./fetch-data";
 import { loadChoice, loadTestIndex, saveChoice } from "./test-index";
 
 const TEST_KEY = "kanji-study:kanji-test";
@@ -33,24 +34,17 @@ class QuestionsState {
     if (this.status === "loading" || this.status === "ready") return;
     this.status = "loading";
     try {
-      const [res, index] = await Promise.all([
-        fetch("/data/questions.json", {
-          credentials: "same-origin",
-          cache: "no-cache",
-        }),
+      const [raw, index] = await Promise.all([
+        fetchData("/data/questions.json"),
         loadTestIndex(),
       ]);
-      if (res.status === 401) {
-        location.href = `/login?next=${encodeURIComponent(location.pathname + location.hash)}`;
-        return;
-      }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { questions, errors } = parseQuestions(await res.json());
+      const { questions, errors } = parseQuestions(raw);
       if (errors.length) console.warn("問題データのエラー", errors);
       this.all = questions;
       this.tests = index.kanji;
       this.status = "ready";
     } catch (e) {
+      if (e instanceof LoginRedirect) return;
       this.errorMessage = e instanceof Error ? e.message : String(e);
       this.status = "error";
     }

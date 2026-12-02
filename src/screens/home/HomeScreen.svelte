@@ -1,5 +1,6 @@
 <script lang="ts">
   import { btn } from "../../components/buttons";
+  import { readLocal, writeLocal } from "../../storage/local";
   import { getLastExportAt } from "../../storage/meta";
   import { activeQuiz } from "../../state/active-quiz.svelte";
   import { history } from "../../state/history.svelte";
@@ -9,25 +10,12 @@
   import { testLabel } from "../../domain/tests";
 
   const INSTALL_HINT_KEY = "kanji-study:install-hint-dismissed";
-  function shouldShowInstallHint() {
-    try {
-      return (
-        isIOS() &&
-        !isStandalone() &&
-        localStorage.getItem(INSTALL_HINT_KEY) !== "1"
-      );
-    } catch {
-      return false;
-    }
-  }
-  let showInstallHint = $state(shouldShowInstallHint());
+  let showInstallHint = $state(
+    isIOS() && !isStandalone() && readLocal(INSTALL_HINT_KEY) !== "1",
+  );
   function dismissInstallHint() {
     showInstallHint = false;
-    try {
-      localStorage.setItem(INSTALL_HINT_KEY, "1");
-    } catch {
-      // 保存できなくてもよい
-    }
+    writeLocal(INSTALL_HINT_KEY, "1");
   }
 
   const lastExport = getLastExportAt();

@@ -1,31 +1,26 @@
 import { parseQuestionId } from "./questions";
 import { sortAttempts } from "./review";
+import {
+  pickWeak,
+  rate,
+  tally,
+  tallyByQuestion,
+  type QuestionTally,
+  type Tally,
+} from "./tally";
 import type { Attempt, Question, QuestionId } from "./types";
 
-export interface QuestionStats {
+export interface QuestionStats extends QuestionTally {
   questionId: QuestionId;
   /** 問題データに無い（削除された）問題なら undefined。仕様書 7.6 */
   question: Question | undefined;
-  total: number;
-  correct: number;
-  wrong: number;
-  /** 正答率（0〜1）。解答なしは 0 */
-  rate: number;
-  /** ○×の履歴（古い順） */
-  history: boolean[];
 }
 
-export interface RoundStats {
+export interface RoundStats extends Tally {
   round: number;
-  total: number;
-  correct: number;
-  rate: number;
 }
 
-export interface OverallStats {
-  total: number;
-  correct: number;
-  rate: number;
+export interface OverallStats extends Tally {
   /** 直近の回（sessionId）の結果 */
   lastSession: {
     sessionId: string;
@@ -35,38 +30,15 @@ export interface OverallStats {
   } | null;
 }
 
-const rate = (correct: number, total: number) =>
-  total === 0 ? 0 : correct / total;
-
 /** 漢字（問題）ごとの集計。解答のある問題だけを、問題の並び順（削除された問題は最後）で返す */
 export function statsByQuestion(
   attempts: readonly Attempt[],
   questions: readonly Question[],
 ): QuestionStats[] {
   const byId = new Map(questions.map((q) => [q.id, q]));
-  const map = new Map<QuestionId, QuestionStats>();
-  for (const a of sortAttempts(attempts)) {
-    let s = map.get(a.questionId);
-    if (!s) {
-      s = {
-        questionId: a.questionId,
-        question: byId.get(a.questionId),
-        total: 0,
-        correct: 0,
-        wrong: 0,
-        rate: 0,
-        history: [],
-      };
-      map.set(a.questionId, s);
-    }
-    s.total++;
-    if (a.correct) s.correct++;
-    else s.wrong++;
-    s.history.push(a.correct);
-  }
   const order = new Map(questions.map((q, i) => [q.id, i]));
-  return [...map.values()]
-    .map((s) => ({ ...s, rate: rate(s.correct, s.total) }))
+  return tallyByQuestion(attempts)
+    .map((s) => ({ ...s, question: byId.get(s.questionId) }))
     .sort(
       (a, b) =>
         (order.get(a.questionId) ?? Infinity) -
@@ -97,7 +69,6 @@ export function statsByRound(attempts: readonly Attempt[]): RoundStats[] {
 }
 
 export function overallStats(attempts: readonly Attempt[]): OverallStats {
-  const correct = attempts.filter((a) => a.correct).length;
   const sorted = sortAttempts(attempts);
   const last = sorted[sorted.length - 1];
   let lastSession: OverallStats["lastSession"] = null;
@@ -110,12 +81,7 @@ export function overallStats(attempts: readonly Attempt[]): OverallStats {
       answeredAt: last.answeredAt,
     };
   }
-  return {
-    total: attempts.length,
-    correct,
-    rate: rate(correct, attempts.length),
-    lastSession,
-  };
+  return { ...tally(attempts), lastSession };
 }
 
 /**
@@ -126,14 +92,9 @@ export function weakQuestions(
   stats: readonly QuestionStats[],
   minAttempts: number,
 ): QuestionStats[] {
-  return stats
-    .filter((s) => s.total >= minAttempts && s.wrong > 0)
-    .sort(
-      (a, b) =>
-        a.rate - b.rate ||
-        b.wrong - a.wrong ||
-        a.questionId.localeCompare(b.questionId),
-    );
+  return pickWeak(stats, minAttempts, (a, b) =>
+    a.questionId.localeCompare(b.questionId),
+  );
 }
 
 export type StatsSortKey = "order" | "rate" | "correct" | "wrong" | "total";

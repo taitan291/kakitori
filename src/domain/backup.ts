@@ -6,6 +6,7 @@ import {
   type VocabAttempt,
   type VocabSession,
 } from "./vocab/records";
+import { isObj, isStr } from "./guards";
 
 export const BACKUP_FORMAT = "kanji-study-backup";
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -62,11 +63,6 @@ export type ParseBackupError = "not-json" | "format" | "newer" | "invalid";
 export type ParseBackupResult =
   | { ok: true; data: BackupData }
   | { ok: false; error: ParseBackupError; detail?: string };
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-const isStr = (v: unknown): v is string =>
-  typeof v === "string" && v.length > 0;
 
 function isAttempt(v: unknown): v is Attempt {
   return (

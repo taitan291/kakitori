@@ -10,7 +10,7 @@ import {
   type VocabSession,
 } from "../../src/domain/vocab/records";
 import {
-  rangeSummary,
+  wordsSummary,
   sortWordStats,
   statsByBlock,
   statsByMode,
@@ -209,7 +209,7 @@ describe("英単語の統計と復習", () => {
       "type",
       "ej",
     ]);
-    expect(rangeSummary(attempts, 1, 30)).toMatchObject({ words: 2, total: 3 });
+    expect(wordsSummary(attempts, words)).toMatchObject({ words: 2, total: 3 });
     expect(weakWords(byWord, 2).map((s) => s.n)).toEqual([1]);
     expect(sortWordStats(byWord, "rate", "asc").map((s) => s.n)).toEqual([
       150, 1, 2,
