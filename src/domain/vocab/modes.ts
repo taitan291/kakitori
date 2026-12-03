@@ -40,6 +40,12 @@ export const isTestMode = (m: VocabMode): m is TestMode =>
 /** ホームの分類。quiz = 小テスト、test = テスト（4択）、practice = 練習 */
 export type ModeCategory = "quiz" | "test" | "practice" | "legacy";
 
+/**
+ * 名前の付け方（2026-12-03 ユーザー要望で統一）:
+ * title は「（A・B・C の記号）＋何を＋どう答えるか」。答え方は 選ぶ（4択）・書く（手書きかキーボード）・覚える（カード）・打つ（前の形）。
+ * A は「空欄に入る英単語」、B は「和訳つきの空欄に入る英単語」、C は「太字の英単語の意味」にそろえる。
+ * short は「（記号）＋問うもの・答え方」。description は「〜を見て、〜を〜」。
+ */
 export interface ModeInfo {
   id: VocabMode;
   category: ModeCategory;
@@ -53,94 +59,95 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   exam: {
     id: "exam",
     category: "quiz",
-    title: "小テスト形式",
-    short: "小テスト",
+    title: "小テストの10問を紙面に書く",
+    short: "小テスト・書く",
     description:
-      "いつもの小テストと同じ形の1回分（A 3問・B 3問・C 4問の10問）を範囲から作り、紙面に書いて解く",
+      "A 3問・B 3問・C 4問の10問を範囲から作り、いつもの小テストと同じ紙面に書く",
   },
   tchoose: {
     id: "tchoose",
     category: "practice",
-    title: "A 語群から選んで書く",
-    short: "A 語群",
-    description: "英文の空欄に入る語を3つの語群から選び、文に合う形にして書く",
+    title: "A 空欄に入る英単語を書く",
+    short: "A 空欄・書く",
+    description:
+      "英文を見て、空欄に入る英単語を3つの語群から選び、文に合う形にして書く",
   },
   tfill: {
     id: "tfill",
     category: "practice",
-    title: "B 和訳つきの穴埋めを書く",
-    short: "B 穴埋め",
-    description: "日本語に合うように、英文の空欄に単語を書く",
+    title: "B 和訳つきの空欄に入る英単語を書く",
+    short: "B 和訳つき空欄・書く",
+    description: "英文と和訳を見て、空欄に入る英単語を書く",
   },
   tmean: {
     id: "tmean",
     category: "practice",
-    title: "C 太字の単語の意味を書く",
-    short: "C 意味",
-    description: "英文の太字の単語の意味を日本語で書く",
+    title: "C 太字の英単語の意味を書く",
+    short: "C 太字の意味・書く",
+    description: "英文を見て、太字の英単語の意味を日本語で書く",
   },
   flash: {
     id: "flash",
     category: "practice",
-    title: "フラッシュカード",
-    short: "カード",
-    description: "表：英単語 → 裏：日本語訳＋例文",
+    title: "英単語の意味をカードで覚える",
+    short: "カード・覚える",
+    description: "表の英単語を見て意味を思い出し、裏の意味と例文で確かめる",
   },
   ej: {
     id: "ej",
     category: "practice",
-    title: "4択（英→日）",
-    short: "4択 英→日",
-    description: "英単語を見て正しい日本語を選ぶ",
+    title: "英単語の意味を選ぶ",
+    short: "英→日・選ぶ",
+    description: "英単語を見て、意味を4つから選ぶ",
   },
   je: {
     id: "je",
     category: "practice",
-    title: "4択（日→英）",
-    short: "4択 日→英",
-    description: "日本語の意味から正しい英単語を選ぶ",
+    title: "意味に合う英単語を選ぶ",
+    short: "日→英・選ぶ",
+    description: "意味を見て、英単語を4つから選ぶ",
   },
   fmc: {
     id: "fmc",
     category: "test",
-    title: "A 空欄に入る語（4択）",
-    short: "4択 A 空欄",
-    description: "英文の空欄に入る英単語を4つから選ぶ",
+    title: "A 空欄に入る英単語を選ぶ",
+    short: "A 空欄・選ぶ",
+    description: "英文を見て、空欄に入る英単語を4つから選ぶ",
   },
   fmcja: {
     id: "fmcja",
     category: "test",
-    title: "B 和訳つきの空欄（4択）",
-    short: "4択 B 和訳つき",
-    description: "和訳を見ながら、英文の空欄に入る英単語を4つから選ぶ",
+    title: "B 和訳つきの空欄に入る英単語を選ぶ",
+    short: "B 和訳つき空欄・選ぶ",
+    description: "英文と和訳を見て、空欄に入る英単語を4つから選ぶ",
   },
   smc: {
     id: "smc",
     category: "test",
-    title: "C 太字の単語の意味（4択）",
-    short: "4択 C 意味",
-    description: "英文の太字の単語の意味を4つから選ぶ",
+    title: "C 太字の英単語の意味を選ぶ",
+    short: "C 太字の意味・選ぶ",
+    description: "英文を見て、太字の英単語の意味を4つから選ぶ",
   },
   write: {
     id: "write",
     category: "legacy",
-    title: "手書きの書き取り（前の形）",
-    short: "書き取り",
-    description: "意味と例文を見て英単語を書く",
+    title: "意味に合う英単語を書く（前の形）",
+    short: "前・書く",
+    description: "意味と例文を見て、英単語を書く",
   },
   type: {
     id: "type",
     category: "legacy",
-    title: "タイピング（前の形）",
-    short: "タイピング",
-    description: "日本語の意味を見て英単語を打ち込む",
+    title: "意味に合う英単語を打つ（前の形）",
+    short: "前・打つ",
+    description: "意味を見て、英単語を打つ",
   },
   fill: {
     id: "fill",
     category: "legacy",
-    title: "文章の穴埋め（前の形）",
-    short: "穴埋め",
-    description: "例文の空欄に入る英単語を打ち込む",
+    title: "空欄に入る英単語を打つ（前の形）",
+    short: "前・空欄・打つ",
+    description: "例文を見て、空欄に入る英単語を打つ",
   },
 };
 
