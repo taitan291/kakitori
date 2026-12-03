@@ -183,7 +183,7 @@
         value={picks ? "test" : "number"}
         onchange={(e) => chooseMode(e.currentTarget.value)}
       >
-        <option value="test">定期テストで選ぶ</option>
+        <option value="test">テストから選ぶ</option>
         <option value="number">番号で指定</option>
       </select>
     {/if}

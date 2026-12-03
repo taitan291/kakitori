@@ -17,7 +17,7 @@ import { loadTestIndex } from "../test-index";
 import { vocabSettings } from "./settings.svelte";
 
 export interface VocabSelection {
-  /** 範囲を定期テストで決めているときの、選んだテスト（新しい順）。番号で指定なら空 */
+  /** 範囲をテストから選んでいるときの、選んだテスト（新しい順）。番号で指定なら空 */
   tests: CocetTest[];
   /** 範囲の単語（番号順） */
   words: Word[];
@@ -73,7 +73,7 @@ class VocabWordsState {
     });
   }
 
-  /** 定期テストで選んだ単語（番号順。仕様書 9.6） */
+  /** テストから選んだ単語（番号順。仕様書 9.6） */
   inPicks(picks: TestPicks): Word[] {
     return pickedWords(this.tests, picks).flatMap((n) => {
       const w = this.byN.get(n);
