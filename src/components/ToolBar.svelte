@@ -59,7 +59,7 @@
         class="{base} {hand.on ? on : off}"
         aria-pressed={hand.on}
         aria-label="移動"
-        title="紙面を動かす（2本指で拡大・縮小）"
+        title="紙面を動かす（2本指でも動かせる）"
         onclick={hand.toggle}
       >
         {@render item("hand", "移動", "移動")}

@@ -215,7 +215,7 @@ describe("端末の小さな保存（localStorage）", () => {
   });
 });
 
-describe("英単語の設定: 定期テストで選んだ範囲", () => {
+describe("英単語の設定: テストから選んだ範囲", () => {
   it("前の形（test・quizzes）を読み、picks として使う", async () => {
     const { loadVocabSettings } =
       await import("../../src/state/vocab/settings.svelte");

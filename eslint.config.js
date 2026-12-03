@@ -42,7 +42,7 @@ const LAYERS = {
   screens: [],
 };
 
-// 漢字（kanji/）と英単語（vocab/）は互いに読み込まず、共通の場所を通す（docs/unify-2026-12.md）
+// 漢字（kanji/）と英単語（vocab/）は互いに読み込まず、共通の場所を通す（設計計画書 1.4）
 const SUBJECTS = { kanji: "vocab", vocab: "kanji" };
 const subjectRules = Object.entries(LAYERS).flatMap(([layer, patterns]) =>
   Object.entries(SUBJECTS).map(([subject, other]) => ({

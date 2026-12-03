@@ -223,7 +223,7 @@ export function groupRoundsByTest(
 }
 
 /**
- * 英単語の範囲を定期テストで決めるときに選んだもの（テストID → 小テストの回。null はそのテストのすべて）。
+ * 英単語の範囲をテストから選ぶときに選んだもの（テストID → 小テストの回。null はそのテストのすべて）。
  * 入っていないテストは選んでいない。いくつかのテストをまたいで選べる。
  */
 export type TestPicks = Readonly<Record<string, readonly string[] | null>>;

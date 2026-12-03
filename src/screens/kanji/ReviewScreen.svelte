@@ -71,7 +71,9 @@
   <section class={card}>
     <p class="mb-1">
       復習リスト: <strong
-        >{questions.test ? reviewQuestions.length : allEntries.length}</strong
+        >{questions.selectedTests
+          ? reviewQuestions.length
+          : allEntries.length}</strong
       > 件
     </p>
     {#if breakdown.length > 1}

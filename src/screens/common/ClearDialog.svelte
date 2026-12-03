@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialog from "../../components/Dialog.svelte";
   import { btn } from "../../components/buttons";
+  import type { BackupKind } from "../../domain/backup";
   import { kanjiQuiz } from "../../state/kanji/quiz.svelte";
   import { exportBackup } from "../../state/export";
   import { history } from "../../state/kanji/history.svelte";
@@ -26,8 +27,11 @@
     vocab: "英単語だけ",
   } as const;
 
+  /** 消すものの記録を先に書き出す（両方なら漢字と英単語の2つのファイル） */
   async function doExport() {
-    exported = (await exportBackup()) !== "cancelled";
+    const kinds: BackupKind[] =
+      target === "both" ? ["kanji", "vocab"] : [target];
+    exported = (await exportBackup(kinds)) !== "cancelled";
   }
 
   async function clear() {
@@ -71,6 +75,7 @@
           class="size-5"
           value={k}
           bind:group={target}
+          onchange={() => (exported = false)}
         />
         {label}
       </label>

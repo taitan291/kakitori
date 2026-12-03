@@ -2,6 +2,7 @@
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import { onMount } from "svelte";
   import { btn, card } from "../../components/buttons";
+  import type { BackupKind } from "../../domain/backup";
   import { PEN_WIDTHS, type PenWidth } from "../../handwriting/strokes";
   import { getLastExportAt } from "../../storage/meta";
   import { requestPersist, type PersistState } from "../../storage/persist";
@@ -21,7 +22,10 @@
   let importOpen = $state(false);
   let clearOpen = $state(false);
   let persist = $state<PersistState | null>(null);
-  let lastExport = $state(getLastExportAt());
+  let lastExport = $state({
+    kanji: getLastExportAt("kanji"),
+    vocab: getLastExportAt("vocab"),
+  });
 
   const persistLabels: Record<PersistState, string> = {
     persisted: "許可されています（ブラウザが自動で消すことはありません）",
@@ -35,11 +39,19 @@
     persist = await requestPersist();
   });
 
-  async function doExport() {
-    const r = await exportBackup();
-    message = r === "cancelled" ? "" : "書き出しました。";
-    lastExport = getLastExportAt();
+  const kindLabels: Record<BackupKind, string> = {
+    kanji: "漢字",
+    vocab: "英単語",
+  };
+
+  async function doExport(kind: BackupKind) {
+    const r = await exportBackup([kind]);
+    message =
+      r === "cancelled" ? "" : `${kindLabels[kind]}の記録を書き出しました。`;
+    lastExport = { ...lastExport, [kind]: getLastExportAt(kind) };
   }
+
+  const when = (d: Date | null) => (d ? d.toLocaleString("ja-JP") : "まだ");
 </script>
 
 <div class="mx-auto max-w-2xl space-y-6 p-4 pb-16">
@@ -85,16 +97,27 @@
     <h2 class="font-bold">データ</h2>
     <p class="text-sm text-stone-600">
       解答記録 漢字 {history.attempts.length} 件・英単語 {vocabHistory.attempts
-        .length} 件 ／ 最後の書き出し: {lastExport
-        ? lastExport.toLocaleString("ja-JP")
-        : "まだ"}
+        .length} 件
+    </p>
+    <p class="text-sm text-stone-600" data-testid="last-export">
+      最後の書き出し: 漢字 {when(lastExport.kanji)} ／ 英単語 {when(
+        lastExport.vocab,
+      )}
     </p>
     <div class="flex flex-wrap gap-2">
-      <button class={btn.secondary} onclick={doExport}>JSONを書き出す</button>
+      <button class={btn.secondary} onclick={() => doExport("kanji")}
+        >漢字のJSONを書き出す</button
+      >
+      <button class={btn.secondary} onclick={() => doExport("vocab")}
+        >英単語のJSONを書き出す</button
+      >
       <button class={btn.secondary} onclick={() => (importOpen = true)}
         >JSONを読み込む（統合）</button
       >
     </div>
+    <p class="text-sm text-stone-600">
+      漢字と英単語は別のファイルに書き出します。読み込みはどちらのファイルも、前の漢字と英単語が一緒のファイルも読めます（いくつか選んでまとめて読み込めます）。
+    </p>
     <p class="text-sm text-stone-600" data-testid="persist">
       データの保護: {persist ? persistLabels[persist] : "確認中…"}
     </p>

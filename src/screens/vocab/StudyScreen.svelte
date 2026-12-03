@@ -7,7 +7,7 @@
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
 
-  /** 練習用のモード（岩英語と同じ動き。仕様書 13.3）。前の形のタイピング・穴埋めもここで動く */
+  /** 4択・フラッシュカードのモード（岩英語と同じ動き。仕様書 13.3）。前の形のタイピング・穴埋めもここで動く */
   const w = $derived(st.current);
   const mode = $derived(st.mode);
   const total = $derived(st.queue.length);

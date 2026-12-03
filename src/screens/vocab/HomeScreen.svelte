@@ -8,6 +8,7 @@
   import {
     MODE_INFO,
     PRACTICE_MODES,
+    QUIZ_MODES,
     TEST_MODES,
     isTestMode,
     needsSentence,
@@ -39,7 +40,7 @@
   import { candidateWords, makePaper, pickWords } from "./start";
   import { makeSheet, rangeSubtitle } from "./sheet-make";
 
-  /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、テスト用・練習用のモードを選ぶ */
+  /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、小テスト・テスト（4択）・練習のモードを選ぶ */
   const initial = untrack(() =>
     sanitizeVocabRange(vocabSettings.value.range, vocabWords.max),
   );
@@ -183,7 +184,7 @@
         value={picks ? "test" : "number"}
         onchange={(e) => chooseMode(e.currentTarget.value)}
       >
-        <option value="test">定期テストで選ぶ</option>
+        <option value="test">テストから選ぶ</option>
         <option value="number">番号で指定</option>
       </select>
     {/if}
@@ -313,7 +314,8 @@
     />
     {#if withSentence < words.length}
       <p class="text-sm text-stone-500">
-        テスト用と、例文を使う練習は、例文に該当の語がある {withSentence} 語が対象です。
+        小テスト・テストと、例文を使う練習は、例文に該当の語がある {withSentence}
+        語が対象です。
       </p>
     {/if}
   </section>
@@ -339,25 +341,36 @@
     </button>
   {/snippet}
 
-  <section class="space-y-2" aria-labelledby="vocab-test-heading">
-    <h2 id="vocab-test-heading" class="text-lg font-bold">
-      テスト用<small class="ml-2 text-sm font-normal text-stone-500"
-        >手書きかキーボードで答え、最後にまとめて採点</small
+  <section class="space-y-2" aria-labelledby="vocab-quiz-heading">
+    <h2 id="vocab-quiz-heading" class="text-lg font-bold">
+      小テスト<small class="ml-2 text-sm font-normal text-stone-500"
+        >いつもの紙の小テストと同じ紙面に書く</small
       >
     </h2>
-    {#each TEST_MODES as m (m)}
-      {@render modeButton(m, m === "exam")}
+    {#each QUIZ_MODES as m (m)}
+      {@render modeButton(m, true)}
     {/each}
     <p class="text-sm text-stone-500">
-      小テスト形式は問題数の設定に関係なく {EXAM_SIZE} 問（A {EXAM_LAYOUT.tchoose}・B
+      問題数の設定に関係なく {EXAM_SIZE} 問（A {EXAM_LAYOUT.tchoose}・B
       {EXAM_LAYOUT.tfill}・C {EXAM_LAYOUT.tmean}）です。範囲の単語が足りないときは減らします。
     </p>
   </section>
 
+  <section class="space-y-2" aria-labelledby="vocab-test-heading">
+    <h2 id="vocab-test-heading" class="text-lg font-bold">
+      テスト（4択）<small class="ml-2 text-sm font-normal text-stone-500"
+        >小テストの A・B・C の形を4択で</small
+      >
+    </h2>
+    {#each TEST_MODES as m (m)}
+      {@render modeButton(m, false)}
+    {/each}
+  </section>
+
   <section class="space-y-2" aria-labelledby="vocab-practice-heading">
     <h2 id="vocab-practice-heading" class="text-lg font-bold">
-      練習用<small class="ml-2 text-sm font-normal text-stone-500"
-        >1問ずつその場で答え合わせ</small
+      練習<small class="ml-2 text-sm font-normal text-stone-500"
+        >カード・4択はその場で答え合わせ、書く練習は最後にまとめて採点</small
       >
     </h2>
     {#each PRACTICE_MODES as m (m)}

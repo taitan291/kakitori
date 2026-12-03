@@ -31,7 +31,7 @@ export type BaseDraft = Draft;
 export type QuizStep = "none" | "answering" | "grading" | "confirmed";
 
 /**
- * 手書きの回の状態（漢字・英単語で共通。設計計画書 4.2 state、docs/unify-2026-12.md）。
+ * 手書きの回の状態（漢字・英単語で共通。設計計画書 4.2 state）。
  * 解答 → 自己採点 → 確定 の流れ（domain/quiz-session.ts）に、手書きの自動保存、
  * 中断・再開・破棄を足したもの。漢字・英単語はこれを継いで、違う所だけを書く。
  */

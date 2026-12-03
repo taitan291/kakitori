@@ -10,7 +10,7 @@ import type { Attempt } from "../../src/domain/types";
 import { seededRng } from "../../src/domain/random";
 import { loadSampleQuestions } from "./helpers";
 
-describe("計算の速さ（計画書 フェーズ5: 解答記録1万件）", () => {
+describe("計算の速さ（設計計画書 5.3: 解答記録1万件）", () => {
   it("復習と統計を合わせて 200ms 以内", () => {
     const qs = loadSampleQuestions().questions;
     const rng = seededRng(42);

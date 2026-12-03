@@ -2,18 +2,23 @@ import { expect, test } from "@playwright/test";
 
 // 見本（example/）には、漢字・英単語ともにテストが2つある（2026-2-1E = 前期期末、2026-2-2M = 後期中間）
 
-test("漢字: テストを選ぶと、そのテストの回だけになり、次に開いたときも覚えている", async ({
+test("漢字: テストにチェックを入れて選ぶ。中間と期末の両方も、1つだけも選べ、次に開いたときも覚えている", async ({
   page,
 }) => {
   await page.goto("/#/kanji");
-  const select = page.getByTestId("kanji-test");
-  await expect(select).toHaveValue("");
-  await expect(select.locator("option")).toHaveText([
-    "すべてのテスト（129 問）",
-    "2026年 2年 後期中間（63 問）",
-    "2026年 2年 前期期末（66 問）",
-  ]);
-  await select.selectOption("2026-2-1E");
+  const tests = page.getByTestId("kanji-tests");
+  const midterm = tests.getByRole("checkbox", { name: /後期中間/ });
+  const final = tests.getByRole("checkbox", { name: /前期期末/ });
+  // はじめは両方（すべてのテスト）
+  await expect(midterm).toBeChecked();
+  await expect(final).toBeChecked();
+  await expect(tests).toContainText("129 問");
+
+  // 期末だけにする
+  await midterm.uncheck();
+  await expect(tests).toContainText("66 問");
+  // 最後の1つは外せない
+  await expect(final).toBeDisabled();
 
   await page.goto("/#/list");
   await expect(page.getByTestId("test-badge")).toHaveText(
@@ -24,10 +29,32 @@ test("漢字: テストを選ぶと、そのテストの回だけになり、次
 
   await page.reload();
   await page.goto("/#/kanji");
-  await expect(page.getByTestId("kanji-test")).toHaveValue("2026-2-1E");
-  await page.getByTestId("kanji-test").selectOption("");
+  await expect(midterm).not.toBeChecked();
+  await expect(final).toBeChecked();
+
+  // 中間も足すと、両方が出る
+  await midterm.check();
+  await expect(tests).toContainText("129 問");
   await page.goto("/#/list");
   await expect(page.getByTestId("test-badge")).toHaveCount(0);
+  await expect(page.getByTestId("list-test-head")).toHaveText([
+    "2026年 2年 前期期末",
+    "2026年 2年 後期中間",
+  ]);
+});
+
+test("漢字: 前の形で保存した1つのテストの選択も読める", async ({ page }) => {
+  await page.goto("/#/kanji");
+  await page.evaluate(() =>
+    localStorage.setItem("kanji-study:kanji-test", "2026-2-2M"),
+  );
+  await page.reload();
+  const tests = page.getByTestId("kanji-tests");
+  await expect(tests.getByRole("checkbox", { name: /後期中間/ })).toBeChecked();
+  await expect(
+    tests.getByRole("checkbox", { name: /前期期末/ }),
+  ).not.toBeChecked();
+  await expect(tests).toContainText("63 問");
 });
 
 test("英単語: テストの範囲で小テストを選んで出題し、テストごとの統計に出る", async ({
@@ -50,7 +77,9 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   await quizzes.getByLabel(/第1回（12月8日）/).check();
 
   await page.getByRole("radio", { name: /^すべて/ }).check();
-  await page.getByRole("button", { name: /フラッシュカード/ }).click();
+  await page
+    .getByRole("button", { name: /^英単語の意味をカードで覚える/ })
+    .click();
   for (let i = 0; i < 10; i++) {
     await page.getByRole("button", { name: "めくる" }).first().click();
     await page.getByRole("button", { name: "覚えた →" }).click();

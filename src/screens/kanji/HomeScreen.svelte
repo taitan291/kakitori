@@ -21,7 +21,7 @@
     writeLocal(INSTALL_HINT_KEY, "1");
   }
 
-  const lastExport = getLastExportAt();
+  const lastExport = getLastExportAt("kanji");
 
   /** 選んでいるテストの中の復習リストの件数 */
   const reviewCount = $derived(
@@ -71,20 +71,43 @@
   {/if}
 
   {#if questions.tests.length > 1}
-    <label class="{card} flex flex-wrap items-center gap-3">
-      <span class="font-bold">テスト</span>
-      <select
-        class="min-h-12 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-lg"
-        data-testid="kanji-test"
-        value={questions.test?.id ?? ""}
-        onchange={(e) => questions.selectTest(e.currentTarget.value || null)}
-      >
-        <option value="">すべてのテスト（{questions.all.length} 問）</option>
+    <div
+      class="{card} space-y-2"
+      role="group"
+      aria-labelledby="kanji-tests-head"
+      data-testid="kanji-tests"
+    >
+      <p id="kanji-tests-head" class="font-bold">
+        テスト<span class="ml-2 text-base font-normal text-stone-500"
+          >{questions.list.length} 問</span
+        >
+      </p>
+      <div class="flex flex-col gap-1">
         {#each questions.tests as t (t.id)}
-          <option value={t.id}>{testLabel(t)}（{countIn(t.rounds)} 問）</option>
+          {@const on = questions.isSelected(t.id)}
+          <label class="flex min-h-12 items-center gap-3 text-lg">
+            <input
+              type="checkbox"
+              class="h-6 w-6 shrink-0"
+              checked={on}
+              disabled={on && questions.selectedTests?.length === 1}
+              onchange={(e) =>
+                questions.toggleTest(t.id, e.currentTarget.checked)}
+            />
+            <span
+              >{testLabel(t)}<span class="ml-1 text-base text-stone-500"
+                >（{countIn(t.rounds)} 問）</span
+              ></span
+            >
+          </label>
         {/each}
-      </select>
-    </label>
+      </div>
+      {#if questions.selectedTests}
+        <button class={btn.small} onclick={() => questions.selectTests(null)}>
+          すべてのテストを選ぶ
+        </button>
+      {/if}
+    </div>
   {:else if questions.tests.length === 1}
     <p class="text-stone-600" data-testid="kanji-test-name">
       テスト: {testLabel(questions.tests[0]!)}

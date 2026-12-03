@@ -6,6 +6,8 @@
 export interface Point {
   x: number;
   y: number;
+  /** 筆圧（0〜1）。Apple Pencil などのペンのときだけ。ないときは速さから太さを決める */
+  p?: number;
 }
 
 export type Tool = "pen" | "eraser";
@@ -103,7 +105,14 @@ export function compactOps(ops: readonly Op[]): Op[] {
   return ops.map((o) =>
     o.type === "clear"
       ? o
-      : { ...o, points: o.points.map((p) => ({ x: r(p.x), y: r(p.y) })) },
+      : {
+          ...o,
+          points: o.points.map((p) =>
+            p.p === undefined
+              ? { x: r(p.x), y: r(p.y) }
+              : { x: r(p.x), y: r(p.y), p: Math.round(p.p * 100) / 100 },
+          ),
+        },
   );
 }
 
@@ -120,13 +129,17 @@ export function sanitizeOps(value: unknown): Op[] {
       typeof o.width === "number" &&
       Array.isArray(o.points)
     ) {
-      const points = (o.points as unknown[]).filter(
-        (p): p is Point =>
-          typeof p === "object" &&
-          p !== null &&
-          typeof (p as Record<string, unknown>).x === "number" &&
-          typeof (p as Record<string, unknown>).y === "number",
-      );
+      const points: Point[] = [];
+      for (const p of o.points as unknown[]) {
+        if (typeof p !== "object" || p === null) continue;
+        const q = p as Record<string, unknown>;
+        if (typeof q.x !== "number" || typeof q.y !== "number") continue;
+        points.push(
+          typeof q.p === "number" && q.p >= 0 && q.p <= 1
+            ? { x: q.x, y: q.y, p: q.p }
+            : { x: q.x, y: q.y },
+        );
+      }
       out.push({ type: o.type, width: o.width, points });
     }
   }

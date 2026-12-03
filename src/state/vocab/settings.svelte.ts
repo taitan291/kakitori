@@ -13,7 +13,7 @@ export interface VocabSettings {
   /** 書き取りで最初に使う答え方（最後に選んだもの） */
   writeInput: "ink" | "type";
   /**
-   * 範囲を定期テストで決めるときに選んだテストと小テスト（仕様書 9.6）。null は番号で指定。
+   * 範囲をテストから選ぶときに選んだテストと小テスト（仕様書 9.6）。null は番号で指定。
    * 前は1つのテストだけを test・quizzes で覚えていたので、それも読む
    */
   picks: TestPicks | null;
