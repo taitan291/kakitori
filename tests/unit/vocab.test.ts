@@ -1,6 +1,14 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
-import { createBackup, parseBackup, planMerge } from "../../src/domain/backup";
+import {
+  backupContents,
+  BACKUP_FORMAT,
+  collectBackups,
+  createKanjiBackup,
+  createVocabBackup,
+  parseBackup,
+  planMerge,
+} from "../../src/domain/backup";
 import { seededRng } from "../../src/domain/random";
 import { computeReview } from "../../src/domain/review";
 import {
@@ -317,7 +325,7 @@ describe("英単語の統計と復習", () => {
   });
 });
 
-describe("バックアップに英単語を入れる", () => {
+describe("英単語のバックアップ（漢字とは別のファイル）", () => {
   const session: VocabSession = {
     id: "vs1",
     startedAt: "2026-12-01T20:00:00+09:00",
@@ -326,15 +334,20 @@ describe("バックアップに英単語を入れる", () => {
     range: { from: 1, to: 25 },
     review: false,
   };
-  it("書き出して読み込め、統合できる", () => {
+  it("英単語だけを書き出して読み込め、統合できる", () => {
     const vAttempts = [va(1, true, 1)];
-    const backup = createBackup([], [], "2026-12-01T21:00:00+09:00", {
-      sessions: [session],
-      attempts: vAttempts,
-    });
+    const backup = createVocabBackup(
+      { sessions: [session], attempts: vAttempts },
+      "2026-12-01T21:00:00+09:00",
+    );
+    // 漢字の記録は入れない
+    expect(backup).not.toHaveProperty("attempts");
+    expect(backup.kind).toBe("vocab");
     const r = parseBackup(JSON.stringify(backup));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
+    expect(r.data.attempts).toEqual([]);
+    expect(backupContents(r.data)).toEqual({ kanji: false, vocab: true });
     expect(r.data.vocab?.attempts).toEqual(vAttempts);
     const plan = planMerge({ sessions: [], attempts: [] }, r.data.vocab!);
     expect(plan.newAttempts).toHaveLength(1);
@@ -344,14 +357,47 @@ describe("バックアップに英単語を入れる", () => {
     );
     expect(again.newAttempts).toHaveLength(0);
   });
+  it("前の漢字と英単語が一緒のファイルも読め、両方を統合できる", () => {
+    const vAttempts = [va(2, false, 1)];
+    const combined = {
+      format: BACKUP_FORMAT,
+      schemaVersion: 1,
+      exportedAt: "2026-12-01T21:00:00+09:00",
+      sessions: [],
+      attempts: [],
+      vocab: { sessions: [session], attempts: vAttempts },
+    };
+    const r = parseBackup(JSON.stringify(combined));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.kind).toBeUndefined();
+    expect(backupContents(r.data)).toEqual({ kanji: true, vocab: true });
+    // 漢字のファイルと英単語のファイルを一緒に選んでも、重複は1件にまとまる
+    const vocabFile = parseBackup(
+      createVocabBackup({ sessions: [session], attempts: vAttempts }, "x"),
+    );
+    if (!vocabFile.ok) throw new Error("parse");
+    const all = collectBackups([r.data, vocabFile.data]);
+    expect(
+      planMerge({ sessions: [], attempts: [] }, all.vocab).newAttempts,
+    ).toHaveLength(1);
+  });
   it("英単語のない古いファイルも読める。壊れた英単語の記録は拒否", () => {
-    const old = createBackup([], [], "2026-11-17T21:00:00+09:00");
+    const old = createKanjiBackup([], [], "2026-11-17T21:00:00+09:00");
     const r = parseBackup(JSON.stringify(old));
     expect(r.ok && r.data.vocab).toBeFalsy();
     const bad = { ...old, vocab: { sessions: [], attempts: [{ id: "x" }] } };
     const rb = parseBackup(JSON.stringify(bad));
     expect(rb.ok).toBe(false);
     if (!rb.ok) expect(rb.detail).toBe("vocab.attempts[0]");
+    // 英単語のファイルなのに英単語の記録がない・kind が違うものは拒否
+    expect(
+      parseBackup({ format: BACKUP_FORMAT, schemaVersion: 1, kind: "vocab" }),
+    ).toMatchObject({ ok: false, detail: "vocab" });
+    expect(parseBackup({ ...old, kind: "math" })).toMatchObject({
+      ok: false,
+      detail: "kind",
+    });
   });
 });
 
