@@ -37,8 +37,8 @@ export type TestMode = "exam" | TestKind;
 export const isTestMode = (m: VocabMode): m is TestMode =>
   m === "exam" || isTestKind(m);
 
-/** ホームの分類。quiz = 小テスト、test = テスト（4択）、practice = 練習 */
-export type ModeCategory = "quiz" | "test" | "practice" | "legacy";
+/** ホームの分類。quiz = 小テスト、test = テスト（4択）、write = テスト（書く）、practice = 練習 */
+export type ModeCategory = "quiz" | "test" | "write" | "practice" | "legacy";
 
 /**
  * 名前の付け方（2026-12-03 ユーザー要望。文章だと分かりにくいので、ひと目でわかる短い名前にした）:
@@ -88,7 +88,7 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   ),
   tchoose: info(
     "tchoose",
-    "practice",
+    "write",
     "A",
     "空欄",
     "書く",
@@ -96,7 +96,7 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   ),
   tfill: info(
     "tfill",
-    "practice",
+    "write",
     "B",
     "和訳",
     "書く",
@@ -104,7 +104,7 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   ),
   tmean: info(
     "tmean",
-    "practice",
+    "write",
     "C",
     "意味",
     "書く",
@@ -191,14 +191,8 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
 /** ホームに出すモード（分類ごと、決まった順） */
 export const QUIZ_MODES: readonly VocabMode[] = ["exam"];
 export const TEST_MODES: readonly VocabMode[] = ["fmc", "fmcja", "smc"];
-export const PRACTICE_MODES: readonly VocabMode[] = [
-  "flash",
-  "ej",
-  "je",
-  "tchoose",
-  "tfill",
-  "tmean",
-];
+export const WRITE_MODES: readonly VocabMode[] = ["tchoose", "tfill", "tmean"];
+export const PRACTICE_MODES: readonly VocabMode[] = ["flash", "ej", "je"];
 
 /** 例文の中に対象の語がないと出せないモード */
 export const needsSentence = (m: VocabMode) =>

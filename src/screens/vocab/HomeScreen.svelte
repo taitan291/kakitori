@@ -11,6 +11,7 @@
     PRACTICE_MODES,
     QUIZ_MODES,
     TEST_MODES,
+    WRITE_MODES,
     isTestMode,
     type AnswerHow,
     needsSentence,
@@ -42,7 +43,7 @@
   import { candidateWords, makePaper, pickWords } from "./start";
   import { makeSheet, rangeSubtitle } from "./sheet-make";
 
-  /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、小テスト・テスト（4択）・練習のモードを選ぶ */
+  /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、小テスト・テスト（4択）・テスト（書く）・練習のモードを選ぶ */
   /** 答え方の札の色 */
   const HOW_STYLE: Record<AnswerHow, string> = {
     "4択": "bg-sky-100 text-sky-900",
@@ -406,6 +407,15 @@
     <h2 id="vocab-test-heading" class="text-lg font-bold">テスト（4択）</h2>
     <div class="grid grid-cols-3 gap-2">
       {#each TEST_MODES as m (m)}
+        {@render modeTile(m)}
+      {/each}
+    </div>
+  </section>
+
+  <section class="space-y-2" aria-labelledby="vocab-write-heading">
+    <h2 id="vocab-write-heading" class="text-lg font-bold">テスト（書く）</h2>
+    <div class="grid grid-cols-3 gap-2">
+      {#each WRITE_MODES as m (m)}
         {@render modeTile(m)}
       {/each}
     </div>

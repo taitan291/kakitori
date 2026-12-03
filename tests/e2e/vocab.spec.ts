@@ -169,7 +169,7 @@ test("C 意味（書く）: 手書きの欄に4本線を引かない", async ({ 
   expect(bg).not.toContain("linear-gradient");
 });
 
-test("ホームは小テスト・テスト（4択）・練習に分かれ、前のタイピング・穴埋めは出さない", async ({
+test("ホームは小テスト・テスト（4択）・テスト（書く）・練習に分かれ、前のタイピング・穴埋めは出さない", async ({
   page,
 }) => {
   await page.goto("/#/en");
@@ -190,13 +190,15 @@ test("ホームは小テスト・テスト（4択）・練習に分かれ、前�
     "B 和訳（4択）",
     "C 意味（4択）",
   ]);
+  expect(await names(/^テスト（書く）/)).toEqual([
+    "A 空欄（書く）",
+    "B 和訳（書く）",
+    "C 意味（書く）",
+  ]);
   expect(await names(/^練習/)).toEqual([
     "カード",
     "英→日（4択）",
     "日→英（4択）",
-    "A 空欄（書く）",
-    "B 和訳（書く）",
-    "C 意味（書く）",
   ]);
   // 答え方の札が見える
   await expect(section(/^テスト（4択）/).getByTestId("mode-how")).toHaveText([
@@ -204,13 +206,15 @@ test("ホームは小テスト・テスト（4択）・練習に分かれ、前�
     "4択",
     "4択",
   ]);
+  await expect(section(/^テスト（書く）/).getByTestId("mode-how")).toHaveText([
+    "書く",
+    "書く",
+    "書く",
+  ]);
   await expect(section(/^練習/).getByTestId("mode-how")).toHaveText([
     "覚える",
     "4択",
     "4択",
-    "書く",
-    "書く",
-    "書く",
   ]);
   await expect(page.getByRole("button", { name: /前の形|打つ/ })).toHaveCount(
     0,

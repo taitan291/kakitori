@@ -61,6 +61,7 @@ import {
   PRACTICE_MODES,
   QUIZ_MODES,
   TEST_MODES,
+  WRITE_MODES,
   VOCAB_MODES,
 } from "../../src/domain/vocab/modes";
 import { loadSampleData } from "./helpers";
@@ -263,28 +264,29 @@ describe("テスト用の問題", () => {
     expect(autoGrade(w(4), "tmean", " ")).toBe(false);
   });
 
-  it("テスト用は例文に語がある単語だけ。モードは小テスト・テスト（4択）・練習に分け、前の形も名前を持つ", () => {
+  it("テスト用は例文に語がある単語だけ。モードは小テスト・テスト（4択）・テスト（書く）・練習に分け、前の形も名前を持つ", () => {
     const noSentence = [{ ...w(1), ex: "nothing" }, w(2)];
     expect(candidateWords(noSentence, "exam", null).map((x) => x.n)).toEqual([
       2,
     ]);
     expect(QUIZ_MODES).toEqual(["exam"]);
     expect(TEST_MODES).toEqual(["fmc", "fmcja", "smc"]);
-    expect(PRACTICE_MODES).toEqual([
-      "flash",
-      "ej",
-      "je",
-      "tchoose",
-      "tfill",
-      "tmean",
-    ]);
-    for (const m of [...QUIZ_MODES, ...TEST_MODES, ...PRACTICE_MODES])
+    expect(WRITE_MODES).toEqual(["tchoose", "tfill", "tmean"]);
+    expect(PRACTICE_MODES).toEqual(["flash", "ej", "je"]);
+    for (const m of [
+      ...QUIZ_MODES,
+      ...TEST_MODES,
+      ...WRITE_MODES,
+      ...PRACTICE_MODES,
+    ])
       expect(MODE_INFO[m].category).toBe(
         QUIZ_MODES.includes(m)
           ? "quiz"
           : TEST_MODES.includes(m)
             ? "test"
-            : "practice",
+            : WRITE_MODES.includes(m)
+              ? "write"
+              : "practice",
       );
     for (const m of VOCAB_MODES) expect(MODE_INFO[m].id).toBe(m);
     // 名前は「（記号）形（答え方）」
