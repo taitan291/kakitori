@@ -16,7 +16,7 @@
 
 ## 2. ログイン用のシークレットを設定する
 
-**設定** → **変数とシークレット** で、**本番とプレビューの両方**に次の3つを「暗号化（シークレット）」で追加します。
+**設定** → **変数とシークレット** で、**本番とプレビューの両方**に次の4つを「暗号化（シークレット）」で追加します。
 
 | 名前 | 値 |
 | --- | --- |
@@ -25,7 +25,7 @@
 | `AUTH_SECRET` | Cookie 署名用のランダムな文字列。例: `openssl rand -base64 32` の出力 |
 | `KANJI_DATA_TAKEN` | 問題データ（非公開リポジトリ `taitan291/kakitori-data`）を読むための GitHub トークン。下の 2.1 を参照 |
 
-- 3つのどれかが無いと、誰もログインできません（安全側に倒しています）。
+- `AUTH_USER`・`AUTH_PASSWORD`・`AUTH_SECRET` のどれかが無いと、誰もログインできません（安全側に倒しています）。
 - 追加・変更したあとは、**デプロイをやり直す**と反映されます（**デプロイ** → 最新のもの → **再試行**）。
 - パスワードを変えたいとき: `AUTH_PASSWORD` を変えて再デプロイ。
 - 全端末のログインを一度に無効にしたいとき（端末をなくしたときなど）: `AUTH_SECRET` を変えて再デプロイ。
@@ -57,8 +57,8 @@
 - `*.pages.dev` の URL と、PR ごとのプレビュー URL でもログインが出る
 - ビルドのログに「kakitori-data@main から ◯ 個のファイルを取得しました」と出る（「見本（example/）を使います」ではない）
 
-## 5. リポジトリの名前を変えたとき（2026-12 kanji-study → kakitori、kanji-study-dict → kakitori-data）
+## 5. リポジトリの名前を変えたとき（2026-12-02 に kanji-study → kakitori、kanji-study-dict → kakitori-data。済み）
 
-- GitHub でリポジトリの名前を変えても、Cloudflare Pages のつながり、`KANJI_DATA_TAKEN`（Fine-grained トークンの対象リポジトリ）、Deploy Hook はそのまま使えます。念のため、変えたあとに一度デプロイしてビルドのログを確かめてください。
-- ビルドは `taitan291/kakitori-data` を読みます。まだ名前を変えていなければ前の名前（`kanji-study-dict`）を読み、変えたあとは GitHub が前の名前を新しい名前へ転送します。どちらの順でも止まりません。
+- GitHub でリポジトリの名前を変えても、Cloudflare Pages のつながり、`KANJI_DATA_TAKEN`（Fine-grained トークンの対象リポジトリ）、Deploy Hook はそのまま使えます。名前を変えたあとの本番ビルドも成功しています。
+- ビルドは `taitan291/kakitori-data` を読み、見つからない（404）ときだけ前の名前（`kanji-study-dict`）を読みます（`scripts/fetch-questions.ts`）。
 - 端末に保存した記録（IndexedDB の `kanji-study`・`kanji-study-vocab`、localStorage の `kanji-study:` で始まる設定）と JSON の書き出しの形式名 `kanji-study-backup` は、記録を引き継ぐためにそのままにしています。
