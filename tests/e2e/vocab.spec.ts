@@ -20,13 +20,11 @@ test("英単語のホームは見本データ（30語）の範囲を出す", asy
   await expect(page.getByRole("alert")).toContainText("1〜30");
 });
 
-test("B 和訳つきの空欄に入る英単語を書く: 横長の4本線の欄に書いて、自己採点して記録する", async ({
+test("B 和訳（書く）: 横長の4本線の欄に書いて、自己採点して記録する", async ({
   page,
 }) => {
   await setRange(page, 1, 2);
-  await page
-    .getByRole("button", { name: /^B 和訳つきの空欄に入る英単語を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
 
   const canvas = page.locator("canvas").first();
@@ -58,15 +56,13 @@ test("B 和訳つきの空欄に入る英単語を書く: 横長の4本線の欄
   await expect(page.getByTestId("vocab-total")).toHaveText("2");
   await page.getByRole("tab", { name: "モードごと" }).click();
   await expect(
-    page.getByRole("cell", { name: "B 和訳つきの空欄に入る英単語を書く" }),
+    page.getByRole("cell", { name: "B 和訳（書く）" }),
   ).toBeVisible();
 });
 
 test("テストを中断して、あとで再開できる", async ({ page }) => {
   await setRange(page, 3, 3);
-  await page
-    .getByRole("button", { name: /^B 和訳つきの空欄に入る英単語を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
   // 欄の大きさが決まってから書く
   await expect
     .poll(
@@ -90,26 +86,20 @@ test("途中のテストがあるときに新しく始めると、漢字と同�
   page,
 }) => {
   await setRange(page, 3, 3);
-  await page
-    .getByRole("button", { name: /^B 和訳つきの空欄に入る英単語を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
   await page.getByRole("button", { name: "中断" }).click();
   await page.getByRole("button", { name: "あとで再開" }).click();
   await expect(page.getByText("途中のテスト（1 問）")).toBeVisible();
 
-  await page
-    .getByRole("button", { name: /^B 和訳つきの空欄に入る英単語を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("途中のテストがあります");
   await page.getByRole("button", { name: "やめる" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("途中のテスト（1 問）")).toBeVisible();
 
-  await page
-    .getByRole("button", { name: /^B 和訳つきの空欄に入る英単語を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
   await page.getByRole("button", { name: "破棄して始める" }).click();
   await expect(page).toHaveURL(/#\/en\/write$/);
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
@@ -130,27 +120,20 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
   page,
 }) => {
   await setRange(page, 1, 30);
-  await page
-    .getByRole("button", { name: /^小テストの10問を紙面に書く/ })
-    .click();
+  await page.getByRole("button", { name: /^小テスト（紙面）/ }).click();
   // 紙面から1問ずつの画面に切り替える
   await expect(page).toHaveURL(/#\/en\/sheet$/);
   await page.getByLabel("PDF").click();
   await page.getByRole("button", { name: /1問ずつの画面で解く/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 10");
-  await expect(page.getByTestId("test-kind")).toHaveText("A 空欄・書く");
+  await expect(page.getByTestId("test-kind")).toHaveText("A 空欄");
   await expect(page.getByTestId("word-box").locator("li")).toHaveCount(5);
 
   // すべてキーボードで、わざと違う答えを打つ
   await page.getByRole("button", { name: "キーボード", exact: true }).click();
   for (let i = 1; i <= 10; i++) {
     await expect(page.getByTestId("progress")).toHaveText(`${i} / 10`);
-    const kind =
-      i <= 3
-        ? "A 空欄・書く"
-        : i <= 6
-          ? "B 和訳つき空欄・書く"
-          : "C 太字の意味・書く";
+    const kind = i <= 3 ? "A 空欄" : i <= 6 ? "B 和訳" : "C 意味";
     await expect(page.getByTestId("test-kind")).toHaveText(kind);
     if (i > 6) await expect(page.getByTestId("bold-word")).toBeVisible();
     await page.getByLabel(`${i}問目の答え`).fill(i > 6 ? "ちがう" : "zzz");
@@ -170,21 +153,13 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
   await page.getByRole("button", { name: "英単語のホームへ" }).click();
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByRole("tab", { name: "モードごと" }).click();
-  for (const name of [
-    "A 空欄に入る英単語を書く",
-    "B 和訳つきの空欄に入る英単語を書く",
-    "C 太字の英単語の意味を書く",
-  ])
+  for (const name of ["A 空欄（書く）", "B 和訳（書く）", "C 意味（書く）"])
     await expect(page.getByRole("cell", { name })).toBeVisible();
 });
 
-test("C 太字の英単語の意味を書く: 手書きの欄に4本線を引かない", async ({
-  page,
-}) => {
+test("C 意味（書く）: 手書きの欄に4本線を引かない", async ({ page }) => {
   await setRange(page, 1, 1);
-  await page
-    .getByRole("button", { name: /^C 太字の英単語の意味を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^C 意味（書く）/ }).click();
   await expect(page.getByTestId("bold-word")).toHaveText("apple");
   const canvas = page.locator("canvas").first();
   await expect
@@ -202,38 +177,55 @@ test("ホームは小テスト・テスト（4択）・練習に分かれ、前�
     page
       .locator("section")
       .filter({ has: page.getByRole("heading", { name }) });
-  await expect(section(/^小テスト/).getByRole("button")).toHaveText([
-    /^小テストの10問を紙面に書く/,
+  // ボタンは「記号・形・答え方の札」。名前（読み上げ）は「（記号）形（答え方）。説明」
+  const names = (name: RegExp) =>
+    section(name)
+      .getByRole("button")
+      .evaluateAll((els) =>
+        els.map((e) => e.getAttribute("aria-label")?.split("。")[0]),
+      );
+  expect(await names(/^小テスト/)).toEqual(["小テスト（紙面）"]);
+  expect(await names(/^テスト（4択）/)).toEqual([
+    "A 空欄（4択）",
+    "B 和訳（4択）",
+    "C 意味（4択）",
   ]);
-  await expect(section(/^テスト（4択）/).getByRole("button")).toHaveText([
-    /^A 空欄に入る英単語を選ぶ/,
-    /^B 和訳つきの空欄に入る英単語を選ぶ/,
-    /^C 太字の英単語の意味を選ぶ/,
+  expect(await names(/^練習/)).toEqual([
+    "カード",
+    "英→日（4択）",
+    "日→英（4択）",
+    "A 空欄（書く）",
+    "B 和訳（書く）",
+    "C 意味（書く）",
   ]);
-  await expect(section(/^練習/).getByRole("button")).toHaveText([
-    /^英単語の意味をカードで覚える/,
-    /^英単語の意味を選ぶ/,
-    /^意味に合う英単語を選ぶ/,
-    /^A 空欄に入る英単語を書く/,
-    /^B 和訳つきの空欄に入る英単語を書く/,
-    /^C 太字の英単語の意味を書く/,
+  // 答え方の札が見える
+  await expect(section(/^テスト（4択）/).getByTestId("mode-how")).toHaveText([
+    "4択",
+    "4択",
+    "4択",
+  ]);
+  await expect(section(/^練習/).getByTestId("mode-how")).toHaveText([
+    "覚える",
+    "4択",
+    "4択",
+    "書く",
+    "書く",
+    "書く",
   ]);
   await expect(page.getByRole("button", { name: /前の形|打つ/ })).toHaveCount(
     0,
   );
 });
 
-test("意味に合う英単語を選ぶ（4択）とカード", async ({ page }) => {
+test("日→英（4択）とカード", async ({ page }) => {
   await setRange(page, 1, 1);
-  await page.getByRole("button", { name: /^意味に合う英単語を選ぶ/ }).click();
+  await page.getByRole("button", { name: /^日→英（4択）/ }).click();
   await page.getByRole("button", { name: /apple/ }).click();
   await expect(page.getByTestId("feedback")).toHaveText("正解！");
   await page.getByRole("button", { name: "結果を見る" }).click();
   await page.getByRole("button", { name: "英単語のホームへ" }).click();
 
-  await page
-    .getByRole("button", { name: /^英単語の意味をカードで覚える/ })
-    .click();
+  await page.getByRole("button", { name: /^カード。/ }).click();
   await expect(page.getByTestId("flash-word")).toHaveText("apple");
   await page.getByRole("button", { name: "めくる" }).first().click();
   await page.getByRole("button", { name: "覚えた →" }).click();
@@ -252,9 +244,7 @@ test("テスト: 1問ずつ手書きとキーボードを切り替えられ、�
   page,
 }) => {
   await setRange(page, 1, 2);
-  await page
-    .getByRole("button", { name: /^B 和訳つきの空欄に入る英単語を書く/ })
-    .click();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
 
   // 1問目はキーボードで正しく打つ（順番はランダムなので和訳から答えを決める）
@@ -292,7 +282,7 @@ test("テスト: 1問ずつ手書きとキーボードを切り替えられ、�
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByRole("tab", { name: "モードごと" }).click();
   await expect(
-    page.getByRole("cell", { name: "B 和訳つきの空欄に入る英単語を書く" }),
+    page.getByRole("cell", { name: "B 和訳（書く）" }),
   ).toBeVisible();
   await expect(page.getByRole("cell", { name: /前の形/ })).toHaveCount(0);
 });
@@ -327,9 +317,7 @@ test("紙の小テスト: 紙面を拡大して直接書き、PDF を出し、�
   page,
 }) => {
   await setRange(page, 1, 30);
-  await page
-    .getByRole("button", { name: /^小テストの10問を紙面に書く/ })
-    .click();
+  await page.getByRole("button", { name: /^小テスト（紙面）/ }).click();
   await expect(page).toHaveURL(/#\/en\/sheet$/);
   await expect(page.getByTestId("answer-box")).toHaveCount(10);
   await expect(page.getByTestId("sheet-page")).toContainText("COCET 小テスト");
@@ -392,16 +380,14 @@ test("紙の小テスト: 紙面を拡大して直接書き、PDF を出し、�
       .click();
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toHaveText(/7\s*\/\s*10/);
-  await expect(page.getByText(/^小テストの10問を紙面に書く/)).toBeVisible();
+  await expect(page.getByText(/^小テスト（紙面）/)).toBeVisible();
 });
 
 test("紙の小テスト: 拡大・縮小はバーとボタンで、真ん中の場所が動かない。ピンチ・Ctrl＋ホイールでは変わらない", async ({
   page,
 }) => {
   await setRange(page, 1, 30);
-  await page
-    .getByRole("button", { name: /^小テストの10問を紙面に書く/ })
-    .click();
+  await page.getByRole("button", { name: /^小テスト（紙面）/ }).click();
   await expect(page.getByTestId("answer-box")).toHaveCount(10);
   const sheetPage = page.getByTestId("sheet-page");
   const scroller = page.getByTestId("sheet-scroller");
@@ -452,9 +438,7 @@ test("紙の小テスト: 2本指は紙面を動かすだけで、拡大・縮�
   page,
 }) => {
   await setRange(page, 1, 30);
-  await page
-    .getByRole("button", { name: /^小テストの10問を紙面に書く/ })
-    .click();
+  await page.getByRole("button", { name: /^小テスト（紙面）/ }).click();
   await expect(page.getByTestId("answer-box")).toHaveCount(10);
   const scroller = page.getByTestId("sheet-scroller");
   const ink = page.getByLabel("紙面の手書き");
