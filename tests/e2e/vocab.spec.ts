@@ -155,15 +155,17 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
   await page.getByRole("tab", { name: "モードごと" }).click();
   for (const name of [
     "A 語群から選んで書く",
-    "B 和訳つきの穴埋め",
-    "C 太字の単語の意味",
+    "B 和訳つきの穴埋めを書く",
+    "C 太字の単語の意味を書く",
   ])
     await expect(page.getByRole("cell", { name })).toBeVisible();
 });
 
-test("C 太字の単語の意味: 手書きの欄に4本線を引かない", async ({ page }) => {
+test("C 太字の単語の意味を書く: 手書きの欄に4本線を引かない", async ({
+  page,
+}) => {
   await setRange(page, 1, 1);
-  await page.getByRole("button", { name: /C 太字の単語の意味/ }).click();
+  await page.getByRole("button", { name: /C 太字の単語の意味を書く/ }).click();
   await expect(page.getByTestId("bold-word")).toHaveText("apple");
   const canvas = page.locator("canvas").first();
   await expect
@@ -173,12 +175,30 @@ test("C 太字の単語の意味: 手書きの欄に4本線を引かない", asy
   expect(bg).not.toContain("linear-gradient");
 });
 
-test("ホームはテスト用と練習用に分かれ、前のタイピング・穴埋めは出さない", async ({
+test("ホームは小テスト・テスト（4択）・練習に分かれ、前のタイピング・穴埋めは出さない", async ({
   page,
 }) => {
   await page.goto("/#/en");
-  await expect(page.getByRole("heading", { name: /テスト用/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /練習用/ })).toBeVisible();
+  const section = (name: RegExp) =>
+    page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name }) });
+  await expect(section(/^小テスト/).getByRole("button")).toHaveText([
+    /小テスト形式/,
+  ]);
+  await expect(section(/^テスト（4択）/).getByRole("button")).toHaveText([
+    /^A 空欄に入る語（4択）/,
+    /^B 和訳つきの空欄（4択）/,
+    /^C 太字の単語の意味（4択）/,
+  ]);
+  await expect(section(/^練習/).getByRole("button")).toHaveText([
+    /^フラッシュカード/,
+    /^4択（英→日）/,
+    /^4択（日→英）/,
+    /^A 語群から選んで書く/,
+    /^B 和訳つきの穴埋めを書く/,
+    /^C 太字の単語の意味を書く/,
+  ]);
   await expect(page.getByRole("button", { name: /タイピング/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /文章の穴埋め/ })).toHaveCount(
     0,

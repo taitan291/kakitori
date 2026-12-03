@@ -1,20 +1,21 @@
 /**
- * 英単語の出題のしかた（仕様書 13.3）。2026-12-02 に「テスト用」と「練習用」に組み直した。
+ * 英単語の出題のしかた（仕様書 13.3）。2026-12-02 に「テスト用」と「練習用」に組み直し、
+ * 2026-12-03 にホームの分類を「小テスト」「テスト（4択）」「練習」に変えた。
  * 前の形のモード（write・type・fill）は、残っている記録を読むためと統計の名前のためだけに残す。
  */
 export const VOCAB_MODES = [
-  // テスト用（手書きかキーボードで答え、最後にまとめて採点）
+  // 手書きかキーボードで答え、最後にまとめて採点する形（小テスト形式と、A・B・C を書く練習）
   "exam",
   "tchoose",
   "tfill",
   "tmean",
-  // 練習用（1問ずつその場で正誤がわかる）
-  "flash",
-  "ej",
-  "je",
+  // 選んで答える形（A・B・C の4択テストと、フラッシュカード・英⇔日の4択）
   "fmc",
   "fmcja",
   "smc",
+  "flash",
+  "ej",
+  "je",
   // 前の形（新しくは始めない）
   "write",
   "type",
@@ -31,12 +32,13 @@ export type TestKind = (typeof TEST_KINDS)[number];
 export const isTestKind = (v: unknown): v is TestKind =>
   typeof v === "string" && (TEST_KINDS as readonly string[]).includes(v);
 
-/** テスト用のモード（小テスト形式と、A・B・C だけのテスト） */
+/** 手書きかキーボードで答え、最後にまとめて採点するモード（小テスト形式と、A・B・C を書く練習） */
 export type TestMode = "exam" | TestKind;
 export const isTestMode = (m: VocabMode): m is TestMode =>
   m === "exam" || isTestKind(m);
 
-export type ModeCategory = "test" | "practice" | "legacy";
+/** ホームの分類。quiz = 小テスト、test = テスト（4択）、practice = 練習 */
+export type ModeCategory = "quiz" | "test" | "practice" | "legacy";
 
 export interface ModeInfo {
   id: VocabMode;
@@ -50,30 +52,30 @@ export interface ModeInfo {
 export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   exam: {
     id: "exam",
-    category: "test",
+    category: "quiz",
     title: "小テスト形式",
     short: "小テスト",
     description:
-      "いつもの小テストと同じ形の1回分（A 3問・B 3問・C 4問の10問）を範囲から作る",
+      "いつもの小テストと同じ形の1回分（A 3問・B 3問・C 4問の10問）を範囲から作り、紙面に書いて解く",
   },
   tchoose: {
     id: "tchoose",
-    category: "test",
+    category: "practice",
     title: "A 語群から選んで書く",
     short: "A 語群",
     description: "英文の空欄に入る語を3つの語群から選び、文に合う形にして書く",
   },
   tfill: {
     id: "tfill",
-    category: "test",
-    title: "B 和訳つきの穴埋め",
+    category: "practice",
+    title: "B 和訳つきの穴埋めを書く",
     short: "B 穴埋め",
     description: "日本語に合うように、英文の空欄に単語を書く",
   },
   tmean: {
     id: "tmean",
-    category: "test",
-    title: "C 太字の単語の意味",
+    category: "practice",
+    title: "C 太字の単語の意味を書く",
     short: "C 意味",
     description: "英文の太字の単語の意味を日本語で書く",
   },
@@ -100,23 +102,23 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   },
   fmc: {
     id: "fmc",
-    category: "practice",
-    title: "4択 空欄に入る語（Aの練習）",
-    short: "4択 空欄",
+    category: "test",
+    title: "A 空欄に入る語（4択）",
+    short: "4択 A 空欄",
     description: "英文の空欄に入る英単語を4つから選ぶ",
   },
   fmcja: {
     id: "fmcja",
-    category: "practice",
-    title: "4択 和訳つきの空欄（Bの練習）",
-    short: "4択 和訳つき",
+    category: "test",
+    title: "B 和訳つきの空欄（4択）",
+    short: "4択 B 和訳つき",
     description: "和訳を見ながら、英文の空欄に入る英単語を4つから選ぶ",
   },
   smc: {
     id: "smc",
-    category: "practice",
-    title: "4択 太字の単語の意味（Cの練習）",
-    short: "4択 意味",
+    category: "test",
+    title: "C 太字の単語の意味（4択）",
+    short: "4択 C 意味",
     description: "英文の太字の単語の意味を4つから選ぶ",
   },
   write: {
@@ -142,20 +144,16 @@ export const MODE_INFO: Record<VocabMode, ModeInfo> = {
   },
 };
 
-/** ホームに出すモード（決まった順） */
-export const TEST_MODES: readonly TestMode[] = [
-  "exam",
-  "tchoose",
-  "tfill",
-  "tmean",
-];
+/** ホームに出すモード（分類ごと、決まった順） */
+export const QUIZ_MODES: readonly VocabMode[] = ["exam"];
+export const TEST_MODES: readonly VocabMode[] = ["fmc", "fmcja", "smc"];
 export const PRACTICE_MODES: readonly VocabMode[] = [
   "flash",
   "ej",
   "je",
-  "fmc",
-  "fmcja",
-  "smc",
+  "tchoose",
+  "tfill",
+  "tmean",
 ];
 
 /** 例文の中に対象の語がないと出せないモード */
