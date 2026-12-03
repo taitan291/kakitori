@@ -452,7 +452,9 @@ test("紙の小テスト: 2本指は紙面を動かすだけで、拡大・縮�
   page,
 }) => {
   await setRange(page, 1, 30);
-  await page.getByRole("button", { name: /小テスト形式/ }).click();
+  await page
+    .getByRole("button", { name: /^小テストの10問を紙面に書く/ })
+    .click();
   await expect(page.getByTestId("answer-box")).toHaveCount(10);
   const scroller = page.getByTestId("sheet-scroller");
   const ink = page.getByLabel("紙面の手書き");
