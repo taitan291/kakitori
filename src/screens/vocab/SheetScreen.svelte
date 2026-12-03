@@ -25,7 +25,8 @@
 
   /**
    * 紙の小テスト（仕様書 13.4.1）。PDF ビューアーのように紙面を拡大・縮小・移動でき、紙面に直接書く。
-   * 2本指で拡大・縮小、「移動」の道具（または設定の「ペンだけで書く」のときの指）で動かす。
+   * 拡大・縮小は下のバーと＋−ボタンだけ（ピンチ・Ctrl＋ホイールでは変えない。書く操作とぶつからないように）。
+   * 2本指、「移動」の道具（または設定の「ペンだけで書く」のときの指）で動かす。
    * PDF（問題だけ / 書き込みつき）をダウンロードできる。
    */
   /** 紙面の太さは紙の幅に対する割合なので、1問ずつの欄より細くする */
@@ -80,16 +81,6 @@
   }
 
   let page: HTMLDivElement | undefined = $state();
-  /**
-   * 指で拡大・縮小している間は、紙面を描き直さずに CSS の変形（transform）だけで見せる。
-   * 指を離したら新しい大きさで1回だけ描き直す（PDF ビューアーと同じやり方）。
-   * a は紙面の左上が見える位置（スクロールする枠の左上から）、b は変形しないときの位置、
-   * s は今の大きさに対する倍率
-   */
-  type Live = { ax: number; ay: number; bx: number; by: number; s: number };
-  let live = $state<Live | null>(null);
-  let liveCenter = { x: 0, y: 0 };
-  let wheelTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** 紙面の左上が、スクロールする枠のどこに見えているか */
   function pageOrigin() {
@@ -98,62 +89,60 @@
     if (!el || !pg) return null;
     const r = el.getBoundingClientRect();
     const pr = pg.getBoundingClientRect();
-    return { r, ax: pr.left - r.left, ay: pr.top - r.top };
+    return { ax: pr.left - r.left, ay: pr.top - r.top };
   }
 
-  function beginLive(cx: number, cy: number) {
+  const clampZoom = (z: number) =>
+    Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 100) / 100));
+
+  /** 倍率を変えて描き直す。見えている所の真ん中が動かないようにスクロールを合わせる */
+  async function zoomTo(next: number) {
+    const el = scroller;
+    const z = clampZoom(next);
+    if (!el || z === zoom) return;
+    const cx = el.clientWidth / 2;
+    const cy = el.clientHeight / 2;
     const o = pageOrigin();
-    if (!o) return;
-    if (!live) live = { ax: o.ax, ay: o.ay, bx: o.ax, by: o.ay, s: 1 };
-    liveCenter = { x: cx - o.r.left, y: cy - o.r.top };
-  }
-
-  /** ratio 倍にしながら、指の中心を (cx, cy) に動かす */
-  function updateLive(ratio: number, cx: number, cy: number) {
-    const el = scroller;
-    if (!live || !el) return;
-    const r = el.getBoundingClientRect();
-    const c = { x: cx - r.left, y: cy - r.top };
-    const s =
-      Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * live.s * ratio)) / zoom;
-    const k = s / live.s;
-    live = {
-      ...live,
-      ax: c.x + k * (live.ax - liveCenter.x),
-      ay: c.y + k * (live.ay - liveCenter.y),
-      s,
-    };
-    liveCenter = c;
-  }
-
-  /** 変形で見せていた大きさを確定して描き直し、同じ場所が見えるようにスクロールを合わせる */
-  async function commitLive() {
-    const l = live;
-    const el = scroller;
-    if (!l || !el) {
-      live = null;
-      return;
-    }
-    zoom = zoom * l.s;
-    live = null;
+    const at = o ? { x: (cx - o.ax) / size, y: (cy - o.ay) / size } : null;
+    zoom = z;
     await tick();
-    const o = pageOrigin();
-    if (!o) return;
-    // 確定後の紙面の左上（スクロール 0 のとき）から、見せたい位置までスクロールする
-    el.scrollLeft += o.ax - l.ax;
-    el.scrollTop += o.ay - l.ay;
+    const o2 = pageOrigin();
+    if (!at || !o2) return;
+    el.scrollLeft += o2.ax - (cx - at.x * size);
+    el.scrollTop += o2.ay - (cy - at.y * size);
   }
 
-  /** ボタン・キーで拡大・縮小する。cx・cy（画面の座標）の場所が動かないようにする */
-  async function zoomTo(next: number, cx?: number, cy?: number) {
-    const el = scroller;
-    if (!el || live) return;
-    const r = el.getBoundingClientRect();
-    const x = cx ?? r.left + r.width / 2;
-    const y = cy ?? r.top + r.height / 2;
-    beginLive(x, y);
-    updateLive(next / zoom, x, y);
-    await commitLive();
+  /** ＋−ボタン・キー: 25% ずつ（25% の倍数にそろえる） */
+  const stepZoom = (dir: 1 | -1) =>
+    zoomTo(
+      dir > 0
+        ? Math.floor(zoom * 4 + 1e-6) / 4 + 0.25
+        : Math.ceil(zoom * 4 - 1e-6) / 4 - 0.25,
+    );
+
+  /**
+   * バーは対数の目盛り（50〜500% のどこでも同じ手ざわり）。0〜100 の値と倍率を行き来する。
+   * 倍率は 5% 刻みにそろえる
+   */
+  const SLIDER_MAX = 100;
+  const toSlider = (z: number) =>
+    (Math.log(z / MIN_ZOOM) / Math.log(MAX_ZOOM / MIN_ZOOM)) * SLIDER_MAX;
+  const fromSlider = (v: number) =>
+    Math.round(MIN_ZOOM * Math.pow(MAX_ZOOM / MIN_ZOOM, v / SLIDER_MAX) * 20) /
+    20;
+
+  /** バーを動かしている間は、1コマに1回だけ描き直す */
+  let pendingZoom: number | null = null;
+  let zoomFrame = 0;
+  function onSlide(v: number) {
+    pendingZoom = fromSlider(v);
+    if (zoomFrame) return;
+    zoomFrame = requestAnimationFrame(async () => {
+      zoomFrame = 0;
+      const z = pendingZoom;
+      pendingZoom = null;
+      if (z !== null) await zoomTo(z);
+    });
   }
 
   const gestures = {
@@ -163,22 +152,30 @@
       scroller.scrollLeft += dx;
       scroller.scrollTop += dy;
     },
-    onPinchStart: (cx: number, cy: number) => beginLive(cx, cy),
-    onPinch: (ratio: number, cx: number, cy: number) =>
-      updateLive(ratio, cx, cy),
-    onPinchEnd: () => void commitLive(),
     onCancel: () => {},
   };
 
-  function onWheel(e: WheelEvent) {
-    // トラックパッドのピンチ・Ctrl＋ホイールで拡大・縮小（止まったら描き直す）
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    if (!live) beginLive(e.clientX, e.clientY);
-    updateLive(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
-    clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(() => void commitLive(), 150);
-  }
+  // この画面ではブラウザのページの拡大（ピンチ・Ctrl＋ホイール・iOS のジェスチャー）を止める
+  $effect(() => {
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) e.preventDefault();
+    };
+    const gesture = (e: Event) => e.preventDefault();
+    const touch = (e: TouchEvent) => {
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+    };
+    window.addEventListener("wheel", wheel, { passive: false });
+    document.addEventListener("gesturestart", gesture);
+    document.addEventListener("gesturechange", gesture);
+    document.addEventListener("touchmove", touch, { passive: false });
+    return () => {
+      window.removeEventListener("wheel", wheel);
+      document.removeEventListener("gesturestart", gesture);
+      document.removeEventListener("gesturechange", gesture);
+      document.removeEventListener("touchmove", touch);
+      cancelAnimationFrame(zoomFrame);
+    };
+  });
 
   async function download(withInk: boolean) {
     if (!sheet || pdfBusy) return;
@@ -220,14 +217,9 @@
       hand = false;
       tool = tool === "pen" ? "eraser" : "pen";
     } else if (e.key === "h") hand = !hand;
-    else if (e.key === "+" || e.key === "=") void zoomTo(zoom * 1.25);
-    else if (e.key === "-") void zoomTo(zoom / 1.25);
+    else if (e.key === "+" || e.key === "=") void stepZoom(1);
+    else if (e.key === "-") void stepZoom(-1);
     else if (e.key === "0") void zoomTo(1);
-  }
-
-  /** 変形の間、紙面の左上を a に、倍率 s で見せる（変形しないときの位置からのずれ） */
-  function liveTransform(l: Live) {
-    return `translate(${l.ax - l.bx}px, ${l.ay - l.by}px) scale(${l.s})`;
   }
 
   const zoomBtn =
@@ -238,39 +230,15 @@
 
 {#if vocabQuiz.quiz && sheet}
   <div
-    class="flex h-dvh flex-col gap-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+    class="flex h-dvh touch-pan-x touch-pan-y flex-col gap-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
   >
-    <!-- 1段目: 中断・拡大縮小・PDF・採点へ。2段目: 道具（スマホでも1行に収まるように） -->
+    <!-- 1段目: 中断・PDF・採点へ。2段目: 道具。いちばん下: 拡大・縮小のバー（指が届きやすい所） -->
     <div class="flex items-center gap-1.5 px-2 sm:gap-2 sm:px-3">
       <button
         class="{btn.small} shrink-0 px-2 whitespace-nowrap"
         onclick={() => (confirmQuit = true)}>中断</button
       >
       <span class="font-bold max-md:hidden">小テスト {total}問</span>
-      <button
-        class={zoomBtn}
-        aria-label="縮小"
-        disabled={zoom <= MIN_ZOOM}
-        onclick={() => zoomTo(zoom / 1.25)}><Icon name="zoomOut" /></button
-      >
-      <span
-        class="w-11 text-center text-sm tabular-nums sm:w-14 sm:text-base"
-        data-testid="zoom">{Math.round(zoom * (live?.s ?? 1) * 100)}%</span
-      >
-      <button
-        class={zoomBtn}
-        aria-label="拡大"
-        disabled={zoom >= MAX_ZOOM}
-        onclick={() => zoomTo(zoom * 1.25)}><Icon name="zoomIn" /></button
-      >
-      <button
-        class="{zoomBtn} gap-1 px-2"
-        aria-label="幅に合わせる"
-        onclick={() => zoomTo(1)}
-        ><Icon name="fitWidth" /><span class="text-sm max-lg:hidden"
-          >幅に合わせる</span
-        ></button
-      >
       <details class="relative" bind:open={menuOpen}>
         <summary
           class="{zoomBtn} cursor-pointer list-none gap-1 px-2 [&::-webkit-details-marker]:hidden"
@@ -335,15 +303,12 @@
     <div
       bind:this={scroller}
       class="min-h-0 flex-1 overflow-auto bg-stone-200 p-2"
-      onwheel={onWheel}
       data-testid="sheet-scroller"
     >
       {#if fitWidth > 0}
         <div
           bind:this={page}
-          class="relative mx-auto origin-top-left bg-white shadow-md"
-          style:transform={live ? liveTransform(live) : undefined}
-          style:will-change={live ? "transform" : undefined}
+          class="relative mx-auto bg-white shadow-md"
           style:width="{size}px"
           style:height="{size * sheet.height}px"
           data-testid="sheet-page"
@@ -378,6 +343,52 @@
           {/key}
         </div>
       {/if}
+    </div>
+
+    <div
+      class="flex items-center justify-center gap-1.5 px-2 sm:gap-2 sm:px-3"
+      role="group"
+      aria-label="拡大・縮小"
+    >
+      <button
+        class={zoomBtn}
+        aria-label="縮小"
+        title="縮小（−）"
+        disabled={zoom <= MIN_ZOOM}
+        onclick={() => stepZoom(-1)}><Icon name="zoomOut" /></button
+      >
+      <input
+        type="range"
+        class="h-11 min-w-0 flex-1 cursor-pointer accent-stone-900 sm:max-w-96"
+        min="0"
+        max={SLIDER_MAX}
+        step="any"
+        value={toSlider(zoom)}
+        aria-label="倍率"
+        aria-valuetext="{Math.round(zoom * 100)}%"
+        oninput={(e) => onSlide(e.currentTarget.valueAsNumber)}
+        data-testid="zoom-slider"
+      />
+      <button
+        class={zoomBtn}
+        aria-label="拡大"
+        title="拡大（＋）"
+        disabled={zoom >= MAX_ZOOM}
+        onclick={() => stepZoom(1)}><Icon name="zoomIn" /></button
+      >
+      <span
+        class="w-12 text-center text-sm tabular-nums sm:w-14 sm:text-base"
+        data-testid="zoom">{Math.round(zoom * 100)}%</span
+      >
+      <button
+        class="{zoomBtn} gap-1 px-2"
+        aria-label="幅に合わせる"
+        title="幅に合わせる（0）"
+        onclick={() => zoomTo(1)}
+        ><Icon name="fitWidth" /><span class="text-sm max-lg:hidden"
+          >幅に合わせる</span
+        ></button
+      >
     </div>
   </div>
 {/if}
