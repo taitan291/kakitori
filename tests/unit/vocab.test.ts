@@ -287,6 +287,12 @@ describe("テスト用の問題", () => {
             : "practice",
       );
     for (const m of VOCAB_MODES) expect(MODE_INFO[m].id).toBe(m);
+    // 名前は「（記号）形（答え方）」
+    expect(MODE_INFO.fmc.title).toBe("A 空欄（4択）");
+    expect(MODE_INFO.tfill.title).toBe("B 和訳（書く）");
+    expect(MODE_INFO.tmean.short).toBe("C 意味");
+    expect(MODE_INFO.ej.title).toBe("英→日（4択）");
+    expect(MODE_INFO.exam.title).toBe("小テスト（紙面）");
     expect(MODE_INFO.write.category).toBe("legacy");
   });
 });

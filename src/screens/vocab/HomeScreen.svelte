@@ -4,6 +4,7 @@
   import PendingBanner from "../../components/PendingBanner.svelte";
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import UpdateBanner from "../../components/UpdateBanner.svelte";
+  import Icon from "../../components/Icon.svelte";
   import { btn, card } from "../../components/buttons";
   import {
     MODE_INFO,
@@ -11,6 +12,7 @@
     QUIZ_MODES,
     TEST_MODES,
     isTestMode,
+    type AnswerHow,
     needsSentence,
     type VocabMode,
   } from "../../domain/vocab/modes";
@@ -41,6 +43,15 @@
   import { makeSheet, rangeSubtitle } from "./sheet-make";
 
   /** 英単語のホーム（仕様書 13.3）: 範囲、出題する単語、問題数、小テスト・テスト（4択）・練習のモードを選ぶ */
+  /** 答え方の札の色 */
+  const HOW_STYLE: Record<AnswerHow, string> = {
+    "4択": "bg-sky-100 text-sky-900",
+    書く: "bg-amber-100 text-amber-900",
+    覚える: "bg-emerald-100 text-emerald-900",
+    紙面: "bg-stone-200 text-stone-900",
+    打つ: "bg-stone-200 text-stone-900",
+  };
+
   const initial = untrack(() =>
     sanitizeVocabRange(vocabSettings.value.range, vocabWords.max),
   );
@@ -322,59 +333,95 @@
 
   {#if notice}<p class="text-red-700" role="alert">{notice}</p>{/if}
 
-  {#snippet modeButton(m: VocabMode, primary: boolean)}
+  <!-- モードのボタン: 記号（A・B・C かアイコン）・形・答え方の札を分けて大きく出す（2026-12-03 ユーザー要望「ひと目でわかるように」） -->
+  {#snippet modeMark(m: VocabMode, cls: string)}
+    {@const info = MODE_INFO[m]}
+    <span
+      aria-hidden="true"
+      class="flex shrink-0 items-center justify-center rounded-full font-black {cls}"
+    >
+      {#if info.mark}{info.mark}{:else}<Icon
+          name={m === "flash" ? "cards" : m === "exam" ? "paper" : "translate"}
+          class="size-[60%]"
+        />{/if}
+    </span>
+  {/snippet}
+
+  {#snippet howChip(m: VocabMode)}
+    {@const how = MODE_INFO[m].how}
+    <span
+      data-testid="mode-how"
+      class="rounded-full px-2.5 py-0.5 text-sm font-bold {HOW_STYLE[how]}"
+      >{how}</span
+    >
+  {/snippet}
+
+  {#snippet modeTile(m: VocabMode)}
+    {@const info = MODE_INFO[m]}
     <button
-      class="flex w-full items-center gap-3 rounded-2xl border-2 p-4 text-left disabled:opacity-40 {primary
-        ? 'border-stone-900 bg-stone-900 text-white'
-        : 'border-stone-300 bg-white'}"
+      class="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-stone-300 bg-white p-2 text-center disabled:opacity-40"
       disabled={!ok}
+      aria-label="{info.title}。{info.description}"
+      title={info.description}
+      data-testid="mode-tile"
       onclick={() => start(m)}
     >
-      <span class="min-w-0 flex-1">
-        <span class="block text-lg font-bold">{MODE_INFO[m].title}</span>
-        <span
-          class="block text-sm {primary ? 'text-stone-300' : 'text-stone-500'}"
-          >{MODE_INFO[m].description}</span
-        >
-      </span>
-      <span aria-hidden="true" class="text-2xl">›</span>
+      {@render modeMark(m, "size-10 bg-stone-900 text-xl text-white")}
+      <span class="text-base leading-tight font-bold sm:text-lg"
+        >{info.label}</span
+      >
+      {@render howChip(m)}
     </button>
   {/snippet}
 
   <section class="space-y-2" aria-labelledby="vocab-quiz-heading">
-    <h2 id="vocab-quiz-heading" class="text-lg font-bold">
-      小テスト<small class="ml-2 text-sm font-normal text-stone-500"
-        >いつもの紙の小テストと同じ紙面に書く</small
-      >
-    </h2>
+    <h2 id="vocab-quiz-heading" class="text-lg font-bold">小テスト</h2>
     {#each QUIZ_MODES as m (m)}
-      {@render modeButton(m, true)}
+      {@const info = MODE_INFO[m]}
+      <button
+        class="flex w-full items-center gap-4 rounded-2xl border-2 border-stone-900 bg-stone-900 p-4 text-left text-white disabled:opacity-40"
+        disabled={!ok}
+        aria-label="{info.title}。{info.description}"
+        title={info.description}
+        data-testid="mode-tile"
+        onclick={() => start(m)}
+      >
+        {@render modeMark(m, "size-12 bg-white text-stone-900")}
+        <span class="min-w-0 flex-1">
+          <span class="block text-xl font-bold">{info.label}</span>
+          <span class="block text-sm text-stone-300"
+            >{EXAM_SIZE} 問（A {EXAM_LAYOUT.tchoose}・B {EXAM_LAYOUT.tfill}・C
+            {EXAM_LAYOUT.tmean}）</span
+          >
+        </span>
+        <span
+          class="rounded-full bg-white px-2.5 py-0.5 text-sm font-bold text-stone-900"
+          >{info.how}</span
+        >
+      </button>
     {/each}
-    <p class="text-sm text-stone-500">
-      問題数の設定に関係なく {EXAM_SIZE} 問（A {EXAM_LAYOUT.tchoose}・B
-      {EXAM_LAYOUT.tfill}・C {EXAM_LAYOUT.tmean}）です。範囲の単語が足りないときは減らします。
-    </p>
   </section>
 
   <section class="space-y-2" aria-labelledby="vocab-test-heading">
-    <h2 id="vocab-test-heading" class="text-lg font-bold">
-      テスト（4択）<small class="ml-2 text-sm font-normal text-stone-500"
-        >小テストの A・B・C の形を4択で</small
-      >
-    </h2>
-    {#each TEST_MODES as m (m)}
-      {@render modeButton(m, false)}
-    {/each}
+    <h2 id="vocab-test-heading" class="text-lg font-bold">テスト（4択）</h2>
+    <div class="grid grid-cols-3 gap-2">
+      {#each TEST_MODES as m (m)}
+        {@render modeTile(m)}
+      {/each}
+    </div>
   </section>
 
   <section class="space-y-2" aria-labelledby="vocab-practice-heading">
-    <h2 id="vocab-practice-heading" class="text-lg font-bold">
-      練習<small class="ml-2 text-sm font-normal text-stone-500"
-        >カード・4択はその場で答え合わせ、書く練習は最後にまとめて採点</small
-      >
-    </h2>
-    {#each PRACTICE_MODES as m (m)}
-      {@render modeButton(m, false)}
-    {/each}
+    <h2 id="vocab-practice-heading" class="text-lg font-bold">練習</h2>
+    <div class="grid grid-cols-3 gap-2">
+      {#each PRACTICE_MODES as m (m)}
+        {@render modeTile(m)}
+      {/each}
+    </div>
   </section>
+
+  <p class="text-sm text-stone-500" data-testid="mode-legend">
+    A 空欄＝英文の空欄に入る語、B 和訳＝和訳を見て空欄に入る語、C
+    意味＝太字の語の意味。4択はその場で答え合わせ、書くは手書きかキーボードで答えて最後に採点。
+  </p>
 </div>

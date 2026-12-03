@@ -41,114 +41,151 @@ export const isTestMode = (m: VocabMode): m is TestMode =>
 export type ModeCategory = "quiz" | "test" | "practice" | "legacy";
 
 /**
- * 名前の付け方（2026-12-03 ユーザー要望で統一）:
- * title は「（A・B・C の記号）＋何を＋どう答えるか」。答え方は 選ぶ（4択）・書く（手書きかキーボード）・覚える（カード）・打つ（前の形）。
- * A は「空欄に入る英単語」、B は「和訳つきの空欄に入る英単語」、C は「太字の英単語の意味」にそろえる。
- * short は「（記号）＋問うもの・答え方」。description は「〜を見て、〜を〜」。
+ * 名前の付け方（2026-12-03 ユーザー要望。文章だと分かりにくいので、ひと目でわかる短い名前にした）:
+ * title は「（記号）形（答え方）」。例「A 空欄（4択）」「C 意味（書く）」「英→日（4択）」。
+ * 記号は小テストの A・B・C。形は A＝空欄（英文の空欄に入る語）、B＝和訳（和訳を見て空欄に入る語）、C＝意味（太字の語の意味）。
+ * 答え方は 4択・書く（手書きかキーボード）・覚える（カード）・紙面（小テスト）。
+ * ホームのボタンは記号（mark）・形（label）・答え方（how）を分けて大きく出し、description は読み上げと補足に使う。
  */
+export type AnswerHow = "4択" | "書く" | "覚える" | "紙面" | "打つ";
+
 export interface ModeInfo {
   id: VocabMode;
   category: ModeCategory;
+  /** 「（記号）形（答え方）」。見出し・結果・統計に出す */
   title: string;
-  /** 短い名前（進み具合や採点画面の札に出す） */
+  /** 記号＋形（例: A 空欄）。問題ごとの札に出す */
   short: string;
+  /** 小テストの A・B・C の記号（ないモードは null） */
+  mark: "A" | "B" | "C" | null;
+  /** 形（空欄・和訳・意味・英→日・日→英・カード・小テスト） */
+  label: string;
+  how: AnswerHow;
   description: string;
 }
 
+function info(
+  id: VocabMode,
+  category: ModeCategory,
+  mark: ModeInfo["mark"],
+  label: string,
+  how: AnswerHow,
+  description: string,
+  title = `${mark ? `${mark} ` : ""}${label}（${how}）`,
+): ModeInfo {
+  const short = `${mark ? `${mark} ` : ""}${label}`;
+  return { id, category, title, short, mark, label, how, description };
+}
+
 export const MODE_INFO: Record<VocabMode, ModeInfo> = {
-  exam: {
-    id: "exam",
-    category: "quiz",
-    title: "小テストの10問を紙面に書く",
-    short: "小テスト・書く",
-    description:
-      "A 3問・B 3問・C 4問の10問を範囲から作り、いつもの小テストと同じ紙面に書く",
-  },
-  tchoose: {
-    id: "tchoose",
-    category: "practice",
-    title: "A 空欄に入る英単語を書く",
-    short: "A 空欄・書く",
-    description:
-      "英文を見て、空欄に入る英単語を3つの語群から選び、文に合う形にして書く",
-  },
-  tfill: {
-    id: "tfill",
-    category: "practice",
-    title: "B 和訳つきの空欄に入る英単語を書く",
-    short: "B 和訳つき空欄・書く",
-    description: "英文と和訳を見て、空欄に入る英単語を書く",
-  },
-  tmean: {
-    id: "tmean",
-    category: "practice",
-    title: "C 太字の英単語の意味を書く",
-    short: "C 太字の意味・書く",
-    description: "英文を見て、太字の英単語の意味を日本語で書く",
-  },
-  flash: {
-    id: "flash",
-    category: "practice",
-    title: "英単語の意味をカードで覚える",
-    short: "カード・覚える",
-    description: "表の英単語を見て意味を思い出し、裏の意味と例文で確かめる",
-  },
-  ej: {
-    id: "ej",
-    category: "practice",
-    title: "英単語の意味を選ぶ",
-    short: "英→日・選ぶ",
-    description: "英単語を見て、意味を4つから選ぶ",
-  },
-  je: {
-    id: "je",
-    category: "practice",
-    title: "意味に合う英単語を選ぶ",
-    short: "日→英・選ぶ",
-    description: "意味を見て、英単語を4つから選ぶ",
-  },
-  fmc: {
-    id: "fmc",
-    category: "test",
-    title: "A 空欄に入る英単語を選ぶ",
-    short: "A 空欄・選ぶ",
-    description: "英文を見て、空欄に入る英単語を4つから選ぶ",
-  },
-  fmcja: {
-    id: "fmcja",
-    category: "test",
-    title: "B 和訳つきの空欄に入る英単語を選ぶ",
-    short: "B 和訳つき空欄・選ぶ",
-    description: "英文と和訳を見て、空欄に入る英単語を4つから選ぶ",
-  },
-  smc: {
-    id: "smc",
-    category: "test",
-    title: "C 太字の英単語の意味を選ぶ",
-    short: "C 太字の意味・選ぶ",
-    description: "英文を見て、太字の英単語の意味を4つから選ぶ",
-  },
-  write: {
-    id: "write",
-    category: "legacy",
-    title: "意味に合う英単語を書く（前の形）",
-    short: "前・書く",
-    description: "意味と例文を見て、英単語を書く",
-  },
-  type: {
-    id: "type",
-    category: "legacy",
-    title: "意味に合う英単語を打つ（前の形）",
-    short: "前・打つ",
-    description: "意味を見て、英単語を打つ",
-  },
-  fill: {
-    id: "fill",
-    category: "legacy",
-    title: "空欄に入る英単語を打つ（前の形）",
-    short: "前・空欄・打つ",
-    description: "例文を見て、空欄に入る英単語を打つ",
-  },
+  exam: info(
+    "exam",
+    "quiz",
+    null,
+    "小テスト",
+    "紙面",
+    "A 3問・B 3問・C 4問の10問を範囲から作り、いつもの小テストと同じ紙面に書く",
+  ),
+  tchoose: info(
+    "tchoose",
+    "practice",
+    "A",
+    "空欄",
+    "書く",
+    "英文の空欄に入る英単語を語群から選び、文に合う形にして書く",
+  ),
+  tfill: info(
+    "tfill",
+    "practice",
+    "B",
+    "和訳",
+    "書く",
+    "英文と和訳を見て、空欄に入る英単語を書く",
+  ),
+  tmean: info(
+    "tmean",
+    "practice",
+    "C",
+    "意味",
+    "書く",
+    "英文の太字の英単語の意味を日本語で書く",
+  ),
+  fmc: info(
+    "fmc",
+    "test",
+    "A",
+    "空欄",
+    "4択",
+    "英文の空欄に入る英単語を4つから選ぶ",
+  ),
+  fmcja: info(
+    "fmcja",
+    "test",
+    "B",
+    "和訳",
+    "4択",
+    "英文と和訳を見て、空欄に入る英単語を4つから選ぶ",
+  ),
+  smc: info(
+    "smc",
+    "test",
+    "C",
+    "意味",
+    "4択",
+    "英文の太字の英単語の意味を4つから選ぶ",
+  ),
+  flash: info(
+    "flash",
+    "practice",
+    null,
+    "カード",
+    "覚える",
+    "表の英単語を見て意味を思い出し、裏の意味と例文で確かめる",
+    "カード",
+  ),
+  ej: info(
+    "ej",
+    "practice",
+    null,
+    "英→日",
+    "4択",
+    "英単語を見て、意味を4つから選ぶ",
+  ),
+  je: info(
+    "je",
+    "practice",
+    null,
+    "日→英",
+    "4択",
+    "意味を見て、英単語を4つから選ぶ",
+  ),
+  write: info(
+    "write",
+    "legacy",
+    null,
+    "書き取り",
+    "書く",
+    "意味と例文を見て、英単語を書く",
+    "書き取り（前の形）",
+  ),
+  type: info(
+    "type",
+    "legacy",
+    null,
+    "タイピング",
+    "打つ",
+    "意味を見て、英単語を打つ",
+    "タイピング（前の形）",
+  ),
+  fill: info(
+    "fill",
+    "legacy",
+    null,
+    "穴埋め",
+    "打つ",
+    "例文を見て、空欄に入る英単語を打つ",
+    "穴埋め（前の形）",
+  ),
 };
 
 /** ホームに出すモード（分類ごと、決まった順） */
