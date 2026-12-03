@@ -21,7 +21,7 @@
     writeLocal(INSTALL_HINT_KEY, "1");
   }
 
-  const lastExport = getLastExportAt();
+  const lastExport = getLastExportAt("kanji");
 
   /** 選んでいるテストの中の復習リストの件数 */
   const reviewCount = $derived(

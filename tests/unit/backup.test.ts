@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  backupContents,
   backupFileName,
-  createBackup,
+  collectBackups,
+  createKanjiBackup,
   parseBackup,
   planMerge,
 } from "../../src/domain/backup";
@@ -17,7 +19,7 @@ const session = (id: string): Session => ({
 
 describe("バックアップ", () => {
   const attempts = [att("49-1", true, 1), att("49-2", false, 1)];
-  const backup = createBackup(
+  const backup = createKanjiBackup(
     [session("s1")],
     attempts,
     "2026-11-17T21:00:00+09:00",
@@ -26,8 +28,18 @@ describe("バックアップ", () => {
   it("書き出して読み込める", () => {
     const r = parseBackup(JSON.stringify(backup));
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.data.attempts).toEqual(attempts);
-    expect(backupFileName("2026-11-17")).toBe("kanji-backup-2026-11-17.json");
+    if (r.ok) {
+      expect(r.data.attempts).toEqual(attempts);
+      expect(r.data.kind).toBe("kanji");
+      expect(r.data.vocab).toBeUndefined();
+      expect(backupContents(r.data)).toEqual({ kanji: true, vocab: false });
+    }
+    expect(backupFileName("kanji", "2026-11-17")).toBe(
+      "kanji-backup-2026-11-17.json",
+    );
+    expect(backupFileName("vocab", "2026-12-03")).toBe(
+      "vocab-backup-2026-12-03.json",
+    );
   });
 
   it("同じファイルを2回統合しても増えない", () => {
@@ -41,10 +53,26 @@ describe("バックアップ", () => {
   });
 
   it("違うものはすべて追加する", () => {
-    const other = createBackup([session("s2")], [att("50-1", true, 2)], "x");
+    const other = createKanjiBackup(
+      [session("s2")],
+      [att("50-1", true, 2)],
+      "x",
+    );
     const plan = planMerge(backup, other);
     expect(plan.newAttempts).toHaveLength(1);
     expect(plan.newSessions).toHaveLength(1);
+  });
+
+  it("いくつかのファイルをまとめて統合でき、ファイル間の重複も1件にする", () => {
+    const other = createKanjiBackup(
+      [session("s2")],
+      [att("50-1", true, 2)],
+      "x",
+    );
+    const all = collectBackups([backup, other, backup]);
+    const plan = planMerge({ sessions: [], attempts: [] }, all.kanji);
+    expect(plan.newAttempts).toHaveLength(3);
+    expect(plan.newSessions).toHaveLength(2);
   });
 
   it("新しい schemaVersion は拒否", () => {

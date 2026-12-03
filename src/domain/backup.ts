@@ -11,13 +11,22 @@ import { isObj, isStr } from "./guards";
 export const BACKUP_FORMAT = "kanji-study-backup";
 export const BACKUP_SCHEMA_VERSION = 1;
 
+/**
+ * 書き出すファイルの中身（仕様書 7.3）。漢字と英単語は別のファイルにする（2026-12-03〜）。
+ * kind がない（それより前の）ファイルは、漢字と英単語が一緒に入っている。
+ */
+export type BackupKind = "kanji" | "vocab";
+
 export interface BackupData {
   format: typeof BACKUP_FORMAT;
   schemaVersion: typeof BACKUP_SCHEMA_VERSION;
+  /** "kanji" は漢字だけ、"vocab" は英単語だけ。ない古いファイルは両方入り */
+  kind?: BackupKind;
   exportedAt: string;
+  /** 漢字の記録。英単語のファイルでは空 */
   sessions: Session[];
   attempts: Attempt[];
-  /** 英単語の記録（仕様書 13.7）。英単語を追加する前のファイルには無い */
+  /** 英単語の記録（仕様書 13.7）。漢字のファイルと、英単語を追加する前のファイルには無い */
   vocab?: VocabRecords;
 }
 
@@ -26,36 +35,73 @@ export interface VocabRecords {
   attempts: VocabAttempt[];
 }
 
-/** 書き出し用のJSON（仕様書 7.3）。生データのみ */
-export function createBackup(
+/** 漢字の記録を書き出すJSON（仕様書 7.3）。生データのみ。形は前の一緒のファイルと同じで、英単語が無い */
+export function createKanjiBackup(
   sessions: readonly Session[],
   attempts: readonly Attempt[],
   exportedAt: string,
-  vocab?: {
-    sessions: readonly VocabSession[];
-    attempts: readonly VocabAttempt[];
-  },
 ): BackupData {
   return {
     format: BACKUP_FORMAT,
     schemaVersion: BACKUP_SCHEMA_VERSION,
+    kind: "kanji",
     exportedAt,
     sessions: [...sessions],
     attempts: [...attempts],
-    ...(vocab
-      ? {
-          vocab: {
-            sessions: [...vocab.sessions],
-            attempts: [...vocab.attempts],
-          },
-        }
-      : {}),
   };
 }
 
-/** ファイル名（例: kanji-backup-2026-11-17.json）。date は "YYYY-MM-DD" */
-export function backupFileName(date: string): string {
-  return `kanji-backup-${date}.json`;
+/** 英単語の記録を書き出すJSON（仕様書 13.7）。漢字の sessions・attempts は入れない */
+export function createVocabBackup(
+  vocab: {
+    sessions: readonly VocabSession[];
+    attempts: readonly VocabAttempt[];
+  },
+  exportedAt: string,
+): Omit<BackupData, "sessions" | "attempts"> {
+  return {
+    format: BACKUP_FORMAT,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    kind: "vocab",
+    exportedAt,
+    vocab: { sessions: [...vocab.sessions], attempts: [...vocab.attempts] },
+  };
+}
+
+/** ファイル名（例: kanji-backup-2026-11-17.json、vocab-backup-2026-12-03.json）。date は "YYYY-MM-DD" */
+export function backupFileName(kind: BackupKind, date: string): string {
+  return `${kind}-backup-${date}.json`;
+}
+
+/** 読み込んだファイルに漢字・英単語の記録が入っているか */
+export function backupContents(data: BackupData): {
+  kanji: boolean;
+  vocab: boolean;
+} {
+  return {
+    kanji: data.kind !== "vocab",
+    vocab: data.kind === "vocab" || data.vocab !== undefined,
+  };
+}
+
+/** 読み込んだファイル（いくつでも）の記録を、漢字と英単語に分けてまとめる。重複は planMerge で除く */
+export function collectBackups(list: readonly BackupData[]): {
+  kanji: { sessions: Session[]; attempts: Attempt[] };
+  vocab: VocabRecords;
+} {
+  const out = {
+    kanji: { sessions: [] as Session[], attempts: [] as Attempt[] },
+    vocab: { sessions: [] as VocabSession[], attempts: [] as VocabAttempt[] },
+  };
+  for (const d of list) {
+    out.kanji.sessions.push(...d.sessions);
+    out.kanji.attempts.push(...d.attempts);
+    if (d.vocab) {
+      out.vocab.sessions.push(...d.vocab.sessions);
+      out.vocab.attempts.push(...d.vocab.attempts);
+    }
+  }
+  return out;
 }
 
 export type ParseBackupError = "not-json" | "format" | "newer" | "invalid";
@@ -103,7 +149,17 @@ export function parseBackup(input: unknown): ParseBackupResult {
   if (typeof version !== "number" || !Number.isInteger(version))
     return { ok: false, error: "invalid", detail: "schemaVersion" };
   if (version > BACKUP_SCHEMA_VERSION) return { ok: false, error: "newer" };
-  const migrated = migrateBackup(value, version);
+  // 英単語のファイルには漢字の記録が無いので、空として読む（渡された値は変えない）
+  const migrated = { ...migrateBackup(value, version) };
+  const kind = migrated.kind;
+  if (kind !== undefined && kind !== "kanji" && kind !== "vocab")
+    return { ok: false, error: "invalid", detail: "kind" };
+  if (kind === "vocab") {
+    migrated.sessions ??= [];
+    migrated.attempts ??= [];
+    if (migrated.vocab === undefined)
+      return { ok: false, error: "invalid", detail: "vocab" };
+  }
   if (!Array.isArray(migrated.sessions) || !Array.isArray(migrated.attempts))
     return { ok: false, error: "invalid" };
   const badAttempt = migrated.attempts.findIndex((a) => !isAttempt(a));
@@ -141,6 +197,7 @@ export function parseBackup(input: unknown): ParseBackupResult {
     data: {
       format: BACKUP_FORMAT,
       schemaVersion: BACKUP_SCHEMA_VERSION,
+      ...(kind ? { kind } : {}),
       exportedAt:
         typeof migrated.exportedAt === "string" ? migrated.exportedAt : "",
       sessions: migrated.sessions as Session[],

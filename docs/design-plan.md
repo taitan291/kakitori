@@ -213,7 +213,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | `quiz-session.ts` | 1回の出題の状態遷移 | `start → answer(i) → grade(i, ○×) → confirm()` → 確定した `Attempt[]` と `Session` | 手書きのデータ本体、保存 |
 | `review.ts` | 復習リストの計算（仕様書 6.1） | `Attempt[]` → `Map<QuestionId, {streak, wrongCount}>`（卒業した問題は含まない） | 保存された状態 |
 | `stats.ts` | 漢字ごと・回ごと・全体の集計、苦手な漢字 | `(Attempt[], Question[], 設定)` → 集計結果 | 表やグラフの描画 |
-| `backup.ts` | 書き出し用JSONの作成、読み込んだJSONの検査、統合 | `(今の記録, 読み込んだJSON)` → `{merged, added, duplicated}` | ファイルの保存・選択 |
+| `backup.ts` | 書き出し用JSONの作成（漢字・英単語で別のファイル）、読み込んだJSONの検査、統合 | `(今の記録, 読み込んだJSON)` → `{merged, added, duplicated}` | ファイルの保存・選択 |
 | `backup-migrations.ts` | 古い `schemaVersion` を新しい形に変換 | v1 → v2 … | — |
 | `config.ts` | 調整できる値の初期値（仕様書 12章） | 定数 | 利用者が変えた値（それは storage/settings） |
 
@@ -248,7 +248,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | `attempts-repo.ts` | `attempts`、`sessions` の追加・全件読み込み・一括追加（統合用）・全削除 |
 | `drafts-repo.ts` | 未完了の回を1件だけ保存・読み込み・削除 |
 | `settings.ts` | localStorage の設定。読めない・壊れているときは初期値に戻す |
-| `meta.ts` | 最後にJSONを書き出した日時 |
+| `meta.ts` | 最後にJSONを書き出した日時（漢字・英単語で別） |
 | `persist.ts` | `navigator.storage.persist()` の依頼と、許可されたかの確認 |
 
 **IndexedDB のストア** 【計画で選択】
