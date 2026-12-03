@@ -411,6 +411,17 @@
     </div>
   </section>
 
+  <section class="space-y-2" aria-labelledby="vocab-test-heading">
+    <h2 id="vocab-test-heading" class="text-lg font-bold">
+      テスト（4択）<small class="ml-2 text-sm font-normal text-stone-500"
+        >小テストの A・B・C の形を4択で</small
+      >
+    </h2>
+    {#each TEST_MODES as m (m)}
+      {@render modeButton(m, false)}
+    {/each}
+  </section>
+
   <section class="space-y-2" aria-labelledby="vocab-practice-heading">
     <h2 id="vocab-practice-heading" class="text-lg font-bold">練習</h2>
     <div class="grid grid-cols-3 gap-2">

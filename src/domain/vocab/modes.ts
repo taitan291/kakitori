@@ -49,6 +49,12 @@ export type ModeCategory = "quiz" | "test" | "practice" | "legacy";
  */
 export type AnswerHow = "4択" | "書く" | "覚える" | "紙面" | "打つ";
 
+/**
+ * 名前の付け方（2026-12-03 ユーザー要望で統一）:
+ * title は「（A・B・C の記号）＋何を＋どう答えるか」。答え方は 選ぶ（4択）・書く（手書きかキーボード）・覚える（カード）・打つ（前の形）。
+ * A は「空欄に入る英単語」、B は「和訳つきの空欄に入る英単語」、C は「太字の英単語の意味」にそろえる。
+ * short は「（記号）＋問うもの・答え方」。description は「〜を見て、〜を〜」。
+ */
 export interface ModeInfo {
   id: VocabMode;
   category: ModeCategory;
