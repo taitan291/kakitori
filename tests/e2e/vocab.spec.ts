@@ -395,7 +395,7 @@ test("紙の小テスト: 紙面を拡大して直接書き、PDF を出し、�
   await expect(page.getByText(/^小テストの10問を紙面に書く/)).toBeVisible();
 });
 
-test("紙の小テスト: 2本指のピンチは指を動かす間は変形だけで見せ、離したら同じ場所のまま拡大を確定する", async ({
+test("紙の小テスト: 拡大・縮小はバーとボタンで、真ん中の場所が動かない。ピンチ・Ctrl＋ホイールでは変わらない", async ({
   page,
 }) => {
   await setRange(page, 1, 30);
@@ -404,19 +404,70 @@ test("紙の小テスト: 2本指のピンチは指を動かす間は変形だ�
     .click();
   await expect(page.getByTestId("answer-box")).toHaveCount(10);
   const sheetPage = page.getByTestId("sheet-page");
+  const scroller = page.getByTestId("sheet-scroller");
+  const zoom = page.getByTestId("zoom");
+  await expect(zoom).toHaveText("100%");
   const before = (await sheetPage.boundingBox())!;
-  const ink = page.getByLabel("紙面の手書き");
-  const view = (await page.getByTestId("sheet-scroller").boundingBox())!;
-  const cx = view.x + view.width * 0.5;
-  const cy = view.y + Math.min(view.height, before.height) * 0.4;
-  // 指の中心にある紙面の場所（紙の幅を 1 とする割合）
+  const view = (await scroller.boundingBox())!;
+  const cx = view.x + view.width / 2;
+  const cy = view.y + view.height / 2;
+  // 見えている所の真ん中にある紙面の場所（紙の幅を 1 とする割合）
   const at = (r: { x: number; y: number; width: number }) => ({
     x: (cx - r.x) / r.width,
     y: (cy - r.y) / r.width,
   });
   const anchor = at(before);
 
-  const touch = (type: string, id: number, x: number) =>
+  // バーを右端へ（500%）、真ん中の場所はそのまま
+  const slider = page.getByTestId("zoom-slider");
+  await slider.fill("100");
+  await expect(zoom).toHaveText("500%");
+  await expect
+    .poll(async () => (await sheetPage.boundingBox())!.width)
+    .toBeCloseTo(before.width * 5, 0);
+  const big = at((await sheetPage.boundingBox())!);
+  expect(Math.abs(big.x - anchor.x)).toBeLessThan(0.01);
+  expect(Math.abs(big.y - anchor.y)).toBeLessThan(0.01);
+  await expect(page.getByRole("button", { name: "拡大" })).toBeDisabled();
+
+  // −ボタンは 25% ずつ、「幅に合わせる」で 100% に戻る
+  await page.getByRole("button", { name: "縮小" }).click();
+  await expect(zoom).toHaveText("475%");
+  await page.getByRole("button", { name: "幅に合わせる" }).click();
+  await expect(zoom).toHaveText("100%");
+
+  // Ctrl＋ホイール（トラックパッドのピンチ）では変わらず、ページも拡大されない
+  await page.mouse.move(cx, cy);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up("Control");
+  await page.waitForTimeout(200);
+  await expect(zoom).toHaveText("100%");
+  expect(
+    await page.evaluate(() => window.visualViewport?.scale ?? 1),
+  ).toBeCloseTo(1, 5);
+});
+
+test("紙の小テスト: 2本指は紙面を動かすだけで、拡大・縮小はしない", async ({
+  page,
+}) => {
+  await setRange(page, 1, 30);
+  await page.getByRole("button", { name: /小テスト形式/ }).click();
+  await expect(page.getByTestId("answer-box")).toHaveCount(10);
+  const scroller = page.getByTestId("sheet-scroller");
+  const ink = page.getByLabel("紙面の手書き");
+  await page.getByRole("button", { name: "拡大" }).click();
+  await page.getByRole("button", { name: "拡大" }).click();
+  await expect(page.getByTestId("zoom")).toHaveText("150%");
+  const start = await scroller.evaluate((el) => ({
+    x: el.scrollLeft,
+    y: el.scrollTop,
+  }));
+  const view = (await scroller.boundingBox())!;
+  const cx = view.x + view.width / 2;
+  const cy = view.y + view.height / 2;
+
+  const touch = (type: string, id: number, x: number, y: number) =>
     ink.evaluate(
       (c, a) =>
         c.dispatchEvent(
@@ -430,25 +481,26 @@ test("紙の小テスト: 2本指のピンチは指を動かす間は変形だ�
             cancelable: true,
           }),
         ),
-      { type, id, x, y: cy },
+      { type, id, x, y },
     );
-  await touch("pointerdown", 1, cx - 40);
-  await touch("pointerdown", 2, cx + 40);
-  for (let i = 1; i <= 5; i++) {
-    await touch("pointermove", 1, cx - 40 - i * 8);
-    await touch("pointermove", 2, cx + 40 + i * 8);
+  // 2本の指を広げながら、左上へ 60px 動かす
+  await touch("pointerdown", 1, cx - 40, cy);
+  await touch("pointerdown", 2, cx + 40, cy);
+  for (let i = 1; i <= 6; i++) {
+    await touch("pointermove", 1, cx - 40 - i * 20, cy - i * 10);
+    await touch("pointermove", 2, cx + 40, cy - i * 10);
   }
-  // 動かしている間は変形だけ（紙面の大きさは変えない）
-  await expect(sheetPage).toHaveAttribute("style", /scale\(/);
-  await expect(page.getByTestId("zoom")).toHaveText("200%");
-  await touch("pointerup", 2, cx + 80);
-  await touch("pointerup", 1, cx - 80);
+  await touch("pointerup", 2, cx + 40, cy - 60);
+  await touch("pointerup", 1, cx - 160, cy - 60);
 
-  await expect(sheetPage).not.toHaveAttribute("style", /scale\(/);
-  await expect(page.getByTestId("zoom")).toHaveText("200%");
-  const after = (await sheetPage.boundingBox())!;
-  expect(after.width).toBeCloseTo(before.width * 2, 0);
-  const moved = at(after);
-  expect(Math.abs(moved.x - anchor.x)).toBeLessThan(0.01);
-  expect(Math.abs(moved.y - anchor.y)).toBeLessThan(0.01);
+  await expect(page.getByTestId("zoom")).toHaveText("150%");
+  const end = await scroller.evaluate((el) => ({
+    x: el.scrollLeft,
+    y: el.scrollTop,
+  }));
+  // 指の中心は左へ 60px・上へ 60px 動いたので、紙面は右下へスクロールする
+  expect(end.x - start.x).toBeCloseTo(60, 0);
+  expect(end.y - start.y).toBeCloseTo(60, 0);
+  // 2本指では線を書かない
+  expect(await inkPixels(page, '[aria-label="紙面の手書き"]')).toBe(0);
 });

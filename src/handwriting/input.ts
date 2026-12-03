@@ -18,14 +18,8 @@ export interface InputOptions {
 export interface Gestures {
   /** true なら1本指（またはマウス・ペン）で紙面を動かす（「移動」の道具） */
   getPanMode: () => boolean;
-  /** 紙面を動かす量（画面の px） */
+  /** 紙面を動かす量（画面の px）。「移動」の道具と、2本指で動かすとき */
   onPan: (dx: number, dy: number) => void;
-  /** 2本指が触れた。cx・cy は指の中心（画面の座標） */
-  onPinchStart: (cx: number, cy: number) => void;
-  /** 2本指で拡大・縮小・移動する。ratio は前回からの倍率、cx・cy は今の指の中心 */
-  onPinch: (ratio: number, cx: number, cy: number) => void;
-  /** 指が離れて2本指の操作が終わった */
-  onPinchEnd: () => void;
   /** 書きかけの線を捨てた（2本目の指が触れたとき）。描き直してもらう */
   onCancel: () => void;
 }
@@ -43,10 +37,11 @@ export function attachInput(
   const g = o.gestures;
   /** 紙面のときの、触れている指 */
   const touches = new Map<number, { x: number; y: number }>();
-  let mode: "none" | "draw" | "pan" | "pinch" = "none";
+  let mode: "none" | "draw" | "pan" | "two" = "none";
   let last = { x: 0, y: 0 };
-  let pinchDist = 0;
-  let pinching = false;
+  /** 2本指で動かすときの、前回の指の中心と指の数 */
+  let lastCenter = { x: 0, y: 0 };
+  let lastCount = 0;
 
   const toPoint = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
@@ -67,14 +62,15 @@ export function attachInput(
       // 合成イベントなどで捕捉できなくても書ける
     }
   };
-  const pair = () => {
-    const [a, b] = [...touches.values()];
-    if (!a || !b) return null;
-    return {
-      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-      cx: (a.x + b.x) / 2,
-      cy: (a.y + b.y) / 2,
-    };
+  const center = () => {
+    let x = 0;
+    let y = 0;
+    for (const t of touches.values()) {
+      x += t.x;
+      y += t.y;
+    }
+    const n = touches.size || 1;
+    return { x: x / n, y: y / n };
   };
 
   const accept = (e: PointerEvent) => {
@@ -88,19 +84,15 @@ export function attachInput(
     if (g && e.pointerType === "touch") {
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touches.size >= 2) {
-        // 2本目の指: 書きかけの線を捨てて拡大・縮小にする
+        // 2本目の指: 書きかけの線を捨てて、2本指で紙面を動かす（拡大・縮小はしない）
         if (current) {
           current = null;
           g.onCancel();
         }
         pointerId = null;
-        mode = "pinch";
-        const p = pair();
-        pinchDist = p?.dist ?? 1;
-        if (p && !pinching) {
-          pinching = true;
-          g.onPinchStart(p.cx, p.cy);
-        }
+        mode = "two";
+        lastCenter = center();
+        lastCount = touches.size;
         capture(e);
         return;
       }
@@ -124,12 +116,15 @@ export function attachInput(
   const move = (e: PointerEvent) => {
     if (g && touches.has(e.pointerId))
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (g && mode === "pinch") {
+    if (g && mode === "two") {
       e.preventDefault();
-      const p = pair();
-      if (!p) return;
-      g.onPinch(p.dist / pinchDist, p.cx, p.cy);
-      pinchDist = p.dist;
+      if (!touches.has(e.pointerId)) return;
+      const c = center();
+      // 指の数が変わったときは中心が跳ぶので、動かさずに合わせ直す
+      if (touches.size === lastCount)
+        g.onPan(lastCenter.x - c.x, lastCenter.y - c.y);
+      lastCenter = c;
+      lastCount = touches.size;
       return;
     }
     if (g && mode === "pan" && e.pointerId === pointerId) {
@@ -150,12 +145,8 @@ export function attachInput(
 
   const up = (e: PointerEvent) => {
     touches.delete(e.pointerId);
-    if (mode === "pinch") {
-      if (pinching && touches.size < 2) {
-        pinching = false;
-        g?.onPinchEnd();
-      }
-      // 指がすべて離れるまで、残った指では書かない
+    if (mode === "two") {
+      // 指がすべて離れるまで、残った指では書かない（残った指で動かせる）
       if (touches.size === 0) mode = "none";
       return;
     }

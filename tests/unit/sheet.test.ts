@@ -10,7 +10,12 @@ import {
   sheetAnswerText,
 } from "../../src/domain/vocab/sheet";
 import { parseWords, type Word } from "../../src/domain/vocab/words";
-import { cropOps, hasInkInRect } from "../../src/handwriting/crop";
+import {
+  clampRect,
+  cropOps,
+  gradingRect,
+  hasInkInRect,
+} from "../../src/handwriting/crop";
 import type { Op } from "../../src/handwriting/strokes";
 import { normalizePoint } from "../../src/handwriting/strokes";
 import { sanitizeVocabDraft } from "../../src/storage/vocab/drafts-repo";
@@ -145,6 +150,70 @@ describe("紙面の手書きの切り出し", () => {
     expect(hasInkInRect([pen([[0.8, 0.9]])], rect)).toBe(false);
     // 全部消したあとは書いていない扱い
     expect(hasInkInRect([...ops, { type: "clear" }], rect)).toBe(false);
+  });
+
+  it("採点で見せる範囲は余白をつけ、はみ出した字に合わせて広げ、紙面の端で止まる", () => {
+    const rect = { x: 0.3, y: 0.5, w: 0.2, h: 0.05 };
+    // 何も書いていなければ決まった余白だけ
+    const plain = gradingRect(rect, [], 1.414);
+    expect(plain.x).toBeCloseTo(0.24);
+    expect(plain.y).toBeCloseTo(0.47);
+    expect(plain.w).toBeCloseTo(0.32);
+    expect(plain.h).toBeCloseTo(0.11);
+    // 右にはみ出した字は入るように広げる（上限つき）
+    const wide = gradingRect(
+      rect,
+      [
+        {
+          type: "pen",
+          width: 0.002,
+          points: [
+            { x: 0.45, y: 0.52 },
+            { x: 0.6, y: 0.52 },
+          ],
+        },
+      ],
+      1.414,
+    );
+    expect(wide.x).toBeCloseTo(0.24);
+    expect(wide.x + wide.w).toBeCloseTo(0.611);
+    const far = gradingRect(
+      rect,
+      [
+        {
+          type: "pen",
+          width: 0.002,
+          points: [
+            { x: 0.45, y: 0.52 },
+            { x: 0.95, y: 0.9 },
+          ],
+        },
+      ],
+      1.414,
+    );
+    expect(far.x + far.w).toBeCloseTo(0.66);
+    expect(far.y + far.h).toBeCloseTo(0.61);
+    // 答えの場所にかからない線では広げない
+    const other = gradingRect(
+      rect,
+      [
+        {
+          type: "pen",
+          width: 0.002,
+          points: [{ x: 0.9, y: 0.52 }],
+        },
+      ],
+      1.414,
+    );
+    expect(other).toEqual(plain);
+    // 紙面の端は越えない
+    const edge = gradingRect({ x: 0.02, y: 0.01, w: 0.97, h: 0.05 }, [], 1.414);
+    expect(edge.x).toBe(0);
+    expect(edge.y).toBe(0);
+    expect(edge.x + edge.w).toBeCloseTo(1);
+    expect(clampRect({ x: 0.5, y: 1.4, w: 0.2, h: 0.1 }, 1.414).h).toBeCloseTo(
+      0.014,
+    );
   });
 
   it("紙面の座標は y が 1 を超えてもよい（高さまで）", () => {

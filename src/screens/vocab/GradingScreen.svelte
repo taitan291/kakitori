@@ -13,7 +13,7 @@
   import Sentence from "./Sentence.svelte";
   import SheetCrop from "./SheetCrop.svelte";
   import SheetPaper from "./SheetPaper.svelte";
-  import { expandRect } from "../../handwriting/crop";
+  import { gradingRect } from "../../handwriting/crop";
   import { sheetAnswerText } from "../../domain/vocab/sheet";
   import { downloadBytes, sheetPdf } from "./sheet-render";
   import { sheetFileName } from "./sheet-make";
@@ -35,11 +35,11 @@
       .filter((w) => w !== undefined),
   );
   let box = $state({ w: 0, h: 0 });
-  // 紙の小テスト（仕様書 13.4.1）: 答えの場所を少し広げて紙面ごと見せる
+  // 紙の小テスト（仕様書 13.4.1）: 答えの場所を広げて紙面ごと見せる（はみ出した字も入れる）
   const sheet = $derived(vocabQuiz.sheet);
   const cropRect = $derived.by(() => {
     const r = sheet?.answers[index];
-    return r ? expandRect(r, 0.02, 0.008) : null;
+    return r && sheet ? gradingRect(r, vocabQuiz.pageInk, sheet.height) : null;
   });
   const cropWidth = $derived(
     cropRect
