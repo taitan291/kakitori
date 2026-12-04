@@ -77,9 +77,7 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   await quizzes.getByLabel(/第1回（12月8日）/).check();
 
   await page.getByRole("radio", { name: /^すべて/ }).check();
-  await page
-    .getByRole("button", { name: /^英単語の意味をカードで覚える/ })
-    .click();
+  await page.getByRole("button", { name: /^カード。/ }).click();
   for (let i = 0; i < 10; i++) {
     await page.getByRole("button", { name: "めくる" }).first().click();
     await page.getByRole("button", { name: "覚えた →" }).click();

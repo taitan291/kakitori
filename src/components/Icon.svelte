@@ -10,6 +10,9 @@
   import zoomOut from "@material-symbols/svg-400/rounded/zoom_out.svg?raw";
   import fitWidth from "@material-symbols/svg-400/rounded/fit_width.svg?raw";
   import pdf from "@material-symbols/svg-400/rounded/picture_as_pdf.svg?raw";
+  import cards from "@material-symbols/svg-400/rounded/style.svg?raw";
+  import translate from "@material-symbols/svg-400/rounded/translate.svg?raw";
+  import paper from "@material-symbols/svg-400/rounded/description.svg?raw";
 
   const icons = {
     pen: stylus,
@@ -22,6 +25,9 @@
     zoomOut,
     fitWidth,
     pdf,
+    cards,
+    translate,
+    paper,
   } as const;
   export type IconName = keyof typeof icons;
 </script>
