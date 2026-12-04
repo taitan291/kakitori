@@ -17,8 +17,6 @@ test("漢字: テストにチェックを入れて選ぶ。中間と期末の両
   // 期末だけにする
   await midterm.uncheck();
   await expect(tests).toContainText("66 問");
-  // 最後の1つは外せない
-  await expect(final).toBeDisabled();
 
   await page.goto("/#/list");
   await expect(page.getByTestId("test-badge")).toHaveText(
@@ -41,6 +39,34 @@ test("漢字: テストにチェックを入れて選ぶ。中間と期末の両
     "2026年 2年 前期期末",
     "2026年 2年 後期中間",
   ]);
+});
+
+test("漢字: テストのチェックを全部外せる。全部外しているときは先に進めない", async ({
+  page,
+}) => {
+  await page.goto("/#/kanji");
+  const tests = page.getByTestId("kanji-tests");
+  await tests.getByRole("checkbox", { name: /後期中間/ }).uncheck();
+  await tests.getByRole("checkbox", { name: /前期期末/ }).uncheck();
+  await expect(page.getByTestId("kanji-tests-none")).toBeVisible();
+  await expect(tests).toContainText("0 問");
+  for (const name of [/出題する/, /復習する/, /練習する/, "漢字一覧", "統計"]) {
+    const link = page.getByRole("link", { name });
+    await expect(link).toHaveAttribute("aria-disabled", "true");
+    await expect(link).not.toHaveAttribute("href");
+  }
+
+  // 直接開いてもホームに戻る。次に開いたときも全部外れたまま
+  await page.goto("/#/setup");
+  await expect(page).toHaveURL(/#\/kanji$/);
+  await page.reload();
+  await expect(page.getByTestId("kanji-tests-none")).toBeVisible();
+
+  // 1つ選べば進める
+  await tests.getByRole("checkbox", { name: /前期期末/ }).check();
+  await expect(page.getByTestId("kanji-tests-none")).toHaveCount(0);
+  await page.getByRole("link", { name: /出題する/ }).click();
+  await expect(page).toHaveURL(/#\/setup$/);
 });
 
 test("漢字: 前の形で保存した1つのテストの選択も読める", async ({ page }) => {

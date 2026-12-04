@@ -76,6 +76,21 @@
   });
 
   const kanjiReady = $derived(questions.status === "ready" && history.loaded);
+
+  // 漢字のテストを1つも選んでいないときは、出題・復習・練習・一覧・統計を開かずにホームへ戻す
+  $effect(() => {
+    const r = router.current;
+    if (
+      kanjiReady &&
+      questions.noneSelected &&
+      (r === "setup" ||
+        r === "review" ||
+        r === "practice" ||
+        r === "list" ||
+        r === "stats")
+    )
+      router.go("home", true);
+  });
   const vocabReady = $derived(
     vocabWords.status === "ready" && vocabHistory.loaded,
   );
