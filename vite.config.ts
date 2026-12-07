@@ -2,9 +2,16 @@ import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import {
+  materialSymbolsSvgo,
+  notoSansJpSubset,
+} from "./scripts/vite-assets.ts";
 
 export default defineConfig({
   plugins: [
+    // 同梱の文字とアイコンを小さくする（scripts/vite-assets.ts）
+    notoSansJpSubset(),
+    materialSymbolsSvgo(),
     tailwindcss(),
     svelte(),
     // PWA（設計計画書 4.2「PWA と Service Worker」）
@@ -43,6 +50,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // 同梱のフォント（Noto Sans JP）は文字の範囲ごとに分かれているので、使った分だけ残す
+            // （ビルドで使う文字だけに減らしている。scripts/vite-assets.ts）
             urlPattern: ({ url }) =>
               url.pathname.startsWith("/assets/") &&
               url.pathname.endsWith(".woff2"),
