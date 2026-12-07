@@ -106,6 +106,16 @@ describe("英単語のデータ", () => {
     expect(parseWords({}).errors).toHaveLength(1);
   });
 
+  it("発音記号はあれば持ち、前後の / は外す。なければ持たない", () => {
+    const r = parseWords([
+      { n: 1, en: "a", ja: "あ", ex: "a", exja: "あ", ipa: " /ˈæpəl/ " },
+      { n: 2, en: "b", ja: "い", ex: "b", exja: "い", ipa: "" },
+      { n: 3, en: "c", ja: "う", ex: "c", exja: "う" },
+    ]);
+    expect(r.words.map((x) => x.ipa)).toEqual(["ˈæpəl", undefined, undefined]);
+    expect("ipa" in r.words[1]!).toBe(false);
+  });
+
   it("訳を品詞と本文に分ける", () => {
     expect(splitMeaning("【名】答え【動】答える")).toEqual([
       { pos: "名", text: "" },
