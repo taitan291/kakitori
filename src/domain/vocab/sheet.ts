@@ -1,5 +1,6 @@
 import { isObj } from "../guards";
 import type { TestKind } from "./modes";
+import { contextLabel } from "./meaning";
 import { expectedAnswer, type VocabPaper } from "./paper";
 import { sentenceParts, type Word } from "./words";
 
@@ -357,9 +358,11 @@ function build(input: SheetInput, measure: Measure, s: number) {
   return { items, answers, bottom: y + 0.06 };
 }
 
-/** 採点や解答の紙面に出す答え（A・B は文中の形、C は品詞を除いた訳） */
+/** 採点や解答の紙面に出す答え（A・B は文中の形、C は例文の中の意味。分からなければ品詞を除いた訳） */
 export function sheetAnswerText(w: Word, kind: TestKind): string {
   if (kind !== "tmean") return expectedAnswer(w, kind);
+  const ctx = contextLabel(w, " / ");
+  if (ctx) return ctx;
   return w.ja
     .replace(/【[^】]*】/g, " ")
     .trim()
