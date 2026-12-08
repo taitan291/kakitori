@@ -1,5 +1,6 @@
 <script lang="ts">
   import FuruText from "./FuruText.svelte";
+  import ResultScore from "../../components/ResultScore.svelte";
   import { btn } from "../../components/buttons";
   import { wrongQuestionIds } from "../../domain/quiz-session";
   import { shuffle } from "../../domain/random";
@@ -14,10 +15,8 @@
   );
   const wrong = $derived(quiz ? wrongQuestionIds(quiz) : []);
   const total = $derived(quiz?.questionIds.length ?? 0);
-  const summary = $derived.by(() => {
-    const rate = total ? Math.round(((total - wrong.length) / total) * 100) : 0;
-    return `正答率 ${rate}%・${wrong.length ? `${wrong.length}問を間違えました` : "全問正解です"}`;
-  });
+  /** 点数のカードの上に出す、何をしたか */
+  const title = $derived(quiz?.mode === "review" ? "漢字・復習" : "漢字・出題");
 
   $effect(() => {
     if (kanjiQuiz.route !== "result") router.go(kanjiQuiz.route, true);
@@ -54,20 +53,11 @@
 
 {#if quiz}
   <div class="mx-auto max-w-2xl space-y-5 p-4 pb-16">
-    <div class="rounded-2xl border-2 border-stone-900 bg-white p-5 text-center">
-      <p class="text-sm text-stone-500">
-        {quiz.mode === "review" ? "復習の結果" : "結果"}
-      </p>
-      <p class="text-5xl font-black" data-testid="score">
-        {total - wrong.length}
-        <span class="text-xl text-stone-500">/ {total} 問 正解</span>
-      </p>
-      <p>{summary}</p>
-    </div>
+    <ResultScore {title} correct={total - wrong.length} {total} />
 
     {#if wrong.length}
       <section>
-        <h2 class="mb-2 text-lg font-bold">間違えた問題（{wrong.length}問）</h2>
+        <h2 class="mb-2 text-lg font-bold">× の問題（{wrong.length}）</h2>
         <ul
           class="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
         >
@@ -88,15 +78,13 @@
 
     <div class="grid gap-3">
       {#if wrong.length}
-        <button class={btn.primary} onclick={practiceThenRetry}
-          >間違えた問題を練習してからもう一度</button
-        >
-        <button class={btn.secondary} onclick={retryWrong}
-          >練習せずにもう一度</button
+        <button class={btn.primary} onclick={retryWrong}>× だけもう一度</button>
+        <button class={btn.secondary} onclick={practiceThenRetry}
+          >× を練習してから</button
         >
       {/if}
       <button class={wrong.length ? btn.secondary : btn.primary} onclick={home}
-        >漢字のホームへ</button
+        >ホーム</button
       >
     </div>
   </div>

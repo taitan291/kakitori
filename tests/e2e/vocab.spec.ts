@@ -45,10 +45,10 @@ test("B 和訳（書く）: 横長の4本線の欄に書いて、自己採点し
   await page.getByRole("button", { name: "不正解（×）" }).click();
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toContainText("1");
-  await expect(page.getByText("間違えた単語（1語）")).toBeVisible();
+  await expect(page.getByText("× の単語（1）")).toBeVisible();
 
   // 復習リストに入る
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await expect(page.getByTestId("vocab-review-count")).toHaveText("1");
 
   // 統計に出る
@@ -150,7 +150,7 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toHaveText(/4\s*\/\s*10/);
 
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByText(/^くわしく/).click();
   for (const name of ["A 空欄（書く）", "B 和訳（書く）", "C 意味（書く）"])
@@ -227,7 +227,7 @@ test("日→英（4択）とカード", async ({ page }) => {
   await page.getByRole("button", { name: /apple/ }).click();
   await expect(page.getByTestId("feedback")).toHaveText("正解！");
   await page.getByRole("button", { name: "結果を見る" }).click();
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
 
   await page.getByRole("button", { name: /^カード。/ }).click();
   await expect(page.getByTestId("flash-word")).toHaveText("apple");
@@ -282,7 +282,7 @@ test("テスト: 1問ずつ手書きとキーボードを切り替えられ、�
   await expect(page.getByTestId("score")).toHaveText(/2\s*\/\s*2/);
 
   // 手書きかキーボードかに関係なく、問題の形（B）で記録される
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByText(/^くわしく/).click();
   await expect(

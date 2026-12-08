@@ -66,7 +66,7 @@ export async function answerOne(
     .click();
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toBeVisible();
-  await page.getByRole("button", { name: "ホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
 }
 
 /** 出題の設定で、指定の回だけを選ぶ（最初はすべての回が選ばれている） */

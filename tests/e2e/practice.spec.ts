@@ -56,9 +56,7 @@ test("採点後に、間違えた問題を練習してから解き直せる", as
   await page.getByRole("button", { name: "不正解（×）" }).click();
   await page.getByRole("button", { name: "採点を確定" }).click();
 
-  await page
-    .getByRole("button", { name: "間違えた問題を練習してからもう一度" })
-    .click();
+  await page.getByRole("button", { name: "× を練習してから" }).click();
   await expect(page.getByTestId("practice-plan")).toBeVisible();
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
   await expect(page.getByTestId("practice-kanji")).toBeVisible();

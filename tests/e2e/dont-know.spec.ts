@@ -47,7 +47,7 @@ test("漢字（まとめて採点）: 押すと答えを見せ、採点では×�
   await expect(page.getByTestId("gave-up")).toBeVisible();
   await page.keyboard.press("o"); // 付け直せない
   await page.getByRole("button", { name: "採点を確定" }).click();
-  await expect(page.getByTestId("score")).toContainText("/ 2 問");
+  await expect(page.getByTestId("score")).toContainText("/ 2");
   await expect(page.getByTestId("score")).toContainText("1");
 });
 
@@ -74,14 +74,14 @@ test("英単語の4択（テスト・練習）とカード", async ({ page }) =>
   await expect(page.getByRole("button", { name: /apple/ })).toBeDisabled();
   await page.getByRole("button", { name: "結果を見る" }).click();
   await expect(page.getByTestId("score")).toHaveText(/0\s*\/\s*1/);
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
 
   await page.getByRole("button", { name: /^A 空欄（4択）/ }).click();
   await page.keyboard.press("0");
   await expect(page.getByTestId("feedback")).toContainText("分からない");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("score")).toHaveText(/0\s*\/\s*1/);
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
 
   await page.getByRole("button", { name: /^カード。/ }).click();
   await page.getByTestId("dont-know").click();
