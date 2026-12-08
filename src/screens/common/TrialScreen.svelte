@@ -13,6 +13,8 @@
   } from "../../handwriting/strokes";
   import { renderOps, setupCanvas } from "../../handwriting/renderer";
   import ToolBar from "../../components/ToolBar.svelte";
+  import Icon from "../../components/Icon.svelte";
+  import { backLink } from "../../components/buttons";
 
   /** 試し書き（フェーズ3の確認用） */
   let ops = $state.raw<Op[]>([]);
@@ -32,7 +34,9 @@
 
 <div class="flex h-dvh flex-col gap-2 p-3">
   <div class="flex flex-wrap items-center gap-3">
-    <a href="#/settings" class="text-stone-500 underline">戻る</a>
+    <a href="#/settings" class={backLink}
+      ><Icon name="prev" class="size-5" />戻る</a
+    >
     <h1 class="text-lg font-bold">試し書き</h1>
     <label class="flex items-center gap-1 text-sm">
       <input type="checkbox" bind:checked={penOnly} /> ペン入力のみ

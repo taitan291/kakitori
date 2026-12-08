@@ -1,3 +1,4 @@
+import { openVocabSettings } from "./helpers";
 import { expect, test } from "@playwright/test";
 
 // 見本（example/）には、漢字・英単語ともにテストが2つある（2026-2-1E = 前期期末、2026-2-2M = 後期中間）
@@ -87,6 +88,7 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   page,
 }) => {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await page.getByTestId("vocab-range-mode").selectOption("test");
   // いちばん新しいテスト（後期中間）がすべて選ばれる
   const group = page
@@ -175,6 +177,7 @@ test("英単語: 定期テストごとに区切った範囲から、テストを
   page,
 }) => {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await page.getByTestId("vocab-range-mode").selectOption("test");
   const groups = page.getByTestId("vocab-test-group");
   await expect(groups).toHaveCount(2);
@@ -194,6 +197,7 @@ test("英単語: 定期テストごとに区切った範囲から、テストを
 
   // 番号で指定に戻せる
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await page.getByTestId("vocab-range-mode").selectOption("number");
   await expect(page.getByLabel("開始番号")).toBeVisible();
 });

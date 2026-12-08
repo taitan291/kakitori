@@ -16,6 +16,8 @@
     aspect?: number;
     /** 背景の線（英語ノートの4本線） */
     guide?: "english" | null;
+    /** 空いている場所の中での縦の置き場所。top は上に寄せる（英単語: 問題のすぐ下に置く） */
+    align?: "center" | "top";
   }
 
   let {
@@ -27,6 +29,7 @@
     label = "手書きの欄",
     aspect = 1,
     guide = null,
+    align = "center",
   }: Props = $props();
 
   let container: HTMLDivElement;
@@ -69,7 +72,9 @@
 
 <div
   bind:this={container}
-  class="flex h-full w-full items-center justify-center"
+  class="flex h-full w-full justify-center {align === 'top'
+    ? 'items-start'
+    : 'items-center'}"
 >
   <canvas
     bind:this={canvas}

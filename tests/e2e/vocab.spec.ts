@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drawOn, inkPixels } from "./helpers";
+import { drawOn, inkPixels, openVocabSettings } from "./helpers";
 
 /** 英単語のホームで範囲と問題数（すべて）を決める */
 async function setRange(page: Page, from: number, to: number) {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await page.getByLabel("開始番号").fill(String(from));
   await page.getByLabel("終了番号").fill(String(to));
   await expect(page.getByTestId("range-words")).toContainText(
@@ -14,6 +15,7 @@ async function setRange(page: Page, from: number, to: number) {
 
 test("英単語のホームは見本データ（30語）の範囲を出す", async ({ page }) => {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await expect(page.getByText("全 30 語")).toBeVisible();
   await expect(page.getByTestId("range-words")).toContainText("25 語");
   await page.getByLabel("終了番号").fill("31");
@@ -45,10 +47,10 @@ test("B 和訳（書く）: 横長の4本線の欄に書いて、自己採点し
   await page.getByRole("button", { name: "不正解（×）" }).click();
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toContainText("1");
-  await expect(page.getByText("間違えた単語（1語）")).toBeVisible();
+  await expect(page.getByText("× の単語（1）")).toBeVisible();
 
   // 復習リストに入る
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await expect(page.getByTestId("vocab-review-count")).toHaveText("1");
 
   // 統計に出る
@@ -150,7 +152,7 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toHaveText(/4\s*\/\s*10/);
 
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByText(/^くわしく/).click();
   for (const name of ["A 空欄（書く）", "B 和訳（書く）", "C 意味（書く）"])
@@ -173,6 +175,7 @@ test("ホームは小テスト・テスト（4択）・テスト（書く）・�
   page,
 }) => {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   const section = (name: RegExp) =>
     page
       .locator("section")
@@ -227,7 +230,7 @@ test("日→英（4択）とカード", async ({ page }) => {
   await page.getByRole("button", { name: /apple/ }).click();
   await expect(page.getByTestId("feedback")).toHaveText("正解！");
   await page.getByRole("button", { name: "結果を見る" }).click();
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
 
   await page.getByRole("button", { name: /^カード。/ }).click();
   await expect(page.getByTestId("flash-word")).toHaveText("apple");
@@ -282,7 +285,7 @@ test("テスト: 1問ずつ手書きとキーボードを切り替えられ、�
   await expect(page.getByTestId("score")).toHaveText(/2\s*\/\s*2/);
 
   // 手書きかキーボードかに関係なく、問題の形（B）で記録される
-  await page.getByRole("button", { name: "英単語のホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await page.getByRole("link", { name: "統計" }).click();
   await page.getByText(/^くわしく/).click();
   await expect(
@@ -528,7 +531,7 @@ test("単語一覧: 発音記号と、英単語・例文の読み上げ", async 
   ]);
 
   // 英単語を隠すと発音記号も隠れるが、読み上げのボタンは残る
-  await page.getByLabel("隠す").selectOption("en");
+  await page.getByRole("button", { name: "英単語を隠す" }).click();
   await expect(apple.getByTestId("ipa")).toHaveCount(0);
   await expect(
     apple.getByRole("button", { name: "英単語を読み上げる" }),

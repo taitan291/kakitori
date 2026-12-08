@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  /* 漢字の表示は明朝。縦書きでも字の送りが正しいように日本語のフォントを先に並べる */
+  /* 漢字の表示は明朝。縦書きでも字の送りが正しいように日本語のフォントを先に並べる。
+     明朝体のない環境（Linux・Android など）では、同梱のゴシックで出す（ないと縦書きで字が重なる） */
   --font-serif:
     "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP",
-    ui-serif, serif;
+    "Noto Sans JP Variable", ui-serif, serif;
 }
 
 html,

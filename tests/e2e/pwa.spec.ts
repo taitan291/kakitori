@@ -13,7 +13,7 @@ test.describe("PWA", () => {
   }) => {
     await page.goto("/#/kanji");
     await expect(
-      page.getByRole("heading", { name: "漢字の書き取り" }),
+      page.getByRole("heading", { name: "漢字", exact: true }),
     ).toBeVisible();
     // Service Worker が有効になるまで待つ
     await page.evaluate(async () => {

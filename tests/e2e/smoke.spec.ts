@@ -7,7 +7,7 @@ test("トップページで漢字と英単語を選べる", async ({ page }) => 
   ).toBeVisible();
   await page.getByRole("link", { name: /漢字/ }).click();
   await expect(
-    page.getByRole("heading", { name: "漢字の書き取り" }),
+    page.getByRole("heading", { name: "漢字", exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(/#\/kanji$/);
   await page.goto("/");

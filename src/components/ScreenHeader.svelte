@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import Icon from "./Icon.svelte";
+  import { backLink } from "./buttons";
 
   /**
    * 画面の見出し（漢字・英単語・設定で共通）。左に戻る先と題、右に設定へのリンク。
@@ -31,12 +33,17 @@
 
 <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
   <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-    {#if back}<a href={back} class="text-stone-500 underline">{backLabel}</a
+    {#if back}<a href={back} class={backLink}
+        ><Icon name="prev" class="size-5" />{backLabel}</a
       >{/if}
     <h1 class="font-bold {large ? 'text-2xl' : 'text-xl'}">{title}</h1>
     {@render children?.()}
   </div>
   {@render actions?.()}
-  {#if settings}<a href="#/settings" class="text-stone-600 underline">設定</a
+  {#if settings}<a
+      href="#/settings"
+      class="inline-flex size-11 items-center justify-center rounded-lg text-stone-600"
+      aria-label="設定"
+      title="設定"><Icon name="settings" class="size-7" /></a
     >{/if}
 </header>

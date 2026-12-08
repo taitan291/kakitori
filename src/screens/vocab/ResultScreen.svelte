@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResultScore from "../../components/ResultScore.svelte";
   import { btn } from "../../components/buttons";
   import { shuffle } from "../../domain/random";
   import {
@@ -22,11 +23,12 @@
   /** 英単語の結果（岩英語の結果画面と同じ。仕様書 13.3） */
   const r = $derived(vocabResult.value);
   const total = $derived(r?.numbers.length ?? 0);
-  const summary = $derived.by(() => {
-    const wrong = r?.wrong.length ?? 0;
-    const rate = total ? Math.round(((total - wrong) / total) * 100) : 0;
-    return `正答率 ${rate}%・${wrong ? `${wrong}語を間違えました` : "全問正解です"}`;
-  });
+  /** 点数のカードの上に出す、何をしたか（モード・範囲・復習） */
+  const title = $derived(
+    r
+      ? `${MODE_INFO[r.mode].title}・${r.range.from}〜${r.range.to}${r.review ? "・復習" : ""}`
+      : "",
+  );
   const wrongWords = $derived(
     (r?.wrong ?? [])
       .map((n) => vocabWords.get(n))
@@ -97,22 +99,12 @@
 
 {#if r}
   <div class="mx-auto max-w-2xl space-y-5 p-4 pb-16">
-    <div class="rounded-2xl border-2 border-stone-900 bg-white p-5 text-center">
-      <p class="text-sm text-stone-500">
-        {MODE_INFO[r.mode].title}
-        {r.range.from}〜{r.range.to}{r.review ? "（復習）" : ""}
-      </p>
-      <p class="text-5xl font-black" data-testid="score">
-        {total - r.wrong.length}
-        <span class="text-xl text-stone-500">/ {total}</span>
-      </p>
-      <p>{summary}</p>
-    </div>
+    <ResultScore {title} correct={total - r.wrong.length} {total} />
 
     {#if wrongWords.length}
       <section>
         <h2 class="mb-2 text-lg font-bold">
-          間違えた単語（{wrongWords.length}語）
+          × の単語（{wrongWords.length}）
         </h2>
         <ul
           class="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
@@ -132,20 +124,18 @@
 
     <div class="grid gap-3">
       {#if wrongWords.length}
-        <button class={btn.primary} onclick={retry}
-          >間違えた単語だけもう一度</button
-        >
+        <button class={btn.primary} onclick={retry}>× だけもう一度</button>
       {/if}
       <button
         class={wrongWords.length ? btn.secondary : btn.primary}
-        onclick={again}>続けてやる（{r.range.from}〜{r.range.to}）</button
+        onclick={again}>続ける（{r.range.from}〜{r.range.to}）</button
       >
       <button
         class={btn.secondary}
         onclick={() => {
           vocabResult.clear();
           router.go("en");
-        }}>英単語のホームへ</button
+        }}>ホーム</button
       >
     </div>
   </div>

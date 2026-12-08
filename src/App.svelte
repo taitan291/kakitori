@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
   import LoadGate from "./components/LoadGate.svelte";
@@ -94,6 +94,12 @@
   const vocabReady = $derived(
     vocabWords.status === "ready" && vocabHistory.loaded,
   );
+
+  // 「途中の回があります」の確認は、出した画面の上だけで聞く。別の画面へ移ったら閉じる
+  $effect(() => {
+    void router.current;
+    untrack(() => launcher.cancel());
+  });
 </script>
 
 {#if router.current === "top"}

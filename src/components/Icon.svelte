@@ -15,6 +15,11 @@
   import translate from "@material-symbols/svg-400/rounded/translate.svg?raw";
   import paper from "@material-symbols/svg-400/rounded/description.svg?raw";
   import volumeUp from "@material-symbols/svg-400/rounded/volume_up.svg?raw";
+  import close from "@material-symbols/svg-400/rounded/close.svg?raw";
+  import chevronLeft from "@material-symbols/svg-400/rounded/chevron_left.svg?raw";
+  import chevronRight from "@material-symbols/svg-400/rounded/chevron_right.svg?raw";
+  import questionMark from "@material-symbols/svg-400/rounded/question_mark.svg?raw";
+  import gear from "@material-symbols/svg-400/rounded/settings.svg?raw";
 
   const icons = {
     pen: stylus,
@@ -31,6 +36,11 @@
     translate,
     paper,
     speak: volumeUp,
+    close,
+    prev: chevronLeft,
+    next: chevronRight,
+    dontKnow: questionMark,
+    settings: gear,
   } as const;
   export type IconName = keyof typeof icons;
 </script>

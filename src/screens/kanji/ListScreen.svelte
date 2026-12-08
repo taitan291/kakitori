@@ -3,7 +3,7 @@
   import TestBadge from "./TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import FuruText from "./FuruText.svelte";
-  import { btn } from "../../components/buttons";
+  import { btn, pressed } from "../../components/buttons";
   import {
     NO_LIST_FILTER,
     filterKanjiList,
@@ -121,7 +121,7 @@
         >
       {/if}
       <button
-        class={btn.small}
+        class="{btn.small} {hideKanji ? pressed : ''}"
         aria-pressed={hideKanji}
         onclick={() => (hideKanji = !hideKanji)}
         >{hideKanji ? "漢字を見る" : "漢字を隠す"}</button

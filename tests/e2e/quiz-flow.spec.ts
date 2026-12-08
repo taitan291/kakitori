@@ -47,8 +47,8 @@ test("出題 → 手書き → ○× → 確定 → 間違えた問題だけも�
   await confirmBtn.click();
 
   await expect(page.getByTestId("score")).toContainText("2");
-  await expect(page.getByTestId("score")).toContainText("/ 3 問");
-  await page.getByRole("button", { name: "練習せずにもう一度" }).click();
+  await expect(page.getByTestId("score")).toContainText("/ 3");
+  await page.getByRole("button", { name: "× だけもう一度" }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
 
   // 解答記録が増え、復習リストに1件入っている
@@ -204,5 +204,5 @@ test("1問ずつ採点: 書くたびに答え合わせして○×を付け、最
   await page.keyboard.press("Enter");
 
   await expect(page.getByTestId("score")).toContainText("1");
-  await expect(page.getByTestId("score")).toContainText("/ 2 問");
+  await expect(page.getByTestId("score")).toContainText("/ 2");
 });

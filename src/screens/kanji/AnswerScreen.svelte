@@ -22,6 +22,8 @@
   import { router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
+  import QuizNav from "../../components/QuizNav.svelte";
+  import QuizTop from "../../components/QuizTop.svelte";
 
   let tool = $state<Tool>("pen");
   let blankList = $state<number[]>([]);
@@ -96,8 +98,6 @@
       kanjiQuiz.reveal(index);
     }
   }
-  // 下の3つのボタン（前の問題・分からない・次）。スマホでも1行に収める
-  const navBtn = "px-1! text-base! whitespace-nowrap sm:text-lg!";
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -116,17 +116,12 @@
 {:else if quiz && question}
   <AnswerLayout>
     {#snippet header()}
-      <div class="flex items-center gap-3">
-        <button class={btn.small} onclick={() => (confirmQuit = true)}
-          >中断</button
-        >
-        <span class="text-lg font-bold" data-testid="progress"
-          >{index + 1} / {total}</span
-        >
-        <span class="text-sm text-stone-500"
-          >第{question.round}回 {question.number}番</span
-        >
-      </div>
+      <QuizTop
+        onquit={() => (confirmQuit = true)}
+        current={index + 1}
+        {total}
+        sub="第{question.round}回 {question.number}番"
+      />
     {/snippet}
     {#snippet tools()}
       <ToolBar
@@ -165,33 +160,21 @@
       {/key}
     {/snippet}
     {#snippet nav()}
-      <div class="grid grid-cols-3 gap-2">
-        <button
-          class="{btn.secondary} {navBtn}"
-          disabled={index === 0}
-          onclick={() => kanjiQuiz.goTo(index - 1)}>前の問題</button
-        >
-        <button
-          class="{btn.secondary} {navBtn}"
-          onclick={() => kanjiQuiz.giveUp(index)}
-          data-testid="dont-know">分からない</button
-        >
-        {#if each}
-          <button
-            class="{btn.primary} {navBtn}"
-            onclick={() => kanjiQuiz.reveal(index)}>答え合わせ</button
-          >
-        {:else if isLast}
-          <button class="{btn.primary} {navBtn}" onclick={() => toGrading()}
-            >採点へ進む</button
-          >
-        {:else}
-          <button
-            class="{btn.primary} {navBtn}"
-            onclick={() => kanjiQuiz.goTo(index + 1)}>次の問題</button
-          >
-        {/if}
-      </div>
+      <QuizNav
+        onprev={() => kanjiQuiz.goTo(index - 1)}
+        prevDisabled={index === 0}
+        ondontknow={() => kanjiQuiz.giveUp(index)}
+        main={each
+          ? { label: "答え合わせ", onclick: () => kanjiQuiz.reveal(index) }
+          : isLast
+            ? { label: "採点へ進む", onclick: () => toGrading() }
+            : {
+                label: "次",
+                aria: "次の問題",
+                arrow: true,
+                onclick: () => kanjiQuiz.goTo(index + 1),
+              }}
+      />
     {/snippet}
   </AnswerLayout>
 {/if}

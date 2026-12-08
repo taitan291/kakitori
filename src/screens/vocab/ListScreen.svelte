@@ -2,7 +2,7 @@
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import SpeakButton from "../../components/SpeakButton.svelte";
   import { untrack } from "svelte";
-  import { btn } from "../../components/buttons";
+  import { btn, pressed } from "../../components/buttons";
   import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
   import type { Word } from "../../domain/vocab/words";
   import { matchesWord, statsByWord } from "../../domain/vocab/stats";
@@ -11,6 +11,11 @@
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
+  import { shuffle } from "../../domain/random";
+  import { buildPaper } from "../../domain/vocab/paper";
+  import { blankInfo } from "../../domain/vocab/words";
+  import { launcher } from "../../state/launcher.svelte";
+  import { makeSheet } from "./sheet-make";
 
   /**
    * 英単語の一覧（岩英語の単語一覧）。ホームで選んだ範囲の単語を番号順に並べる。
@@ -81,6 +86,36 @@
     new Set(groups.flatMap((g) => g.words.map((w) => w.n))).size,
   );
 
+  /** 表示中の単語（小テストにできるもの） */
+  const examWords = $derived(
+    [
+      ...new Map(
+        groups.flatMap((g) => g.words).map((w) => [w.n, w] as const),
+      ).values(),
+    ].filter((w) => blankInfo(w) !== null),
+  );
+
+  /** 表示中の単語で小テストをする（漢字の一覧の「N 問で出題する」と同じ場所。統計の出題と同じ形） */
+  async function startShown() {
+    const ws = examWords;
+    if (!ws.length) return;
+    const paper = buildPaper(
+      "exam",
+      shuffle(ws, Math.random),
+      selection.words,
+      vocabWords.list,
+      Math.random,
+    );
+    const sheet = await makeSheet(paper, selection.label);
+    const ns = ws.map((w) => w.n);
+    await launcher.launchVocab(
+      paper,
+      { from: Math.min(...ns), to: Math.max(...ns) },
+      false,
+      sheet,
+    );
+  }
+
   function reveal(n: number) {
     revealed = new Set([...revealed, n]);
   }
@@ -102,6 +137,14 @@
             ? `${testLabel(viewTest)}（${count} 語）`
             : `${selection.label}（${count} 語）`}</span
       >
+      {#snippet actions()}
+        <button
+          class="{btn.small} ml-auto"
+          disabled={!examWords.length}
+          title="例文に語がある単語から10問"
+          onclick={startShown}>{count} 語で小テスト</button
+        >
+      {/snippet}
     </ScreenHeader>
     <div class="flex flex-wrap items-center gap-2 text-sm">
       {#if vocabWords.tests.length > 0}
@@ -124,15 +167,15 @@
         aria-label="文字で探す"
         class="min-h-11 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-base"
       />
-      <select
-        class="min-h-11 rounded-lg border border-stone-300 bg-white px-2"
-        bind:value={hide}
-        aria-label="隠す"
-      >
-        <option value="none">全部見せる</option>
-        <option value="en">英単語を隠す</option>
-        <option value="ja">意味を隠す</option>
-      </select>
+      <!-- 隠すのは漢字の一覧と同じ切り替えのボタン（2026-12-08 ユーザー要望「統一感」） -->
+      {#each [["en", "英単語"], ["ja", "意味"]] as const as [h, name] (h)}
+        <button
+          class="{btn.small} {hide === h ? pressed : ''}"
+          aria-pressed={hide === h}
+          onclick={() => (hide = hide === h ? "none" : h)}
+          >{name}を{hide === h ? "見る" : "隠す"}</button
+        >
+      {/each}
     </div>
   </div>
 
