@@ -10,6 +10,7 @@ import { vocabWords } from "../../src/state/vocab/words.svelte";
 import { loadDraft } from "../../src/storage/kanji/drafts-repo";
 import { loadVocabDraft } from "../../src/storage/vocab/drafts-repo";
 import type { Op } from "../../src/handwriting/strokes";
+import { settings } from "../../src/state/settings.svelte";
 import { loadSampleData } from "./helpers";
 
 /** 線1本の手書き */
@@ -75,7 +76,7 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     expect(vocabQuiz.route).toBe("en/write");
     vocabQuiz.setInk(0, stroke);
     vocabQuiz.setMethod(1, "type");
-    vocabQuiz.setTyped(1, "Studied");
+    vocabQuiz.setTyped(1, "studied");
     vocabQuiz.setTyped(2, "うれしい");
     vocabQuiz.setTyped(3, "ちいさな");
     expect(vocabQuiz.blanks()).toEqual([]);
@@ -83,7 +84,7 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     await vocabQuiz.suspend();
     await vocabQuiz.checkPending();
     const saved = await loadVocabDraft();
-    expect(saved?.typed[1]).toBe("Studied");
+    expect(saved?.typed[1]).toBe("studied");
     expect(saved?.kinds).toEqual(["tchoose", "tfill", "tmean", "tmean"]);
     expect(saved?.choices[0]).toEqual([1, 2, 3, 5]);
     expect(saved?.paperMode).toBe("exam");
@@ -111,5 +112,104 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     ]);
     expect(vocabHistory.sessions.at(-1)?.mode).toBe("exam");
     expect(await loadVocabDraft()).toBeNull();
+  });
+
+  it("1問ずつ採点（漢字）: 答え合わせした問題だけ○×を付けられ、先へは進めず、中断しても続きから", async () => {
+    settings.update({ gradeEach: true });
+    try {
+      await history.load();
+      const before = history.attempts.length;
+      await kanjiQuiz.start(["49-1", "49-2"], "normal");
+      expect(kanjiQuiz.each).toBe(true);
+      kanjiQuiz.setInk(0, stroke);
+      // 答え合わせ前は○×を付けられず、次の問題へも進めない
+      kanjiQuiz.grade(0, true);
+      expect(kanjiQuiz.quiz?.grades).toEqual([null, null]);
+      kanjiQuiz.goTo(1);
+      expect(kanjiQuiz.quiz?.index).toBe(0);
+
+      kanjiQuiz.reveal(0);
+      expect(kanjiQuiz.revealedAt(0)).toBe(true);
+      kanjiQuiz.grade(0, true);
+      kanjiQuiz.goTo(1);
+      expect(kanjiQuiz.quiz?.index).toBe(1);
+      expect(kanjiQuiz.revealedAt(1)).toBe(false);
+      expect(kanjiQuiz.allGraded).toBe(false);
+      expect(await kanjiQuiz.confirmEach()).toBe(false);
+
+      await kanjiQuiz.suspend();
+      await kanjiQuiz.checkPending();
+      kanjiQuiz.resumePending();
+      expect(kanjiQuiz.each).toBe(true);
+      expect(kanjiQuiz.quiz?.grades).toEqual([true, null]);
+      expect(kanjiQuiz.route).toBe("answer");
+
+      kanjiQuiz.reveal(1);
+      kanjiQuiz.grade(1, false);
+      expect(await kanjiQuiz.confirmEach()).toBe(true);
+      expect(kanjiQuiz.route).toBe("result");
+      expect(history.attempts.length).toBe(before + 2);
+      expect(history.attempts.slice(-2).map((a) => a.correct)).toEqual([
+        true,
+        false,
+      ]);
+      expect(await loadDraft()).toBeNull();
+    } finally {
+      settings.update({ gradeEach: false });
+    }
+  });
+
+  it("1問ずつ採点（英単語）: キーボードの答えは答え合わせで自動で○×が付き、大文字小文字を区別する", async () => {
+    vocabWords.list = parseWords(loadSampleData().vocab).words;
+    await vocabHistory.load();
+    settings.update({ gradeEach: true });
+    try {
+      await vocabQuiz.start(
+        {
+          mode: "tfill",
+          numbers: [10, 10],
+          kinds: ["tfill", "tfill"],
+          choices: [[], []],
+        },
+        { from: 1, to: 10 },
+        false,
+      );
+      expect(vocabQuiz.each).toBe(true);
+      vocabQuiz.setMethod(0, "type");
+      vocabQuiz.setTyped(0, "Studied");
+      vocabQuiz.reveal(0);
+      expect(vocabQuiz.quiz?.grades).toEqual([false, null]);
+      vocabQuiz.goTo(1);
+      vocabQuiz.setTyped(1, "studied");
+      vocabQuiz.reveal(1);
+      expect(vocabQuiz.quiz?.grades).toEqual([false, true]);
+      // 自動の○×は付け直せる
+      vocabQuiz.grade(0, true);
+      expect(await vocabQuiz.confirmEach()).toBe(true);
+      expect(vocabResult.value?.wrong).toEqual([]);
+    } finally {
+      settings.update({ gradeEach: false });
+    }
+  });
+
+  it("紙面の小テストは、1問ずつ採点の設定でも最後にまとめて採点する", async () => {
+    vocabWords.list = parseWords(loadSampleData().vocab).words;
+    settings.update({ gradeEach: true });
+    try {
+      await vocabQuiz.start(
+        {
+          mode: "exam",
+          numbers: [1],
+          kinds: ["tchoose"],
+          choices: [[1, 2, 3]],
+        },
+        { from: 1, to: 10 },
+        false,
+        { height: 1.4, items: [], answers: [{ x: 0, y: 0, w: 0.5, h: 0.1 }] },
+      );
+      expect(vocabQuiz.each).toBe(false);
+    } finally {
+      settings.update({ gradeEach: false });
+    }
   });
 });

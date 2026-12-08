@@ -93,6 +93,23 @@
     <a href="#/trial" class="text-stone-600 underline">試し書きする</a>
   </section>
 
+  <section class="{card} space-y-2">
+    <h2 class="font-bold">採点</h2>
+    <label class="flex min-h-11 items-center gap-3">
+      <input
+        type="checkbox"
+        class="size-5"
+        checked={settings.value.gradeEach}
+        onchange={(e) =>
+          settings.update({ gradeEach: e.currentTarget.checked })}
+      />
+      1問ずつ採点する（漢字の出題・英単語の書いて答えるテスト）
+    </label>
+    <p class="text-sm text-stone-500">
+      オンにすると、1問答えるたびに「答え合わせ」で正しい答えを見て、その場で○×を付けます。オフのときは最後にまとめて採点します。紙面の小テストはいつも最後にまとめて採点します。始めた回の途中では切り替わりません。
+    </p>
+  </section>
+
   <section class="{card} space-y-3">
     <h2 class="font-bold">データ</h2>
     <p class="text-sm text-stone-600">

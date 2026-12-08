@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  // Material Symbols（Rounded, weight 400）の SVG を同梱して使う。外部への通信なしでオフラインでも出る
+  // Material Symbols（Rounded, weight 400）の SVG を同梱して使う。外部への通信なしでオフラインでも出る。
+  // ビルドのときに SVGO で小さくし、fill="currentColor" と aria-hidden を付けている（scripts/vite-assets.ts）
   import stylus from "@material-symbols/svg-400/rounded/stylus.svg?raw";
   import inkEraser from "@material-symbols/svg-400/rounded/ink_eraser.svg?raw";
   import undo from "@material-symbols/svg-400/rounded/undo.svg?raw";
@@ -13,6 +14,7 @@
   import cards from "@material-symbols/svg-400/rounded/style.svg?raw";
   import translate from "@material-symbols/svg-400/rounded/translate.svg?raw";
   import paper from "@material-symbols/svg-400/rounded/description.svg?raw";
+  import volumeUp from "@material-symbols/svg-400/rounded/volume_up.svg?raw";
 
   const icons = {
     pen: stylus,
@@ -28,6 +30,7 @@
     cards,
     translate,
     paper,
+    speak: volumeUp,
   } as const;
   export type IconName = keyof typeof icons;
 </script>
@@ -36,11 +39,7 @@
   let { name, class: cls = "size-6" }: { name: IconName; class?: string } =
     $props();
   // 大きさは class で決め、色は文字色に合わせる
-  const svg = $derived(
-    icons[name]
-      .replace(/\s(width|height)="\d+"/g, "")
-      .replace("<svg ", '<svg fill="currentColor" aria-hidden="true" '),
-  );
+  const svg = $derived(icons[name]);
 </script>
 
 <span class="inline-flex shrink-0 {cls} [&>svg]:size-full">

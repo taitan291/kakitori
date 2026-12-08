@@ -5,6 +5,8 @@ import { fetchData, LoginRedirect } from "../fetch-data";
 import { loadChoice, loadTestIndex, saveChoice } from "../test-index";
 
 const TEST_KEY = "kanji-study:kanji-test";
+/** テストを1つも選んでいないことを保存するときの値 */
+const NONE = "none";
 
 /** 問題データの取得と保持（設計計画書 4.2 state） */
 class QuestionsState {
@@ -13,23 +15,26 @@ class QuestionsState {
   all = $state.raw<Question[]>([]);
   /** 漢字のテスト（新しい順。仕様書 9.6） */
   tests = $state.raw<KanjiTest[]>([]);
-  /** 選んでいるテストのID（いくつでも）。null は「すべてのテスト」 */
+  /** 選んでいるテストのID（いくつでも）。null は「すべてのテスト」、空は「1つも選んでいない」 */
   testIds = $state.raw<readonly string[] | null>(
     parseTestIds(loadChoice(TEST_KEY)),
   );
   errorMessage = $state("");
   /**
-   * 選んでいるテスト（新しい順）。すべてのテストを選んでいるときと、一覧にあるIDを
-   * 1つも覚えていないときは null（「すべて」として扱う）
+   * 選んでいるテスト（新しい順）。すべてのテストを選んでいるときと、覚えているIDが
+   * どれも一覧にないときは null（「すべて」として扱う）。1つも選んでいなければ空
    */
-  selectedTests = $derived.by(() => {
+  selectedTests = $derived.by((): KanjiTest[] | null => {
     const ids = this.testIds;
     if (!ids) return null;
+    if (ids.length === 0) return [];
     const picked = this.tests.filter((t) => ids.includes(t.id));
     return picked.length === 0 || picked.length === this.tests.length
       ? null
       : picked;
   });
+  /** テストのチェックを全部外している（出題・復習・練習・一覧・統計に進めない） */
+  noneSelected = $derived(this.selectedTests?.length === 0);
   /** 出題・一覧・復習・練習・統計で使う問題（選んでいるテストの問題） */
   list = $derived.by(() => {
     const ts = this.selectedTests;
@@ -70,25 +75,26 @@ class QuestionsState {
     return !ts || ts.some((t) => t.id === id);
   }
 
-  /** テストを選ぶ（null は「すべてのテスト」） */
+  /** テストを選ぶ（null は「すべてのテスト」、空は「1つも選ばない」） */
   selectTests(ids: readonly string[] | null) {
     const known = ids?.filter((id) => this.tests.some((t) => t.id === id));
-    const all =
-      !known || known.length === 0 || known.length === this.tests.length;
-    this.testIds = all ? null : known;
-    saveChoice(TEST_KEY, all ? null : known.join(","));
+    if (!known || known.length === this.tests.length) {
+      this.testIds = null;
+      saveChoice(TEST_KEY, null);
+    } else {
+      this.testIds = known;
+      saveChoice(TEST_KEY, known.length ? known.join(",") : NONE);
+    }
   }
 
-  /** テストを1つ足す・外す。最後の1つは外さない（0個にはしない） */
+  /** テストを1つ足す・外す（全部外してもよい） */
   toggleTest(id: string, on: boolean) {
     const current = this.tests
       .filter((t) => this.isSelected(t.id))
       .map((t) => t.id);
-    const next = on
-      ? [...new Set([...current, id])]
-      : current.filter((x) => x !== id);
-    if (next.length === 0) return;
-    this.selectTests(next);
+    this.selectTests(
+      on ? [...new Set([...current, id])] : current.filter((x) => x !== id),
+    );
   }
 
   get(id: QuestionId): Question | undefined {
@@ -96,8 +102,12 @@ class QuestionsState {
   }
 }
 
-/** 保存した選択（「,」区切りのテストID。前の形の1つだけのIDもそのまま読める） */
+/**
+ * 保存した選択（「,」区切りのテストID。前の形の1つだけのIDもそのまま読める）。
+ * "none" は1つも選んでいない
+ */
 function parseTestIds(v: string | null): string[] | null {
+  if (v === NONE) return [];
   const ids = v
     ?.split(",")
     .map((x) => x.trim())

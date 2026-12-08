@@ -1,6 +1,7 @@
 import { mount } from "svelte";
-// Noto Sans JP（Google Fonts）を同梱して使う。必要な文字の分だけ読み込まれる
-import "@fontsource-variable/noto-sans-jp";
+// Noto Sans JP（Google Fonts）を同梱して使う。必要な文字の分だけ読み込まれる。
+// ビルドのときに、このサイトに出る文字だけに減らしたもの（scripts/vite-assets.ts）
+import "virtual:noto-sans-jp.css";
 import "./app.css";
 import App from "./App.svelte";
 import { pwa } from "./state/pwa.svelte";

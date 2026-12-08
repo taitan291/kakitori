@@ -1,6 +1,8 @@
 <script lang="ts">
   import Dialog from "../../components/Dialog.svelte";
+  import GradingFrame from "../../components/GradingFrame.svelte";
   import FuruText from "./FuruText.svelte";
+  import GradingCard from "./GradingCard.svelte";
   import AnswerLayout from "../../components/layout/AnswerLayout.svelte";
   import { btn } from "../../components/buttons";
   import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
@@ -50,6 +52,9 @@
     setInk(h.ops, h.redo);
   }
   const isLast = $derived(index === total - 1);
+  // 1問ずつ採点する回: 答え合わせをした問題は、その場で採点の画面にする
+  const each = $derived(kanjiQuiz.each);
+  const revealed = $derived(kanjiQuiz.revealedAt(index));
 
   $effect(() => {
     // 回の状態と合わない画面に来たら、合う画面へ移す
@@ -69,6 +74,8 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    // 答え合わせ中のキーは GradingFrame が受ける
+    if (revealed) return;
     if (shouldIgnoreKey(e, { allowModifiers: true })) return;
     const shortcut = inkShortcut(e);
     if (shortcut) {
@@ -85,7 +92,16 @@
 
 <svelte:window onkeydown={onKey} />
 
-{#if quiz && question}
+{#if quiz && question && revealed}
+  <GradingFrame
+    quiz={kanjiQuiz}
+    step
+    onquit={() => (confirmQuit = true)}
+    onconfirmed={() => router.go("result")}
+  >
+    <GradingCard {question} {ops} />
+  </GradingFrame>
+{:else if quiz && question}
   <AnswerLayout>
     {#snippet header()}
       <div class="flex items-center gap-3">
@@ -143,7 +159,11 @@
           disabled={index === 0}
           onclick={() => kanjiQuiz.goTo(index - 1)}>前の問題</button
         >
-        {#if isLast}
+        {#if each}
+          <button class={btn.primary} onclick={() => kanjiQuiz.reveal(index)}
+            >答え合わせ</button
+          >
+        {:else if isLast}
           <button class={btn.primary} onclick={() => toGrading()}
             >採点へ進む</button
           >

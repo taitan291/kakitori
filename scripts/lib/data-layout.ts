@@ -83,9 +83,19 @@ export function toCsv(rows: readonly (readonly string[])[]): string {
   return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
 }
 
-export const CSV_COLUMNS = ["n", "en", "ja", "ex", "exja", "form"] as const;
+export const CSV_COLUMNS = [
+  "n",
+  "en",
+  "ja",
+  "ex",
+  "exja",
+  "form",
+  "ipa",
+] as const;
+/** なくてもよい列 */
+const OPTIONAL_COLUMNS: readonly string[] = ["form", "ipa"];
 
-/** coset.csv（1行目は見出し n,en,ja,ex,exja,form）を単語の一覧にする */
+/** coset.csv（1行目は見出し n,en,ja,ex,exja,form,ipa。form・ipa はなくてよい）を単語の一覧にする */
 export function parseCocetCsv(text: string): {
   words: Word[];
   errors: string[];
@@ -93,7 +103,7 @@ export function parseCocetCsv(text: string): {
   const rows = parseCsv(text);
   const header = rows[0]?.map((h) => h.trim()) ?? [];
   const missing = CSV_COLUMNS.filter(
-    (c) => c !== "form" && !header.includes(c),
+    (c) => !OPTIONAL_COLUMNS.includes(c) && !header.includes(c),
   );
   if (missing.length > 0)
     return {

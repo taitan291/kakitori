@@ -32,7 +32,7 @@
 | IndexedDB | `idb`（小さな薄いラッパー） | 生のIndexedDB APIはコールバックが多く書きにくいため |
 | 手書きの線 | `perfect-freehand`（依存なし・小さい） | 筆圧や速さで太さが変わる線の輪郭を作る。入力の受け取り・消しゴム・保存の形式は自前のまま（2026-12-02 ユーザー決定） |
 | 紙面と PDF | 紙面は SVG、PDF は canvas に描いた画像を自前で1ページずつ貼る（`domain/pdf.ts`） | 拡大縮小のライブラリ（panzoom 系）と pdf-lib は使わない。PDF の文字を選べるようにしたくなったときだけ pdf-lib を考える |
-| 文字とアイコン | Noto Sans JP（`@fontsource-variable/noto-sans-jp`）、Material Symbols（`@material-symbols/svg-400`）を同梱 | 端末によって字の形や紙面の位置が変わらないように |
+| 文字とアイコン | Noto Sans JP（`@fontsource-variable/noto-sans-jp`）、Material Symbols（`@material-symbols/svg-400`）を同梱。ビルドのときに小さくする（`scripts/vite-assets.ts`）: フォントは文字の範囲ごとの woff2 を、このサイトに出る文字（`src/` の文言・`public/data/` の問題データ・ASCII・かな・①〜⑳）だけに `subset-font` で減らし、アイコンの SVG は SVGO で小さくする | 端末によって字の形や紙面の位置が変わらないように。減らしても字の形・太さの軸・縦書きの字形は元のまま。問題データが変わると、ビルドのたびに作り直す |
 | PWA | `vite-plugin-pwa`（Workbox） | マニフェストとService Workerを自動生成できる |
 | 単体テスト | Vitest ＋ `fake-indexeddb` | Viteと設定を共有できる。IndexedDBもNode上で試せる |
 | 画面のテスト | Playwright（手元とCIで実行。iPad・iPhone・PC の大きさ） | 出題〜採点の一連の流れを自動で確認する |
@@ -51,7 +51,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 ├── flake.nix、flake.lock         ← flake-parts。devShell、treefmt、pre-commit
 ├── .nvmrc                        ← Node.js の版（Cloudflareのビルド用）
 ├── package.json、package-lock.json
-├── vite.config.ts                ← Svelte、Tailwind、PWA プラグイン、Vitest
+├── vite.config.ts                ← Svelte、Tailwind、PWA プラグイン、文字とアイコンを小さくするプラグイン、Vitest
 ├── svelte.config.js、tsconfig.json、tsconfig.node.json、eslint.config.js、.prettierrc
 ├── playwright.config.ts
 ├── wrangler.toml                 ← Pages の設定（出力先、互換性日付）
@@ -85,8 +85,11 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │
 ├── scripts/
 │   ├── fetch-questions.ts        ← kakitori-data（または見本）から public/data/ の3つを作る
+│   ├── vite-assets.ts            ← フォントを使う文字だけに減らし、アイコンの SVG を SVGO で小さくする（Vite のプラグイン）
 │   ├── validate-questions.ts     ← 問題データの検査（ビルドで実行）
-│   └── lib/data-layout.ts        ← kanji/・coset/ の並びの読み方（上の2つで共通）
+│   ├── lib/data-layout.ts        ← kanji/・coset/ の並びの読み方（上の2つで共通）
+│   ├── lib/unicode-range.ts      ← CSS の unicode-range の読み書き（vite-assets.ts が使う）
+│   └── types/subset-font.d.ts    ← subset-font の型
 │
 ├── src/
 │   ├── main.ts                   ← 起動。App.svelte を表示し、Service Worker を登録
@@ -127,6 +130,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │   ├── handwritten-quiz.svelte.ts ← 手書きの回の共通部分（自動保存・中断・再開・破棄・採点・確定）
 │   │   ├── launcher.svelte.ts    ← 新しい回を始める窓口（途中の回の破棄を聞く。漢字・英単語で共通）
 │   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、pwa.svelte.ts、ids.ts
+│   │   ├── speech.ts             ← 英語の読み上げ（Web Speech API。en-US の声を選ぶ）
 │   │   ├── kanji/                ← questions、history、quiz（kanjiQuiz）、practice-plan
 │   │   └── vocab/                ← words、history、settings、quiz（vocabQuiz）、study（手書き以外の回）、result
 │   │
@@ -143,6 +147,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │       ├── PendingBanner.svelte、UpdateBanner.svelte ← 途中の回の再開 / 破棄、新しい版の案内
 │       ├── GradingFrame.svelte   ← 自己採点の枠（○×の一覧・前へ/次へ・○×・確定）
 │       ├── StatCard.svelte、TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte、Icon.svelte
+│       ├── SpeakButton.svelte    ← 読み上げのボタン（🔊）
 │       ├── buttons.ts、keys.ts   ← ボタンとカードの見た目、キー操作の共通の判定
 │       └── layout/               ← 縦横で並びを変える枠（解答・採点）
 │
@@ -293,7 +298,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 #### PWA と Service Worker
 
 - `vite-plugin-pwa` でアプリ本体（HTML、JS、CSS、アイコン）を事前にキャッシュする。
-- 問題データ（`questions.json`・`vocab.json`・`tests.json`）は「まずネット、だめならキャッシュ」の方式でキャッシュし、問題の追加がすぐ反映されるようにする。同梱のフォントは使った分だけキャッシュする。
+- 問題データ（`questions.json`・`vocab.json`・`tests.json`）は「まずネット、だめならキャッシュ」の方式でキャッシュし、問題の追加がすぐ反映されるようにする。同梱のフォントは使った分だけキャッシュする（フォントはビルドでこのサイトに出る文字だけに減らしてあり、問題データが変わるとファイル名も変わる）。
 - **`/login`・`/logout`・`/data/` はページとして扱わない**（`navigateFallbackDenylist` に入れる）。ログイン画面への転送の応答をキャッシュしてしまうと、オフラインで開けなくなるためです。
 - 新しい版が出たら、出題中は更新せず、ホーム画面に「更新があります」と出して押したら再読み込みする。
 

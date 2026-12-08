@@ -27,3 +27,10 @@ body {
   overflow-x: auto;
   overflow-y: hidden;
 }
+
+/* 発音記号。日本語のフォントには IPA の記号がないので、記号を持つ OS のフォントで表示する */
+.ipa {
+  font-family:
+    system-ui, "Segoe UI", "Lucida Grande", "Noto Sans", "DejaVu Sans",
+    sans-serif;
+}

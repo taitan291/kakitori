@@ -170,3 +170,37 @@ test("間違えた問題・まだ解いていない問題を優先する切り�
   await expect(wrong).toHaveAttribute("aria-checked", "true");
   await expect(unanswered).toHaveAttribute("aria-checked", "false");
 });
+
+test("1問ずつ採点: 書くたびに答え合わせして○×を付け、最後に結果を見る", async ({
+  page,
+}) => {
+  await page.goto("/#/kanji");
+  await page.getByRole("link", { name: "出題する" }).click();
+  await page.getByRole("switch", { name: "1問ずつ採点する" }).click();
+  await selectOnlyRound(page, 49);
+  await page.getByLabel("自由に決める").check();
+  await page.getByLabel("問題数").fill("2");
+  await page.getByRole("button", { name: "2 問で始める" }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 2");
+  await expect(page.getByRole("button", { name: "次の問題" })).toHaveCount(0);
+
+  await drawOn(page);
+  await page.getByRole("button", { name: "答え合わせ" }).click();
+  await expect(page.getByRole("heading", { name: "答え合わせ" })).toBeVisible();
+  await expect(page.getByTestId("correct-kanji")).toBeVisible();
+  await expect(page.getByRole("button", { name: "次へ" })).toBeDisabled();
+  await page.getByRole("button", { name: "正解（○）" }).click();
+
+  // ○×を付けると次の問題を書く画面になる
+  await expect(page.getByTestId("progress")).toHaveText("2 / 2");
+  await expect(page.locator("canvas")).toBeVisible();
+  await drawOn(page);
+  await page.getByRole("button", { name: "答え合わせ" }).click();
+  const finishBtn = page.getByRole("button", { name: "結果を見る" });
+  await expect(finishBtn).toBeDisabled();
+  await page.getByRole("button", { name: "不正解（×）" }).click();
+  await finishBtn.click();
+
+  await expect(page.getByTestId("score")).toContainText("1");
+  await expect(page.getByTestId("score")).toContainText("/ 2 問");
+});

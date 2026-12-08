@@ -17,6 +17,8 @@ export interface Word {
   exja: string;
   /** 例文の中での形（例: "Technology"、"studied"） */
   form: string;
+  /** 発音記号（アメリカ英語、/ / なし。例: "ˈsɪstəm"）。なければ持たない */
+  ipa?: string;
 }
 
 /** 英単語の問題ID。番号の文字列（例: "12"） */
@@ -61,6 +63,8 @@ export function parseWords(raw: unknown): ParseWordsResult {
       return;
     }
     seen.add(n);
+    const ipa =
+      typeof o.ipa === "string" ? o.ipa.trim().replace(/^\/|\/$/g, "") : "";
     words.push({
       n,
       en: (o.en as string).trim(),
@@ -71,6 +75,7 @@ export function parseWords(raw: unknown): ParseWordsResult {
         typeof o.form === "string" && o.form.trim()
           ? o.form.trim()
           : (o.en as string).trim(),
+      ...(ipa ? { ipa } : {}),
     });
   });
   words.sort((a, b) => a.n - b.n);
@@ -101,7 +106,15 @@ export function splitMeaning(
 
 /** 入力の比べ方: 全角半角をそろえ、前後の空白を除き、小文字にする */
 export function normalizeAnswer(s: string): string {
-  return s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+  return normalizeTyped(s).toLowerCase();
+}
+
+/**
+ * キーボードの答えの比べ方（2026-12-08 ユーザー要望で大文字小文字を区別する）。
+ * 全角半角・前後の空白・空白の続き・’ と ' の違いは無視する
+ */
+export function normalizeTyped(s: string): string {
+  return s.normalize("NFKC").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ");
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -174,7 +187,7 @@ export function spellingsByMeaning(
   const m = new Map<string, string[]>();
   for (const w of words) {
     const list = m.get(w.ja) ?? [];
-    list.push(normalizeAnswer(w.en));
+    list.push(normalizeTyped(w.en));
     m.set(w.ja, list);
   }
   return m;
@@ -231,7 +244,7 @@ export function isTypedCorrect(
   typed: string,
   spellings: ReadonlyMap<string, readonly string[]>,
 ): boolean {
-  const v = normalizeAnswer(typed);
+  const v = normalizeTyped(typed);
   if (!v) return false;
-  return (spellings.get(w.ja) ?? [normalizeAnswer(w.en)]).includes(v);
+  return (spellings.get(w.ja) ?? [normalizeTyped(w.en)]).includes(v);
 }

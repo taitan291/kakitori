@@ -28,6 +28,11 @@
     questions.list.filter((q) => history.review.has(q.id)).length,
   );
   const breakdown = $derived(history.breakdownIn(questions.scope));
+  /** 進める先のリンク。テストを1つも選んでいなければ押せないリンクにする */
+  const go = (href: string) =>
+    questions.noneSelected
+      ? { role: "link", "aria-disabled": "true" as const }
+      : { href };
   const countIn = (rounds: readonly number[]) => {
     const set = new Set(rounds);
     return questions.all.filter((q) => set.has(q.round)).length;
@@ -90,7 +95,6 @@
               type="checkbox"
               class="h-6 w-6 shrink-0"
               checked={on}
-              disabled={on && questions.selectedTests?.length === 1}
               onchange={(e) =>
                 questions.toggleTest(t.id, e.currentTarget.checked)}
             />
@@ -102,6 +106,15 @@
           </label>
         {/each}
       </div>
+      {#if questions.noneSelected}
+        <p
+          class="rounded-lg bg-amber-50 p-3 text-amber-900"
+          role="alert"
+          data-testid="kanji-tests-none"
+        >
+          テストを1つ以上選んでください。選ぶまで、出題・復習・練習・漢字一覧・統計には進めません。
+        </p>
+      {/if}
       {#if questions.selectedTests}
         <button class={btn.small} onclick={() => questions.selectTests(null)}>
           すべてのテストを選ぶ
@@ -114,17 +127,18 @@
     </p>
   {/if}
 
-  <div class="grid gap-3">
-    <a href="#/setup" class="{btn.primary} min-h-16 text-xl">出題する</a>
-    <a href="#/review" class="{btn.secondary} min-h-16 text-xl">
+  <!-- テストを1つも選んでいないときは、どこにも進めない（href を外して押せなくする） -->
+  <div class="grid gap-3" class:locked={questions.noneSelected}>
+    <a {...go("#/setup")} class="{btn.primary} min-h-16 text-xl">出題する</a>
+    <a {...go("#/review")} class="{btn.secondary} min-h-16 text-xl">
       復習する<span class="ml-2 text-base text-stone-500"
         >（{reviewCount}件）</span
       >
     </a>
-    <a href="#/practice" class="{btn.secondary} min-h-14">練習する</a>
+    <a {...go("#/practice")} class="{btn.secondary} min-h-14">練習する</a>
     <div class="grid grid-cols-2 gap-3">
-      <a href="#/list" class="{btn.secondary} min-h-14">漢字一覧</a>
-      <a href="#/stats" class="{btn.secondary} min-h-14">統計</a>
+      <a {...go("#/list")} class="{btn.secondary} min-h-14">漢字一覧</a>
+      <a {...go("#/stats")} class="{btn.secondary} min-h-14">統計</a>
     </div>
   </div>
 
@@ -150,3 +164,10 @@
       </p>{/if}
   </section>
 </div>
+
+<style>
+  .locked a {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+</style>
