@@ -12,6 +12,8 @@
   const mode = $derived(st.mode);
   const total = $derived(st.queue.length);
   const done = $derived(st.index + (st.answered ? 1 : 0));
+  /** 4択で「分からない」を押した */
+  const gaveUp = $derived(st.answered && st.picked === null);
   let input: HTMLInputElement | undefined = $state();
   let feedback: HTMLElement | undefined = $state();
 
@@ -51,7 +53,13 @@
     const onBtn = (e.target as HTMLElement | null)?.tagName === "BUTTON";
     const k = e.key;
     if (mode === "flash") {
-      if (k === " " || k === "Enter") {
+      if (st.answered) {
+        // 「分からない」のあと: Enter・Space・→ で次へ
+        if ((k === "Enter" || k === " " || k === "ArrowRight") && !onBtn) {
+          e.preventDefault();
+          if (!e.repeat) next();
+        }
+      } else if (k === " " || k === "Enter") {
         if (onBtn) return;
         e.preventDefault();
         if (!e.repeat) st.flip();
@@ -76,6 +84,9 @@
       if (k >= "1" && k <= "4") {
         e.preventDefault();
         void st.pick(Number(k) - 1);
+      } else if (k === "0" || k === "?") {
+        e.preventDefault();
+        void st.giveUp();
       }
     } else if ((k === "Enter" || k === " " || k === "ArrowRight") && !onBtn) {
       e.preventDefault();
@@ -115,6 +126,7 @@
       <button
         class="{card} min-h-56 text-left"
         aria-label="カードをめくる"
+        disabled={st.answered}
         onclick={() => st.flip()}
       >
         {#if st.flipped}
@@ -136,7 +148,19 @@
           </p>
         {/if}
       </button>
-      {#if st.flipped}
+      {#if st.answered}
+        <p
+          bind:this={feedback}
+          class="rounded-xl bg-red-50 p-3 text-lg font-bold text-red-800"
+          role="status"
+          data-testid="feedback"
+        >
+          分からない（まだ覚えていない）
+        </p>
+        <button class={btn.primary} onclick={next}
+          >{st.isLast ? "結果を見る" : "次へ"}</button
+        >
+      {:else if st.flipped}
         <div class="grid grid-cols-2 gap-3">
           <button
             class="{btn.secondary} border-red-600 text-red-700"
@@ -148,7 +172,14 @@
           >
         </div>
       {:else}
-        <button class={btn.primary} onclick={() => st.flip()}>めくる</button>
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            class={btn.secondary}
+            onclick={() => st.flashDontKnow()}
+            data-testid="dont-know">分からない</button
+          >
+          <button class={btn.primary} onclick={() => st.flip()}>めくる</button>
+        </div>
       {/if}
     {:else if mode === "type" || mode === "fill"}
       <div class={card}>
@@ -183,8 +214,10 @@
       />
       {#if !st.answered}
         <div class="grid grid-cols-2 gap-3">
-          <button class={btn.secondary} onclick={() => st.giveUp()}
-            >わからない</button
+          <button
+            class={btn.secondary}
+            onclick={() => st.giveUp()}
+            data-testid="dont-know">分からない</button
           >
           <button class={btn.primary} onclick={() => st.check()}>答える</button>
         </div>
@@ -265,6 +298,23 @@
               >{/if}
           </button>
         {/each}
+        <!-- 当てずっぽうで選ばないための「分からない」（2026-12-08 ユーザー要望）。押すと不正解として記録し、正解を見せる -->
+        <button
+          class="flex min-h-12 items-center gap-3 rounded-xl border-2 border-dashed px-4 py-2 text-left text-base {st.answered
+            ? gaveUp
+              ? 'border-red-600 bg-red-50 text-red-800'
+              : 'border-stone-200 bg-white text-stone-400 opacity-60'
+            : 'border-stone-300 bg-white text-stone-600'}"
+          disabled={st.answered}
+          onclick={() => st.giveUp()}
+          data-testid="dont-know"
+        >
+          <span
+            class="flex size-7 shrink-0 items-center justify-center rounded-full border border-stone-400 text-sm"
+            aria-hidden="true">?</span
+          >
+          分からない
+        </button>
       </div>
       {#if st.answered}
         {@const ok = st.choices[st.picked ?? -1]?.n === w.n}
@@ -276,7 +326,11 @@
           role="status"
           data-testid="feedback"
         >
-          {ok ? "正解！" : "不正解"}
+          {#if ok}正解！{:else}{gaveUp ? "分からない" : "不正解"}
+            <span class="ml-2 font-normal">正解は</span>
+            {#if meanChoices}<Meaning ja={w.ja} />{:else}<span lang="en"
+                >{w.en}</span
+              >{/if}{/if}
         </p>
         {#if mode === "ej" || mode === "je"}
           <div class={card}>

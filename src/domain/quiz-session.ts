@@ -22,6 +22,8 @@ export interface QuizState {
   grades: (boolean | null)[];
   /** 1問ずつ採点する回だけ: 各問題の答え合わせをしたか（正しい答えを見たか） */
   revealed?: boolean[];
+  /** 「分からない」を押した問題（×で決まり、正しい答えを見られる）。押したことがない回にはない */
+  gaveUp?: boolean[];
 }
 
 export interface StartOptions {
@@ -57,6 +59,39 @@ export function isEach(state: QuizState): boolean {
 /** i 問目の答え合わせをしたか（1問ずつ採点する回だけ true になる） */
 export function isRevealed(state: QuizState, index: number): boolean {
   return state.revealed?.[index] === true;
+}
+
+/** i 問目に「分からない」を押したか */
+export function isGaveUp(state: QuizState, index: number): boolean {
+  return state.gaveUp?.[index] === true;
+}
+
+/**
+ * 「分からない」（2026-12-08 ユーザー要望）。解答中に押すと、その問題を×で決め、正しい答えを見せる。
+ * 1問ずつ採点する回は答え合わせもしたことにする。決めた×は付け直せない
+ */
+export function giveUp(state: QuizState, index: number): QuizState {
+  if (
+    state.phase !== "answering" ||
+    index < 0 ||
+    index >= state.questionIds.length ||
+    (isEach(state) && index > frontier(state)) ||
+    isGaveUp(state, index)
+  )
+    return state;
+  const gaveUp = state.gaveUp
+    ? [...state.gaveUp]
+    : state.questionIds.map(() => false);
+  gaveUp[index] = true;
+  const grades = [...state.grades];
+  grades[index] = false;
+  const next: QuizState = { ...state, gaveUp, grades };
+  if (state.revealed) {
+    const revealed = [...state.revealed];
+    revealed[index] = true;
+    next.revealed = revealed;
+  }
+  return next;
 }
 
 /**
@@ -98,10 +133,11 @@ export function blankIndices(hasInk: readonly boolean[]): number[] {
   return hasInk.flatMap((ink, i) => (ink ? [] : [i]));
 }
 
-/** 解答を終えて採点に進む */
+/** 解答を終えて採点に進む。○× のない最初の問題から（「分からない」の問題は飛ばす。全部付いていれば1問目） */
 export function finish(state: QuizState): QuizState {
   if (state.phase !== "answering") return state;
-  return { ...state, phase: "grading", index: 0 };
+  const first = state.grades.findIndex((g) => g === null);
+  return { ...state, phase: "grading", index: Math.max(0, first) };
 }
 
 /** ○× を付ける（付け直しもできる）。1問ずつ採点する回は、答え合わせをした問題に解答中でも付けられる */
@@ -111,6 +147,8 @@ export function grade(
   correct: boolean,
 ): QuizState {
   if (index < 0 || index >= state.grades.length) return state;
+  // 「分からない」を押した問題は×のまま
+  if (isGaveUp(state, index)) return state;
   const ok =
     state.phase === "grading" ||
     (state.phase === "answering" && isRevealed(state, index));

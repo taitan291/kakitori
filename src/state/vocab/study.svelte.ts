@@ -111,6 +111,13 @@ class VocabStudyState {
     this.next();
   }
 
+  /** フラッシュカードの「分からない」。裏を見せて「まだ」と記録し、「次へ」を待つ */
+  async flashDontKnow() {
+    if (this.answered) return;
+    this.flipped = true;
+    await this.record(false);
+  }
+
   async pick(k: number) {
     if (this.answered || k < 0 || k >= this.choices.length) return;
     const w = this.current;
@@ -141,6 +148,7 @@ class VocabStudyState {
     await this.record(ok);
   }
 
+  /** 「分からない」（タイピング・穴埋め・4択）。不正解として記録し、正しい答えを見せる */
   async giveUp() {
     if (this.answered) return;
     this.typedOk = false;
