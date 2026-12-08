@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drawOn, selectOnlyRound } from "./helpers";
+import { drawOn, selectOnlyRound, openVocabSettings } from "./helpers";
 
 /** 「分からない」（2026-12-08 ユーザー要望）: どの問題でも押すとすぐ正しい答えを見せ、×で記録する */
 
 async function setRange(page: Page, from: number, to: number) {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await page.getByLabel("開始番号").fill(String(from));
   await page.getByLabel("終了番号").fill(String(to));
   await expect(page.getByTestId("range-words")).toContainText(

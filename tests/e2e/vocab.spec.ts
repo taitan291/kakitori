@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { drawOn, inkPixels } from "./helpers";
+import { drawOn, inkPixels, openVocabSettings } from "./helpers";
 
 /** 英単語のホームで範囲と問題数（すべて）を決める */
 async function setRange(page: Page, from: number, to: number) {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await page.getByLabel("開始番号").fill(String(from));
   await page.getByLabel("終了番号").fill(String(to));
   await expect(page.getByTestId("range-words")).toContainText(
@@ -14,6 +15,7 @@ async function setRange(page: Page, from: number, to: number) {
 
 test("英単語のホームは見本データ（30語）の範囲を出す", async ({ page }) => {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   await expect(page.getByText("全 30 語")).toBeVisible();
   await expect(page.getByTestId("range-words")).toContainText("25 語");
   await page.getByLabel("終了番号").fill("31");
@@ -173,6 +175,7 @@ test("ホームは小テスト・テスト（4択）・テスト（書く）・�
   page,
 }) => {
   await page.goto("/#/en");
+  await openVocabSettings(page);
   const section = (name: RegExp) =>
     page
       .locator("section")
