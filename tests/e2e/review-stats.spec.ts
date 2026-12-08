@@ -21,14 +21,18 @@ test("× で復習リストに入り、3回続けて ○ で外れる。統計�
   await expect(page.getByTestId("review-count")).toHaveText("0");
 
   await page.getByRole("link", { name: "統計" }).click();
-  await expect(page.getByTestId("total")).toHaveText("4");
-  await expect(page.getByTestId("rate")).toHaveText("75%");
+  await expect(page.getByTestId("stats-answered")).toHaveText("4");
+  await expect(page.getByTestId("stats-rate")).toHaveText("75%");
+  // 3回続けて○で復習リストから外れたので「覚えた」
+  await expect(page.getByTestId("stats-known")).toHaveText("1");
+  await expect(page.getByTestId("stats-review")).toHaveText("0");
   // 2回以上解いて間違えたことがあるので苦手な漢字に出る
   await expect(page.getByTestId("weak-list").getByRole("listitem")).toHaveCount(
     1,
   );
+  await page.getByRole("tab", { name: "苦手" }).click();
   await page.getByRole("button", { name: "全部選ぶ" }).click();
-  await page.getByRole("button", { name: "選んだ 1 問を出題" }).click();
+  await page.getByRole("button", { name: "選んだ 1 件で出題" }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
 });
 
@@ -53,48 +57,45 @@ test("途中の回があるときに復習を始めると、破棄してよい�
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
 });
 
-test("統計の漢字ごとの一覧を並べ替えられる", async ({ page }) => {
+test("統計の1つずつの一覧を状態・回で絞り込み、並べ替えられる", async ({
+  page,
+}) => {
   await answerOne(page, false, "setup", 49);
   await answerOne(page, true, "setup", 50);
   await page.getByRole("link", { name: "統計" }).click();
-  await page.getByRole("tab", { name: "漢字ごと" }).click();
-  const firstId = page.locator("tbody tr").first().locator("td").first();
-  await expect(firstId).toHaveText(/^49-/); // 問題の順
+  await page.getByRole("tab", { name: "1つずつ" }).click();
+  const rows = page.getByTestId("item-row");
+  await expect(rows.first()).toContainText("49-1"); // 問題の順。まだ解いていない問題も並ぶ
 
-  await page.getByRole("button", { name: /^正答率/ }).click(); // 低い順
-  await expect(firstId).toHaveText(/^49-/);
-  await page.getByRole("button", { name: /^正答率/ }).click(); // 高い順
-  await expect(firstId).toHaveText(/^50-/);
-  await expect(
-    page.getByRole("columnheader", { name: /正答率/ }),
-  ).toHaveAttribute("aria-sort", "descending");
+  await page.getByLabel("状態で絞り込む").selectOption("復習中");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("49-");
+  await page.getByLabel("状態で絞り込む").selectOption("覚えた");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("50-");
+  await expect(page.getByTestId("filter-count")).toHaveText(/^1 \/ \d+ 件$/);
+  await page.getByRole("button", { name: "絞り込みを外す" }).click();
 
-  await page.getByLabel("並べ替え").selectOption("wrong"); // 間違いの多い順
-  await expect(firstId).toHaveText(/^49-/);
-  await page.getByTestId("sort-dir").click();
-  await expect(firstId).toHaveText(/^50-/);
-});
-
-test("統計の漢字ごとの一覧を回や結果で絞り込める", async ({ page }) => {
-  await answerOne(page, false, "setup", 49);
-  await answerOne(page, true, "setup", 50);
-  await page.getByRole("link", { name: "統計" }).click();
-  await page.getByRole("tab", { name: "漢字ごと" }).click();
-  const rows = page.locator("tbody tr");
-  await expect(rows).toHaveCount(2);
+  await page.getByLabel("並べ替え").selectOption("正答率の低い順");
+  await expect(rows.nth(0)).toContainText("49-");
+  await expect(rows.nth(1)).toContainText("50-");
 
   await page.getByLabel("回で絞り込む").selectOption("第50回");
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first().locator("td").first()).toHaveText(/^50-/);
-  await expect(page.getByTestId("filter-count")).toHaveText("1 / 2 件");
+  await expect(rows.first()).toContainText("50-");
+  await expect(rows.filter({ hasText: "49-" })).toHaveCount(0);
+});
 
-  await page.getByLabel("回で絞り込む").selectOption("すべての回");
-  await page.getByLabel("結果で絞り込む").selectOption("間違えたことがある");
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first().locator("td").first()).toHaveText(/^49-/);
-
-  await page.getByRole("button", { name: "絞り込みを外す" }).click();
-  await expect(rows).toHaveCount(2);
+test("統計のまとめ: 夜ごとと回ごと。回を押すとその回で出題する", async ({
+  page,
+}) => {
+  await answerOne(page, false, "setup", 49);
+  await page.getByRole("link", { name: "統計" }).click();
+  await expect(page.getByTestId("stats-nights")).toContainText("今日");
+  await expect(page.getByTestId("stats-nights")).toContainText("0/1");
+  const row = page.getByTestId("group-row").filter({ hasText: "第49回" });
+  await expect(row).toContainText(/0\/\d+/);
+  await row.click();
+  await expect(page.getByTestId("progress")).toHaveText(/^1 \/ \d+$/);
 });
 
 test("復習する範囲を回で指定できる", async ({ page }) => {

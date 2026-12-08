@@ -1,5 +1,18 @@
-import { cocetTestWords, type CocetQuiz, type CocetTest } from "../tests";
-import type { SortDir } from "../tally";
+import {
+  cocetTestWords,
+  formatWordList,
+  testLabel,
+  type CocetQuiz,
+  type CocetTest,
+  type TestPicks,
+} from "../tests";
+import {
+  chunk,
+  progressOf,
+  statusOf,
+  type GroupSection,
+  type StatItem,
+} from "../progress";
 import {
   pickWeak,
   rate,
@@ -128,21 +141,6 @@ export function weakWords(
   return pickWeak(stats, minAttempts, (a, b) => a.n - b.n);
 }
 
-export type WordSortKey = "n" | "rate" | "correct" | "wrong" | "total";
-
-/** 単語ごとの統計を並べ替える（同じ値どうしは番号順） */
-export function sortWordStats(
-  items: readonly WordStats[],
-  key: WordSortKey,
-  dir: SortDir,
-): WordStats[] {
-  const sign = dir === "asc" ? 1 : -1;
-  return [...items].sort((a, b) => {
-    const d = a[key] - b[key];
-    return d !== 0 ? sign * d : a.n - b.n;
-  });
-}
-
 /** 文字で探す（英単語・訳。空白区切りはすべてを含むもの） */
 export function matchesWord(w: Word | undefined, query: string): boolean {
   const terms = query
@@ -204,4 +202,107 @@ export function statsByTest(
       ...statsForWords(attempts, q.words),
     })),
   }));
+}
+
+/** 統計の1行（英単語）。範囲のすべての単語について作る */
+export interface VocabItem extends StatItem {
+  n: number;
+  word: Word;
+}
+
+/** 範囲の単語（words の順）を統計の行にする。まだ解いていない単語も入る */
+export function vocabItems(
+  words: readonly Word[],
+  byWord: readonly WordStats[],
+  review: ReadonlyMap<WordId, unknown>,
+): VocabItem[] {
+  const stats = new Map(byWord.map((s) => [s.questionId, s]));
+  const tried = new Set(stats.keys());
+  return words.map((w) => {
+    const id = String(w.n);
+    const s = stats.get(id);
+    return {
+      id,
+      n: w.n,
+      word: w,
+      status: statusOf(id, tried, review),
+      total: s?.total ?? 0,
+      correct: s?.correct ?? 0,
+      wrong: s?.wrong ?? 0,
+      rate: s?.rate ?? 0,
+      history: s?.history ?? [],
+    };
+  });
+}
+
+/** 苦手な単語（範囲の中。最後が×のものを先に） */
+export function weakVocab(
+  items: readonly VocabItem[],
+  minAttempts: number,
+): VocabItem[] {
+  return pickWeak(items, minAttempts, (a, b) => a.n - b.n);
+}
+
+/**
+ * 小テストごとの「覚えた」の行。テストから選んでいるときは、選んだ小テストをテストごとに区切る。
+ * 番号で選んでいるときは、範囲を25語（200語より多ければ100語）ずつに区切る
+ */
+export function vocabSections(
+  words: readonly Word[],
+  tests: readonly CocetTest[],
+  picks: TestPicks | null,
+  tried: ReadonlySet<string>,
+  review: ReadonlyMap<WordId, unknown>,
+): GroupSection[] {
+  const inRange = new Set(words.map((w) => w.n));
+  const row = (key: string, label: string, ns: number[], sub?: string) => {
+    const ids = ns.filter((n) => inRange.has(n)).map(String);
+    return {
+      key,
+      label,
+      ...(sub ? { sub } : {}),
+      ids,
+      progress: progressOf(ids, tried, review),
+    };
+  };
+  if (tests.length > 0 && picks) {
+    return tests.map((t) => {
+      const on = picks[t.id];
+      return {
+        key: t.id,
+        title: testLabel(t),
+        rows: t.quizzes
+          .filter((q) => !on || on.includes(q.name))
+          .map((q) =>
+            row(
+              `${t.id}/${q.name}`,
+              `第${q.name}回`,
+              q.words,
+              [shortDate(q.date), formatWordList(q.words)]
+                .filter(Boolean)
+                .join("・"),
+            ),
+          ),
+      };
+    });
+  }
+  const ns = words.map((w) => w.n);
+  const size = ns.length > 200 ? 100 : 25;
+  return [
+    {
+      key: "range",
+      title: null,
+      rows: chunk(ns, size).map((part) => {
+        const label = `${part[0]}〜${part[part.length - 1]}`;
+        return row(label, label, part);
+      }),
+    },
+  ];
+}
+
+/** "2026-12-08" → "12/8"（日付がなければ空） */
+function shortDate(date: string | undefined): string {
+  if (!date) return "";
+  const [, m, d] = date.split("-");
+  return `${Number(m)}/${Number(d)}`;
 }
