@@ -14,6 +14,8 @@
    * キー: o / 1 = ○、x / 2 = ×、← → で前後。Enter は ○× を付けた問題で次へ・確定（enter() を参照）。
    * step のときは、1問ずつ採点する回の答え合わせ（解答の途中）。まだ答えていない先の問題には進めず、
    * 全問に ○× が付いたら「結果を見る」で確定する。
+   * peek のときは、まとめて採点する回の解答中に「分からない」を押した問題の答えを見せる（○× はもう×で決まり）。
+   * 「分からない」を押した問題は、どの場合も ○× を付け直せない。
    */
   interface Props {
     quiz: HandwrittenQuiz<BaseDraft>;
@@ -21,7 +23,11 @@
     onconfirmed: () => void;
     /** 1問ずつ採点する回の答え合わせとして出す */
     step?: boolean;
-    /** 中断のボタンを押したとき（step のときだけ出す） */
+    /** まとめて採点する回の解答中に、「分からない」を押した問題の答えを見せる */
+    peek?: boolean;
+    /** peek の最後の問題で「採点へ進む」を押したとき */
+    onfinish?: () => void;
+    /** 中断のボタンを押したとき（step・peek のときだけ出す） */
     onquit?: () => void;
     /** 一番外の枠に足すクラス（幅の上限など） */
     class?: string;
@@ -31,6 +37,8 @@
     quiz,
     onconfirmed,
     step = false,
+    peek = false,
+    onfinish,
     onquit,
     class: cls = "",
     children,
@@ -40,9 +48,11 @@
   const index = $derived(shown?.index ?? 0);
   const total = $derived(shown?.questionIds.length ?? 0);
   const current = $derived(shown?.grades[index] ?? null);
+  // 「分からない」を押した問題（×で決まり、付け直せない）
+  const locked = $derived(quiz.gaveUpAt(index));
   // step のとき、行ける一番先の問題（まだ ○× のない最初の問題）
   const reach = $derived.by(() => {
-    if (!step || !shown) return total - 1;
+    if (!step || peek || !shown) return total - 1;
     const i = shown.grades.findIndex((g) => g === null);
     return i === -1 ? total - 1 : i;
   });
@@ -51,6 +61,7 @@
   let error = $state("");
 
   function mark(correct: boolean) {
+    if (locked) return;
     quiz.grade(index, correct);
     // 未採点の次の問題へ進む
     const grades = quiz.quiz?.grades ?? [];
@@ -93,6 +104,11 @@
    * まとめて採点は、全部付いていれば確定、まだなら次の問題へ
    */
   function enter() {
+    if (peek) {
+      if (index < total - 1) quiz.goTo(index + 1);
+      else onfinish?.();
+      return;
+    }
     if (current === null || saving) return;
     const hasNext = index < reach;
     if (step ? !hasNext && canFinish : canFinish) void confirmAll();
@@ -108,10 +124,12 @@
   >
     <header class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        {#if step && onquit}
+        {#if (step || peek) && onquit}
           <button class={btn.small} onclick={onquit}>中断</button>
         {/if}
-        <h1 class="text-lg font-bold">{step ? "答え合わせ" : "自己採点"}</h1>
+        <h1 class="text-lg font-bold">
+          {peek ? "答え" : step ? "答え合わせ" : "自己採点"}
+        </h1>
         <span class="text-lg" data-testid="progress">{index + 1} / {total}</span
         >
       </div>
@@ -149,39 +167,61 @@
         disabled={index === 0}
         onclick={() => quiz.goTo(index - 1)}>前へ</button
       >
-      <div class="flex gap-3">
-        <button
-          class="min-h-14 min-w-24 rounded-2xl border-2 text-3xl font-bold {current ===
-          true
-            ? 'border-emerald-700 bg-emerald-600 text-white'
-            : 'border-emerald-600 bg-white text-emerald-700'}"
-          aria-pressed={current === true}
-          aria-label="正解（○）"
-          onclick={() => mark(true)}>○</button
+      {#if locked}
+        <p
+          class="flex min-h-14 items-center gap-2 rounded-2xl border-2 border-red-600 bg-red-50 px-4 text-lg font-bold text-red-700"
+          data-testid="gave-up"
         >
-        <button
-          class="min-h-14 min-w-24 rounded-2xl border-2 text-3xl font-bold {current ===
-          false
-            ? 'border-red-700 bg-red-600 text-white'
-            : 'border-red-600 bg-white text-red-700'}"
-          aria-pressed={current === false}
-          aria-label="不正解（×）"
-          onclick={() => mark(false)}>×</button
-        >
-      </div>
+          <span class="text-3xl" aria-hidden="true">×</span>分からない
+        </p>
+      {:else}
+        <div class="flex gap-3">
+          <button
+            class="min-h-14 min-w-24 rounded-2xl border-2 text-3xl font-bold {current ===
+            true
+              ? 'border-emerald-700 bg-emerald-600 text-white'
+              : 'border-emerald-600 bg-white text-emerald-700'}"
+            aria-pressed={current === true}
+            aria-label="正解（○）"
+            onclick={() => mark(true)}>○</button
+          >
+          <button
+            class="min-h-14 min-w-24 rounded-2xl border-2 text-3xl font-bold {current ===
+            false
+              ? 'border-red-700 bg-red-600 text-white'
+              : 'border-red-600 bg-white text-red-700'}"
+            aria-pressed={current === false}
+            aria-label="不正解（×）"
+            onclick={() => mark(false)}>×</button
+          >
+        </div>
+      {/if}
+      <!-- peek は下の「次の問題」で進むので出さない -->
       <button
-        class={btn.small}
+        class="{btn.small} {peek ? 'invisible' : ''}"
         disabled={index >= reach}
         onclick={() => quiz.goTo(index + 1)}>次へ</button
       >
       <div class="flex w-full justify-end">
-        <button
-          class={btn.primary}
-          disabled={!canFinish || saving}
-          onclick={confirmAll}
-        >
-          {step ? "結果を見る" : "採点を確定"}
-        </button>
+        {#if peek}
+          {#if index < total - 1}
+            <button class={btn.primary} onclick={() => quiz.goTo(index + 1)}
+              >次の問題</button
+            >
+          {:else}
+            <button class={btn.primary} onclick={() => onfinish?.()}
+              >採点へ進む</button
+            >
+          {/if}
+        {:else}
+          <button
+            class={btn.primary}
+            disabled={!canFinish || saving}
+            onclick={confirmAll}
+          >
+            {step ? "結果を見る" : "採点を確定"}
+          </button>
+        {/if}
       </div>
       {#if error}<p class="w-full text-red-700" role="alert">{error}</p>{/if}
     </footer>

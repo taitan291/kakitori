@@ -7,7 +7,9 @@ import {
   goTo,
   grade,
   frontier,
+  giveUp,
   isEach,
+  isGaveUp,
   reveal,
   startQuiz,
   wrongQuestionIds,
@@ -121,5 +123,39 @@ describe("1問ずつ採点する回", () => {
     const r = confirm(finish(s), "t", () => "x");
     expect(r?.attempts.map((a) => a.correct)).toEqual([true, false, true]);
     expect(wrongQuestionIds(r!.state)).toEqual(["49-2"]);
+  });
+});
+
+describe("分からない", () => {
+  it("まとめて採点の回: ×で決まり、付け直せない", () => {
+    let s = giveUp(start(), 1);
+    expect(isGaveUp(s, 1)).toBe(true);
+    expect(s.grades).toEqual([null, false, null]);
+    s = finish(s);
+    s = grade(s, 1, true);
+    expect(s.grades[1]).toBe(false);
+    s = grade(grade(s, 0, true), 2, true);
+    expect(canConfirm(s)).toBe(true);
+    expect(wrongQuestionIds(s)).toEqual(["49-2"]);
+  });
+
+  it("1問ずつ採点の回: 答え合わせもしたことになり、先の問題には押せない", () => {
+    const each = startQuiz({
+      sessionId: "s1",
+      mode: "normal",
+      startedAt: "2026-11-17T20:00:00+09:00",
+      questionIds: ["49-1", "49-2", "50-1"],
+      each: true,
+    });
+    expect(giveUp(each, 2)).toBe(each);
+    const s = giveUp(each, 0);
+    expect(s.revealed).toEqual([true, false, false]);
+    expect(s.grades).toEqual([false, null, null]);
+    expect(frontier(s)).toBe(1);
+  });
+
+  it("採点中には押せない", () => {
+    const s = finish(start());
+    expect(giveUp(s, 0)).toBe(s);
   });
 });

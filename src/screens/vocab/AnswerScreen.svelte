@@ -58,6 +58,9 @@
   // 1問ずつ採点する回: 答え合わせをした問題は、その場で採点の画面にする
   const each = $derived(vocabQuiz.each);
   const revealed = $derived(vocabQuiz.revealedAt(index));
+  // 「分からない」を押した問題は、すぐ正しい答えを見せる（まとめて採点の回も）
+  const gaveUp = $derived(vocabQuiz.gaveUpAt(index));
+  const showAnswer = $derived(revealed || gaveUp);
   let box = $state({ w: 0, h: 0 });
   const inkWidth = $derived(
     Math.max(200, Math.min(box.w, (box.h * 0.9) / ENGLISH_ASPECT, 900)),
@@ -66,7 +69,8 @@
   // キーボードのときは、問題が変わるたびに入力欄にカーソルを置く
   $effect(() => {
     void index;
-    if (method === "type" && !revealed) void tick().then(() => input?.focus());
+    if (method === "type" && !showAnswer)
+      void tick().then(() => input?.focus());
   });
 
   function onInputKey(e: KeyboardEvent) {
@@ -108,7 +112,7 @@
 
   function onKey(e: KeyboardEvent) {
     // 答え合わせ中のキーは GradingFrame が受ける
-    if (revealed) return;
+    if (showAnswer) return;
     if (shouldIgnoreKey(e, { allowModifiers: true })) return;
     const shortcut = inkShortcut(e);
     if (shortcut) {
@@ -126,14 +130,18 @@
       vocabQuiz.reveal(index);
     }
   }
+  // 下の3つのボタン（前の問題・分からない・次）。スマホでも1行に収める
+  const navBtn = "px-1! text-base! whitespace-nowrap sm:text-lg!";
 </script>
 
 <svelte:window onkeydown={onKey} />
 
-{#if quiz && word && revealed}
+{#if quiz && word && showAnswer}
   <GradingFrame
     quiz={vocabQuiz}
-    step
+    step={each}
+    peek={!each}
+    onfinish={() => toGrading()}
     onquit={() => (confirmQuit = true)}
     onconfirmed={() => router.go("en/result")}
     class="mx-auto max-w-5xl"
@@ -241,23 +249,30 @@
       </div>
     {/if}
 
-    <div class="flex items-center justify-between gap-2">
+    <div class="grid grid-cols-3 gap-2">
       <button
-        class={btn.secondary}
+        class="{btn.secondary} {navBtn}"
         disabled={index === 0}
         onclick={() => vocabQuiz.goTo(index - 1)}>前の問題</button
       >
+      <button
+        class="{btn.secondary} {navBtn}"
+        onclick={() => vocabQuiz.giveUp(index)}
+        data-testid="dont-know">分からない</button
+      >
       {#if each}
-        <button class={btn.primary} onclick={() => vocabQuiz.reveal(index)}
-          >答え合わせ</button
+        <button
+          class="{btn.primary} {navBtn}"
+          onclick={() => vocabQuiz.reveal(index)}>答え合わせ</button
         >
       {:else if isLast}
-        <button class={btn.primary} onclick={() => toGrading()}
+        <button class="{btn.primary} {navBtn}" onclick={() => toGrading()}
           >採点へ進む</button
         >
       {:else}
-        <button class={btn.primary} onclick={() => vocabQuiz.goTo(index + 1)}
-          >次の問題</button
+        <button
+          class="{btn.primary} {navBtn}"
+          onclick={() => vocabQuiz.goTo(index + 1)}>次の問題</button
         >
       {/if}
     </div>
