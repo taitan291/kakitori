@@ -137,6 +137,16 @@
         ? "オンにした問題から先に選び、足りない分は残りから選びます。"
         : "オフのときは範囲の中から均等に選びます。"}
     </p>
+    <div class="mt-4 border-t border-stone-200 pt-3">
+      {@render toggle(settings.value.gradeEach, "1問ずつ採点する", () =>
+        settings.update({ gradeEach: !settings.value.gradeEach }),
+      )}
+      <p class="mt-1 text-sm text-stone-500">
+        {settings.value.gradeEach
+          ? "1問書くたびに「答え合わせ」で正しい漢字を見て、その場で○×を付けます。"
+          : "全部書いてから、最後にまとめて採点します。"}
+      </p>
+    </div>
   </section>
 
   <div class="flex justify-end">

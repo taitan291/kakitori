@@ -19,6 +19,7 @@ import {
   type VocabDraft,
 } from "../../storage/vocab/drafts-repo";
 import { HandwrittenQuiz, type BaseDraft } from "../handwritten-quiz.svelte";
+import { settings } from "../settings.svelte";
 import { vocabHistory } from "./history.svelte";
 import { vocabResult } from "./result.svelte";
 import { vocabSettings } from "./settings.svelte";
@@ -61,6 +62,8 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     this.begin({
       questionIds: numbers.map(String),
       mode: review ? "review" : "normal",
+      // 紙面に書く小テストは最後にまとめて採点する
+      each: !sheet && settings.value.gradeEach,
     });
     this.range = range;
     this.paperMode = paper.mode;
@@ -133,10 +136,10 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
    * C（意味）で訳と一致しなかったものは付けずに残す
    */
   protected override afterFinish(q: QuizState): QuizState {
-    q.questionIds.forEach((id, i) => {
-      if (this.methods[i] !== "type") return;
-      const w = vocabWords.get(id);
-      const g = w ? autoGrade(w, this.kindAt(i), this.typed[i] ?? "") : false;
+    q.questionIds.forEach((_, i) => {
+      // 1問ずつ採点した回などで、もう ○× が付いている問題はそのまま
+      if (q.grades[i] !== null) return;
+      const g = this.autoGradeAt(i);
       if (g !== null) q = grade(q, i, g);
     });
     // まだ○×のない最初の問題から採点する（全部付いていれば1問目）
@@ -147,6 +150,13 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
         q.grades.findIndex((g) => g === null),
       ),
     );
+  }
+
+  /** キーボードで答えた問題の自動の ○×（判定できなければ null。手書きは null） */
+  protected autoGradeAt(i: number): boolean | null {
+    if (this.methods[i] !== "type") return null;
+    const w = vocabWords.get(this.quiz?.questionIds[i] ?? "");
+    return w ? autoGrade(w, this.kindAt(i), this.typed[i] ?? "") : false;
   }
 
   protected async commit(r: ConfirmResult) {

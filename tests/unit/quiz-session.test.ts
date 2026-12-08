@@ -6,6 +6,9 @@ import {
   finish,
   goTo,
   grade,
+  frontier,
+  isEach,
+  reveal,
   startQuiz,
   wrongQuestionIds,
 } from "../../src/domain/quiz-session";
@@ -71,5 +74,52 @@ describe("出題の状態遷移", () => {
         questionIds: [],
       }),
     ).toThrow();
+  });
+});
+
+describe("1問ずつ採点する回", () => {
+  const each = () =>
+    startQuiz({
+      sessionId: "s1",
+      mode: "normal",
+      startedAt: "2026-12-08T09:00:00+09:00",
+      questionIds: ["49-1", "49-2", "50-1"],
+      each: true,
+    });
+
+  it("each を付けたときだけ revealed を持つ", () => {
+    expect(isEach(each())).toBe(true);
+    expect(isEach(start())).toBe(false);
+    expect(each().revealed).toEqual([false, false, false]);
+  });
+
+  it("答え合わせした問題だけ、解答中に○×を付けられる", () => {
+    let s = each();
+    expect(grade(s, 0, true).grades[0]).toBeNull();
+    s = reveal(s, 0);
+    s = grade(s, 0, true);
+    expect(s.grades[0]).toBe(true);
+    expect(s.phase).toBe("answering");
+    // ふつうの回は解答中に○×を付けられない
+    expect(grade(start(), 0, true).grades[0]).toBeNull();
+  });
+
+  it("まだ○×のない最初の問題より先には進めず、答え合わせもできない", () => {
+    let s = each();
+    expect(goTo(s, 2).index).toBe(0);
+    expect(reveal(s, 1).revealed).toEqual([false, false, false]);
+    s = grade(reveal(s, 0), 0, false);
+    expect(frontier(s)).toBe(1);
+    expect(goTo(s, 2).index).toBe(1);
+    expect(goTo(s, 0).index).toBe(0);
+  });
+
+  it("全問に○×が付いたら finish して確定できる", () => {
+    let s = each();
+    for (let i = 0; i < 3; i++) s = grade(reveal(s, i), i, i !== 1);
+    expect(frontier(s)).toBe(2);
+    const r = confirm(finish(s), "t", () => "x");
+    expect(r?.attempts.map((a) => a.correct)).toEqual([true, false, true]);
+    expect(wrongQuestionIds(r!.state)).toEqual(["49-2"]);
   });
 });

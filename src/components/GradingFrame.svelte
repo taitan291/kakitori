@@ -12,21 +12,41 @@
    * 上に何問目かと○×の一覧、下に 前へ・○・×・次へ・採点を確定。
    * 真ん中（正しい答えと自分の手書き）は各画面が children で渡す。
    * キー: o / 1 = ○、x / 2 = ×、← → で前後。
+   * step のときは、1問ずつ採点する回の答え合わせ（解答の途中）。まだ答えていない先の問題には進めず、
+   * 全問に ○× が付いたら「結果を見る」で確定する。
    */
   interface Props {
     quiz: HandwrittenQuiz<BaseDraft>;
     /** 採点を確定して記録したあと（結果画面へ進む） */
     onconfirmed: () => void;
+    /** 1問ずつ採点する回の答え合わせとして出す */
+    step?: boolean;
+    /** 中断のボタンを押したとき（step のときだけ出す） */
+    onquit?: () => void;
     /** 一番外の枠に足すクラス（幅の上限など） */
     class?: string;
     children: Snippet;
   }
-  let { quiz, onconfirmed, class: cls = "", children }: Props = $props();
+  let {
+    quiz,
+    onconfirmed,
+    step = false,
+    onquit,
+    class: cls = "",
+    children,
+  }: Props = $props();
 
   const shown = $derived(quiz.quiz);
   const index = $derived(shown?.index ?? 0);
   const total = $derived(shown?.questionIds.length ?? 0);
   const current = $derived(shown?.grades[index] ?? null);
+  // step のとき、行ける一番先の問題（まだ ○× のない最初の問題）
+  const reach = $derived.by(() => {
+    if (!step || !shown) return total - 1;
+    const i = shown.grades.findIndex((g) => g === null);
+    return i === -1 ? total - 1 : i;
+  });
+  const canFinish = $derived(step ? quiz.allGraded : quiz.canConfirm);
   let saving = $state(false);
   let error = $state("");
 
@@ -47,7 +67,7 @@
     saving = true;
     error = "";
     try {
-      if (await quiz.confirm()) onconfirmed();
+      if (await (step ? quiz.confirmEach() : quiz.confirm())) onconfirmed();
     } catch (e) {
       error = `保存できませんでした: ${e instanceof Error ? e.message : String(e)}`;
     } finally {
@@ -72,14 +92,18 @@
   >
     <header class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <h1 class="text-lg font-bold">自己採点</h1>
+        {#if step && onquit}
+          <button class={btn.small} onclick={onquit}>中断</button>
+        {/if}
+        <h1 class="text-lg font-bold">{step ? "答え合わせ" : "自己採点"}</h1>
         <span class="text-lg" data-testid="progress">{index + 1} / {total}</span
         >
       </div>
       <nav class="flex flex-wrap gap-1" aria-label="問題の一覧">
         {#each shown.grades as g, i (i)}
           <button
-            class="size-9 rounded-full border text-sm {i === index
+            class="size-9 rounded-full border text-sm disabled:opacity-40 {i ===
+            index
               ? 'ring-2 ring-stone-900'
               : ''} {g === true
               ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
@@ -91,6 +115,7 @@
               : g === false
                 ? '（×）'
                 : ''}"
+            disabled={i > reach}
             onclick={() => quiz.goTo(i)}
             >{g === true ? "○" : g === false ? "×" : i + 1}</button
           >
@@ -130,16 +155,16 @@
       </div>
       <button
         class={btn.small}
-        disabled={index === total - 1}
+        disabled={index >= reach}
         onclick={() => quiz.goTo(index + 1)}>次へ</button
       >
       <div class="flex w-full justify-end">
         <button
           class={btn.primary}
-          disabled={!quiz.canConfirm || saving}
+          disabled={!canFinish || saving}
           onclick={confirmAll}
         >
-          採点を確定
+          {step ? "結果を見る" : "採点を確定"}
         </button>
       </div>
       {#if error}<p class="w-full text-red-700" role="alert">{error}</p>{/if}

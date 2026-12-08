@@ -7,6 +7,7 @@ import {
   type Draft,
 } from "../../storage/kanji/drafts-repo";
 import { HandwrittenQuiz, type BaseDraft } from "../handwritten-quiz.svelte";
+import { settings } from "../settings.svelte";
 import { history } from "./history.svelte";
 
 /**
@@ -21,7 +22,12 @@ class KanjiQuiz extends HandwrittenQuiz<Draft> {
   }
 
   async start(questionIds: QuestionId[], mode: Mode, range?: RangeSpec) {
-    this.begin({ questionIds, mode, ...(range ? { range } : {}) });
+    this.begin({
+      questionIds,
+      mode,
+      ...(range ? { range } : {}),
+      each: settings.value.gradeEach,
+    });
     await this.saveNow();
   }
 
@@ -42,6 +48,9 @@ class KanjiQuiz extends HandwrittenQuiz<Draft> {
   }
   protected restoreExtras() {}
   protected resetExtras() {}
+  protected autoGradeAt() {
+    return null;
+  }
 }
 
 export const kanjiQuiz = new KanjiQuiz();
