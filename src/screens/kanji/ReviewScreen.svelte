@@ -8,7 +8,7 @@
   import { pickReview, resolveCount } from "../../domain/picker";
   import {
     allRoundsRange,
-    describeRange,
+    compactRange,
     resolveRange,
   } from "../../domain/kanji/range";
   import type { RangeSpec } from "../../domain/types";
@@ -107,7 +107,7 @@
         onchange={(r) => (chosen = r)}
       />
       <p class="mt-4 text-stone-600">
-        範囲: {describeRange(range)} ／
+        範囲: {compactRange(range)} ／
         <strong data-testid="range-count">{entries.length}</strong> 問
       </p>
     </section>

@@ -11,7 +11,7 @@
   } from "../../domain/kanji/practice";
   import {
     allRoundsRange,
-    describeRange,
+    compactRange,
     resolveRange,
   } from "../../domain/kanji/range";
   import { shuffle } from "../../domain/random";
@@ -201,7 +201,7 @@
   </div>
   <details class="text-sm" data-testid="practice-range" bind:open={rangeOpen}>
     <summary class="min-h-9 cursor-pointer py-1">
-      範囲: {describeRange(range)}（{list.length}問）
+      範囲: {compactRange(range)}（{list.length}問）
     </summary>
     <div class="mt-2 rounded-xl border border-stone-200 bg-white p-3">
       <RangePicker

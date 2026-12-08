@@ -12,7 +12,7 @@
   } from "../../domain/picker";
   import { listRounds } from "../../domain/kanji/questions";
   import {
-    describeRange,
+    compactRange,
     resolveRange,
     restoreRange,
   } from "../../domain/kanji/range";
@@ -82,7 +82,7 @@
       onchange={(r) => (chosen = r)}
     />
     <p class="mt-4 text-stone-600">
-      範囲: {describeRange(range)} ／
+      範囲: {compactRange(range)} ／
       <strong data-testid="range-count">{ids.length}</strong> 問
     </p>
   </section>
