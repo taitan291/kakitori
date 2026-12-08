@@ -34,7 +34,7 @@ test("間違えた問題を、漢字を見たり隠したりしながら練習�
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
 
   // 練習は記録に残らない
-  await page.getByRole("link", { name: "戻る" }).click();
+  await page.getByRole("button", { name: "戻る" }).click();
   await expect(page.getByTestId("review-count")).toHaveText("1");
   await expect(page.getByText("これまでの解答: 1 問")).toBeVisible();
 });

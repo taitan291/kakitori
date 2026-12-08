@@ -246,8 +246,10 @@
     <!-- 1段目: 中断・PDF・採点へ。2段目: 道具。いちばん下: 拡大・縮小のバー（指が届きやすい所） -->
     <div class="flex items-center gap-1.5 px-2 sm:gap-2 sm:px-3">
       <button
-        class="{btn.small} shrink-0 px-2 whitespace-nowrap"
-        onclick={() => (confirmQuit = true)}>中断</button
+        class="{btn.small} shrink-0 px-0"
+        aria-label="中断"
+        title="中断"
+        onclick={() => (confirmQuit = true)}><Icon name="close" /></button
       >
       <span class="font-bold max-md:hidden">小テスト {total}問</span>
       <details class="relative" bind:open={menuOpen}>

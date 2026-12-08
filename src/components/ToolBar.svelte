@@ -23,15 +23,12 @@
   const off = "border-stone-300 bg-white text-stone-800";
 </script>
 
-{#snippet item(icon: IconName, label: string, shortLabel: string)}
+{#snippet item(icon: IconName, label: string)}
   <Icon name={icon} class="size-6" />
-  <span class="@max-md:hidden">{label}</span><span
-    class="@md:hidden"
-    aria-hidden="true">{shortLabel}</span
-  >
+  <span aria-hidden="true">{label}</span>
 {/snippet}
 
-<!-- 置き場所の幅が狭いとき（スマホ、横向きの右の列）はアイコンの下に短い名前 -->
+<!-- 名前はどの幅でも同じ短い名前（2026-12-08 ユーザー要望「統一感」）。置き場所の幅が狭いとき（スマホ、横向きの右の列）はアイコンの下に出す -->
 <div class="@container">
   <div
     class="flex flex-wrap gap-2 @max-md:gap-1.5"
@@ -44,7 +41,7 @@
       aria-label="ペン"
       onclick={() => onTool("pen")}
     >
-      {@render item("pen", "ペン", "ペン")}
+      {@render item("pen", "ペン")}
     </button>
     <button
       class="{base} {tool === 'eraser' && !handOn ? on : off}"
@@ -52,7 +49,7 @@
       aria-label="消しゴム"
       onclick={() => onTool("eraser")}
     >
-      {@render item("eraser", "消しゴム", "消す")}
+      {@render item("eraser", "消す")}
     </button>
     {#if hand}
       <button
@@ -62,7 +59,7 @@
         title="紙面を動かす（2本指でも動かせる）"
         onclick={hand.toggle}
       >
-        {@render item("hand", "移動", "移動")}
+        {@render item("hand", "移動")}
       </button>
     {/if}
     <button
@@ -72,7 +69,7 @@
       title="1つ戻す（Ctrl/⌘+Z）"
       onclick={onUndo}
     >
-      {@render item("undo", "1つ戻す", "戻す")}
+      {@render item("undo", "戻す")}
     </button>
     <button
       class="{base} {off}"
@@ -81,10 +78,10 @@
       title="やり直す（Ctrl/⌘+Shift+Z）"
       onclick={onRedo}
     >
-      {@render item("redo", "やり直す", "やり直す")}
+      {@render item("redo", "やり直す")}
     </button>
     <button class="{base} {off}" aria-label="全部消す" onclick={onClear}>
-      {@render item("clear", "全部消す", "全消去")}
+      {@render item("clear", "全消去")}
     </button>
   </div>
 </div>

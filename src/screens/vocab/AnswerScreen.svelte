@@ -21,6 +21,8 @@
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
+  import QuizNav from "../../components/QuizNav.svelte";
+  import QuizTop from "../../components/QuizTop.svelte";
   import TestPrompt from "./TestPrompt.svelte";
   import CorrectAnswer from "./CorrectAnswer.svelte";
   import OwnAnswer from "./OwnAnswer.svelte";
@@ -130,8 +132,6 @@
       vocabQuiz.reveal(index);
     }
   }
-  // 下の3つのボタン（前の問題・分からない・次）。スマホでも1行に収める
-  const navBtn = "px-1! text-base! whitespace-nowrap sm:text-lg!";
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -160,14 +160,13 @@
     class="mx-auto flex h-dvh max-w-5xl flex-col gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
   >
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div class="flex shrink-0 items-center gap-3">
-        <button class={btn.small} onclick={() => (confirmQuit = true)}
-          >中断</button
-        >
-        <span class="text-lg font-bold" data-testid="progress"
-          >{index + 1} / {total}</span
-        >
-        <span class="text-sm text-stone-500">No.{word.n}</span>
+      <div class="min-w-64 flex-1">
+        <QuizTop
+          onquit={() => (confirmQuit = true)}
+          current={index + 1}
+          {total}
+          sub="No.{word.n}"
+        />
       </div>
       <div
         class="flex shrink-0 rounded-xl border border-stone-300 bg-white p-1"
@@ -249,33 +248,21 @@
       </div>
     {/if}
 
-    <div class="grid grid-cols-3 gap-2">
-      <button
-        class="{btn.secondary} {navBtn}"
-        disabled={index === 0}
-        onclick={() => vocabQuiz.goTo(index - 1)}>前の問題</button
-      >
-      <button
-        class="{btn.secondary} {navBtn}"
-        onclick={() => vocabQuiz.giveUp(index)}
-        data-testid="dont-know">分からない</button
-      >
-      {#if each}
-        <button
-          class="{btn.primary} {navBtn}"
-          onclick={() => vocabQuiz.reveal(index)}>答え合わせ</button
-        >
-      {:else if isLast}
-        <button class="{btn.primary} {navBtn}" onclick={() => toGrading()}
-          >採点へ進む</button
-        >
-      {:else}
-        <button
-          class="{btn.primary} {navBtn}"
-          onclick={() => vocabQuiz.goTo(index + 1)}>次の問題</button
-        >
-      {/if}
-    </div>
+    <QuizNav
+      onprev={() => vocabQuiz.goTo(index - 1)}
+      prevDisabled={index === 0}
+      ondontknow={() => vocabQuiz.giveUp(index)}
+      main={each
+        ? { label: "答え合わせ", onclick: () => vocabQuiz.reveal(index) }
+        : isLast
+          ? { label: "採点へ進む", onclick: () => toGrading() }
+          : {
+              label: "次",
+              aria: "次の問題",
+              arrow: true,
+              onclick: () => vocabQuiz.goTo(index + 1),
+            }}
+    />
     {#if vocabQuiz.saveError}
       <p class="text-sm text-red-700" role="alert">
         保存できませんでした: {vocabQuiz.saveError}

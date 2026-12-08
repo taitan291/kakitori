@@ -33,8 +33,11 @@
   import { launcher } from "../../state/launcher.svelte";
   import { practicePlan } from "../../state/kanji/practice-plan.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
+  import { router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
+  import QuizNav from "../../components/QuizNav.svelte";
+  import QuizTop from "../../components/QuizTop.svelte";
 
   /**
    * 練習。例文と正しい漢字を見ながら書く。漢字は隠したり出したりできる。
@@ -68,14 +71,17 @@
     review: {
       note: "これから復習する問題を練習してから、復習を始めます",
       finish: "練習を終えて復習を始める",
+      short: "復習へ",
     },
     retry: {
       note: "この回で間違えた問題を練習してから、もう一度解きます",
       finish: "練習を終えてもう一度解く",
+      short: "もう一度",
     },
     weak: {
       note: "苦手な漢字を練習してから、その漢字で出題します",
       finish: "練習を終えて出題する",
+      short: "出題へ",
     },
   } as const;
   onDestroy(() => practicePlan.clear());
@@ -210,17 +216,13 @@
 {#if question}
   <AnswerLayout>
     {#snippet header()}
-      <div class="space-y-1">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <a href="#/kanji" class={btn.small}>戻る</a>
-          <h1 class="font-bold [@media(max-height:500px)]:hidden">練習</h1>
-          <span class="text-lg font-bold" data-testid="progress"
-            >{index + 1} / {list.length}</span
-          >
-          <span class="text-sm text-stone-500"
-            >第{question.round}回 {question.number}番</span
-          >
-        </div>
+      <QuizTop
+        onquit={() => router.go("home")}
+        quitLabel="戻る"
+        current={index + 1}
+        total={list.length}
+        sub="練習・第{question.round}回 {question.number}番"
+      >
         {#if plan}
           <p class="text-sm text-stone-600" data-testid="practice-plan">
             {PLAN_TEXT[plan.kind].note}
@@ -228,7 +230,7 @@
         {:else}
           {@render sourcePicker()}
         {/if}
-      </div>
+      </QuizTop>
     {/snippet}
     {#snippet tools()}
       <ToolBar
@@ -294,24 +296,24 @@
       {/key}
     {/snippet}
     {#snippet nav()}
-      <div class="flex items-center justify-between gap-2">
-        <button
-          class={btn.secondary}
-          disabled={index === 0}
-          onclick={() => goTo(index - 1)}>前の問題</button
-        >
-        {#if plan && index >= list.length - 1}
-          <button class={btn.primary} onclick={finishAndRetry}
-            >{PLAN_TEXT[plan.kind].finish}</button
-          >
-        {:else}
-          <button
-            class={btn.primary}
-            disabled={index >= list.length - 1}
-            onclick={() => goTo(index + 1)}>次の問題</button
-          >
-        {/if}
-      </div>
+      <QuizNav
+        onprev={() => goTo(index - 1)}
+        prevDisabled={index === 0}
+        main={plan && index >= list.length - 1
+          ? {
+              label: PLAN_TEXT[plan.kind].short,
+              aria: PLAN_TEXT[plan.kind].finish,
+              arrow: true,
+              onclick: finishAndRetry,
+            }
+          : {
+              label: "次",
+              aria: "次の問題",
+              arrow: true,
+              disabled: index >= list.length - 1,
+              onclick: () => goTo(index + 1),
+            }}
+      />
     {/snippet}
   </AnswerLayout>
 {:else}
