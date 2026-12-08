@@ -60,11 +60,11 @@ npm run pages:dev                # http://localhost:8788
 - ビルドコマンドは `npm run build`、出力先は `dist`。
 - Pages の変数とシークレット（本番とプレビューの両方）:
 
-| 名前                          | 用途                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `AUTH_PASSWORD`               | ログインのパスワード                                                    |
-| `AUTH_SECRET`                 | ログイン Cookie の署名用の秘密の値                                      |
-| `KANJI_DATA_TAKEN`            | `kakitori-data` を読むための GitHub トークン（Contents の読み取りだけ） |
+| 名前               | 用途                                                                    |
+| ------------------ | ----------------------------------------------------------------------- |
+| `AUTH_PASSWORD`    | ログインのパスワード                                                    |
+| `AUTH_SECRET`      | ログイン Cookie の署名用の秘密の値                                      |
+| `KANJI_DATA_TAKEN` | `kakitori-data` を読むための GitHub トークン（Contents の読み取りだけ） |
 
 設定の手順は [docs/cloudflare-setup.md](docs/cloudflare-setup.md) を参照してください。
 
