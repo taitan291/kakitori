@@ -534,3 +534,33 @@ test("単語一覧: 発音記号と、英単語・例文の読み上げ", async 
     apple.getByRole("button", { name: "英単語を読み上げる" }),
   ).toBeVisible();
 });
+
+test("1問ずつ採点: キーボードの答えは答え合わせで自動で○×が付き、大文字小文字を区別する", async ({
+  page,
+}) => {
+  await setRange(page, 1, 2);
+  await page.getByLabel(/書いて答えるテストを1問ずつ採点する/).check();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 2");
+
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  const prompt = await page.locator("main, body").first().innerText();
+  const answer = prompt.includes("りんご") ? "apple" : "book";
+  // 大文字で始めると×
+  await page.getByLabel("1問目の答え").fill(answer.toUpperCase());
+  await page.getByLabel("1問目の答え").press("Enter");
+  await expect(page.getByRole("heading", { name: "答え合わせ" })).toBeVisible();
+  await expect(page.getByTestId("question-answer")).toContainText("問題");
+  await expect(page.getByTestId("correct-word")).toHaveText(answer);
+  await expect(page.getByRole("button", { name: "1問目（×）" })).toBeVisible();
+  await page.getByRole("button", { name: "次へ" }).click();
+
+  await expect(page.getByTestId("progress")).toHaveText("2 / 2");
+  await page
+    .getByLabel("2問目の答え")
+    .fill(answer === "apple" ? "book" : "apple");
+  await page.getByRole("button", { name: "答え合わせ" }).click();
+  await expect(page.getByRole("button", { name: "2問目（○）" })).toBeVisible();
+  await page.getByRole("button", { name: "結果を見る" }).click();
+  await expect(page.getByTestId("score")).toHaveText(/1\s*\/\s*2/);
+});

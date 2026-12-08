@@ -20,6 +20,8 @@ export interface Settings {
   lastKnownRounds: number[] | null;
   /** 最後に選んだ問題数。0 は「すべて」 */
   lastCount: number;
+  /** 書いて答える回（漢字の出題・英単語のテスト（書く））を、1問ずつその場で採点する */
+  gradeEach: boolean;
 }
 
 const KEY = "kanji-study:settings";
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastRange: null,
   lastKnownRounds: null,
   lastCount: 10,
+  gradeEach: false,
 };
 
 /** 読めない・壊れているときは初期値に戻す */
@@ -68,6 +71,10 @@ export function loadSettings(
       v.lastCount >= 0
         ? Math.floor(v.lastCount)
         : DEFAULT_SETTINGS.lastCount,
+    gradeEach:
+      typeof v.gradeEach === "boolean"
+        ? v.gradeEach
+        : DEFAULT_SETTINGS.gradeEach,
   };
 }
 

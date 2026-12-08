@@ -4,6 +4,7 @@ import {
   blankInfo,
   makeChoices,
   normalizeAnswer,
+  normalizeTyped,
   partOfSpeech,
   type Word,
 } from "./words";
@@ -183,7 +184,7 @@ export function autoGrade(
   const v = typed.trim();
   if (!v) return false;
   if (kind !== "tmean")
-    return normalizeAnswer(v) === normalizeAnswer(expectedAnswer(w, kind));
+    return normalizeTyped(v) === normalizeTyped(expectedAnswer(w, kind));
   const t = coreJa(v);
   if (!t) return false;
   return meaningList(w.ja).some((m) => coreJa(m) === t) ? true : null;

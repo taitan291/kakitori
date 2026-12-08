@@ -1,10 +1,14 @@
 import {
+  allGraded,
   blankIndices,
   canConfirm,
   confirm,
   finish,
   goTo,
   grade,
+  isEach,
+  isRevealed,
+  reveal,
   startQuiz,
   type ConfirmResult,
   type QuizState,
@@ -64,6 +68,8 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   protected abstract restoreExtras(draft: D): void;
   /** 各教科だけの項目を空にする */
   protected abstract resetExtras(): void;
+  /** i 問目を自動で判定できれば ○(true) / ×(false)、できなければ null（英単語のキーボードの答え） */
+  protected abstract autoGradeAt(index: number): boolean | null;
   /** 確定のあとも回を残して結果画面で使うか（漢字は残す、英単語は結果を別に持つ） */
   protected readonly keepConfirmed: boolean = false;
 
@@ -72,6 +78,19 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   /** 今の回の段階（画面の切り替えに使う） */
   get step(): QuizStep {
     return this.quiz?.phase ?? "none";
+  }
+
+  /** 1問ずつ採点する回か */
+  get each(): boolean {
+    return this.quiz ? isEach(this.quiz) : false;
+  }
+
+  /** 1問ずつ採点する回で、i 問目の答え合わせをしたか */
+  revealedAt = (i: number) => (this.quiz ? isRevealed(this.quiz, i) : false);
+
+  /** 全問に ○× が付いたか */
+  get allGraded(): boolean {
+    return this.quiz ? allGraded(this.quiz) : false;
   }
 
   async checkPending() {
@@ -92,7 +111,7 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
     await this.#store.remove();
   }
 
-  /** 新しい回を始める（前の回の保存は上書きする） */
+  /** 新しい回を始める（前の回の保存は上書きする）。each は1問ずつ採点するか */
   protected begin(o: Omit<StartOptions, "sessionId" | "startedAt">) {
     this.cancelTimer();
     this.pending = null;
@@ -121,6 +140,24 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   /** i 問目に答えたか（英単語はキーボードの答えも見る） */
   protected isAnswered(i: number): boolean {
     return this.hasInkAt(i);
+  }
+
+  /** 1問ずつ採点する回で、i 問目の答え合わせをする */
+  reveal(index: number) {
+    if (!this.quiz) return;
+    const next = reveal(this.quiz, index);
+    if (next === this.quiz) return;
+    // キーボードの答えなど、自動で判定できるものは ○× を付けておく（付け直せる）
+    const g = this.autoGradeAt(index);
+    this.quiz = g === null ? next : grade(next, index, g);
+    this.scheduleSave();
+  }
+
+  /** 1問ずつ採点する回を、全問に ○× が付いたあとで確定する（採点画面は通らない） */
+  async confirmEach(): Promise<boolean> {
+    if (!this.quiz || !this.each || !allGraded(this.quiz)) return false;
+    this.quiz = finish(this.quiz);
+    return this.confirm();
   }
 
   /** 解答を終えて採点に進む */

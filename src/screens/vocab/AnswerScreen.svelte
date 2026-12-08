@@ -1,5 +1,6 @@
 <script lang="ts">
   import Dialog from "../../components/Dialog.svelte";
+  import GradingFrame from "../../components/GradingFrame.svelte";
   import { btn } from "../../components/buttons";
   import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
   import HandwritingCanvas from "../../handwriting/HandwritingCanvas.svelte";
@@ -21,6 +22,8 @@
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
   import TestPrompt from "./TestPrompt.svelte";
+  import CorrectAnswer from "./CorrectAnswer.svelte";
+  import OwnAnswer from "./OwnAnswer.svelte";
 
   /**
    * 英単語のテスト（仕様書 13.4）。問題の形は A 語群から選んで書く・B 和訳つきの穴埋め・C 太字の意味。
@@ -52,17 +55,25 @@
       .filter((w) => w !== undefined),
   );
   let input: HTMLInputElement | undefined = $state();
+  // 1問ずつ採点する回: 答え合わせをした問題は、その場で採点の画面にする
+  const each = $derived(vocabQuiz.each);
+  const revealed = $derived(vocabQuiz.revealedAt(index));
+  let box = $state({ w: 0, h: 0 });
+  const inkWidth = $derived(
+    Math.max(200, Math.min(box.w, (box.h * 0.9) / ENGLISH_ASPECT, 900)),
+  );
 
   // キーボードのときは、問題が変わるたびに入力欄にカーソルを置く
   $effect(() => {
     void index;
-    if (method === "type") void tick().then(() => input?.focus());
+    if (method === "type" && !revealed) void tick().then(() => input?.focus());
   });
 
   function onInputKey(e: KeyboardEvent) {
     if (e.key !== "Enter" || e.isComposing) return;
     e.preventDefault();
-    if (isLast) void toGrading();
+    if (each) vocabQuiz.reveal(index);
+    else if (isLast) void toGrading();
     else vocabQuiz.goTo(index + 1);
   }
 
@@ -96,6 +107,8 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    // 答え合わせ中のキーは GradingFrame が受ける
+    if (revealed) return;
     if (shouldIgnoreKey(e, { allowModifiers: true })) return;
     const shortcut = inkShortcut(e);
     if (shortcut) {
@@ -112,7 +125,24 @@
 
 <svelte:window onkeydown={onKey} />
 
-{#if quiz && word}
+{#if quiz && word && revealed}
+  <GradingFrame
+    quiz={vocabQuiz}
+    step
+    onquit={() => (confirmQuit = true)}
+    onconfirmed={() => router.go("en/result")}
+    class="mx-auto max-w-5xl"
+  >
+    <CorrectAnswer {word} {kind} choices={choiceWords} />
+    <div
+      class="flex min-h-0 flex-1 flex-col items-center justify-center"
+      bind:clientWidth={box.w}
+      bind:clientHeight={box.h}
+    >
+      <OwnAnswer {index} width={inkWidth} />
+    </div>
+  </GradingFrame>
+{:else if quiz && word}
   <div
     class="mx-auto flex h-dvh max-w-5xl flex-col gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
   >
@@ -170,15 +200,21 @@
           autocomplete="off"
           autocapitalize="none"
           spellcheck="false"
-          enterkeyhint={isLast ? "done" : "next"}
+          enterkeyhint={isLast || each ? "done" : "next"}
           placeholder={kind === "tmean" ? "意味を日本語で入力" : "英単語を入力"}
           aria-label="{index + 1}問目の答え"
           class="min-h-16 rounded-xl border-2 border-stone-900 bg-white px-4 text-3xl"
         />
         <p class="text-sm text-stone-500">
-          Enter で次の問題へ。{kind === "tmean"
-            ? "訳と同じ言葉なら、採点に進むと自動で○が付きます。"
-            : "打った答えは、採点に進むと自動で○×が付きます。"}
+          {#if each}
+            Enter で答え合わせ。{kind === "tmean"
+              ? "訳と同じ言葉なら、自動で○が付きます。"
+              : "打った答えは、自動で○×が付きます。"}
+          {:else}
+            Enter で次の問題へ。{kind === "tmean"
+              ? "訳と同じ言葉なら、採点に進むと自動で○が付きます。"
+              : "打った答えは、採点に進むと自動で○×が付きます。"}
+          {/if}
         </p>
       </div>
     {:else}
@@ -206,7 +242,11 @@
         disabled={index === 0}
         onclick={() => vocabQuiz.goTo(index - 1)}>前の問題</button
       >
-      {#if isLast}
+      {#if each}
+        <button class={btn.primary} onclick={() => vocabQuiz.reveal(index)}
+          >答え合わせ</button
+        >
+      {:else if isLast}
         <button class={btn.primary} onclick={() => toGrading()}
           >採点へ進む</button
         >

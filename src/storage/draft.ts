@@ -29,8 +29,18 @@ export function sanitizeDraft(value: unknown): Draft | null {
   const index = Number.isInteger(q.index)
     ? Math.min(Math.max(q.index, 0), n - 1)
     : 0;
+  // 1問ずつ採点する回の「答え合わせをしたか」。○× の付いた問題は答え合わせ済みとみなす
+  const revealed = Array.isArray(q.revealed)
+    ? Array.from(
+        { length: n },
+        (_, i) => q.revealed?.[i] === true || grades[i] !== null,
+      )
+    : undefined;
+  const quiz: QuizState = { ...q, grades, index };
+  if (revealed) quiz.revealed = revealed;
+  else delete quiz.revealed;
   return {
-    quiz: { ...q, grades, index },
+    quiz,
     inks: q.questionIds.map((_, i) =>
       sanitizeOps(Array.isArray(d.inks) ? d.inks[i] : undefined),
     ),

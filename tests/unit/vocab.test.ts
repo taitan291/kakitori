@@ -31,6 +31,7 @@ import {
   isTypedCorrect,
   makeChoices,
   normalizeAnswer,
+  normalizeTyped,
   parseWords,
   sentenceParts,
   spellingsByMeaning,
@@ -146,10 +147,17 @@ describe("英単語のデータ", () => {
     expect(normalizeAnswer(" Ａｐｐｌｅ ")).toBe("apple");
   });
 
+  it("キーボードの答えの比べ方は大文字小文字を区別し、全角・空白・’ は無視する", () => {
+    expect(normalizeTyped(" Ａｐｐｌｅ ")).toBe("Apple");
+    expect(normalizeTyped("don’t  stop")).toBe("don't stop");
+  });
+
   it("打った答えは、同じ訳を持つ単語のどれでも正解", () => {
     const list = [w(1), { ...w(2), ja: w(1).ja, en: "ringo" }];
     const sp = spellingsByMeaning(list);
-    expect(isTypedCorrect(w(1), " Apple", sp)).toBe(true);
+    expect(isTypedCorrect(w(1), " apple", sp)).toBe(true);
+    // 大文字小文字は区別する（2026-12-08 ユーザー要望）
+    expect(isTypedCorrect(w(1), "Apple", sp)).toBe(false);
     expect(isTypedCorrect(w(1), "ringo", sp)).toBe(true);
     expect(isTypedCorrect(w(1), "aple", sp)).toBe(false);
     expect(isTypedCorrect(w(1), "", sp)).toBe(false);
@@ -257,9 +265,12 @@ describe("テスト用の問題", () => {
     expect(expectedAnswer(w(10), "tchoose")).toBe("studied");
     expect(expectedAnswer(w(30), "tfill")).toBe("Science");
     expect(expectedAnswer(w(4), "tmean")).toBe("【形】幸せな，うれしい");
-    expect(autoGrade(w(10), "tfill", " Studied ")).toBe(true);
+    expect(autoGrade(w(10), "tfill", " studied ")).toBe(true);
     expect(autoGrade(w(10), "tchoose", "study")).toBe(false);
-    expect(autoGrade(w(30), "tfill", "science")).toBe(true);
+    expect(autoGrade(w(30), "tfill", "Science")).toBe(true);
+    // 大文字小文字は区別する（文頭の語は大文字で始める）
+    expect(autoGrade(w(10), "tfill", "Studied")).toBe(false);
+    expect(autoGrade(w(30), "tfill", "science")).toBe(false);
     expect(autoGrade(w(10), "tfill", "")).toBe(false);
     // C は訳のどれかと同じなら○、違えば自分で採点（null）
     expect(meaningList("【名】答え【動】答える")).toEqual(["答え", "答える"]);

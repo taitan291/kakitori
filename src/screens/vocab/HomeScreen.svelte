@@ -37,6 +37,7 @@
   import { router } from "../../state/router.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
   import { vocabSettings } from "../../state/vocab/settings.svelte";
+  import { settings } from "../../state/settings.svelte";
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
@@ -324,6 +325,21 @@
           vocabSettings.update({ count: n });
       }}
     />
+    <label class="flex min-h-11 items-center gap-3">
+      <input
+        type="checkbox"
+        class="size-5"
+        checked={settings.value.gradeEach}
+        onchange={(e) =>
+          settings.update({ gradeEach: e.currentTarget.checked })}
+      />
+      <span
+        >書いて答えるテストを1問ずつ採点する<span
+          class="block text-sm text-stone-500"
+          >答えるたびにその場で答え合わせ。紙面の小テストは最後にまとめて採点</span
+        ></span
+      >
+    </label>
     {#if withSentence < words.length}
       <p class="text-sm text-stone-500">
         小テスト・テストと、例文を使う練習は、例文に該当の語がある {withSentence}
@@ -432,6 +448,6 @@
 
   <p class="text-sm text-stone-500" data-testid="mode-legend">
     A 空欄＝英文の空欄に入る語、B 和訳＝和訳を見て空欄に入る語、C
-    意味＝太字の語の意味。4択はその場で答え合わせ、書くは手書きかキーボードで答えて最後に採点。
+    意味＝太字の語の意味。4択はその場で答え合わせ、書くは手書きかキーボードで答えて最後に採点（1問ずつ採点にもできます）。
   </p>
 </div>

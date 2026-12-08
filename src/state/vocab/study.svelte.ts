@@ -7,6 +7,7 @@ import {
   isTypedCorrect,
   makeChoices,
   normalizeAnswer,
+  normalizeTyped,
   type Word,
 } from "../../domain/vocab/words";
 import { vocabHistory } from "./history.svelte";
@@ -134,7 +135,7 @@ class VocabStudyState {
     if (!w) return;
     const ok =
       this.mode === "fill"
-        ? v === normalizeAnswer(this.expected())
+        ? normalizeTyped(this.typed) === normalizeTyped(this.expected())
         : isTypedCorrect(w, this.typed, vocabWords.spellings);
     this.typedOk = ok;
     await this.record(ok);
