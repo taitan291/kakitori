@@ -19,12 +19,15 @@ import {
 } from "../../src/domain/vocab/records";
 import {
   wordsSummary,
-  sortWordStats,
   statsByBlock,
   statsByMode,
   statsByWord,
+  vocabItems,
+  vocabSections,
+  weakVocab,
   weakWords,
 } from "../../src/domain/vocab/stats";
+import { triedIds } from "../../src/domain/progress";
 import {
   blankInfo,
   findHits,
@@ -347,9 +350,6 @@ describe("英単語の統計と復習", () => {
     ]);
     expect(wordsSummary(attempts, words)).toMatchObject({ words: 2, total: 3 });
     expect(weakWords(byWord, 2).map((s) => s.n)).toEqual([1]);
-    expect(sortWordStats(byWord, "rate", "asc").map((s) => s.n)).toEqual([
-      150, 1, 2,
-    ]);
   });
   it("復習リストは漢字と同じ計算（別々の回で3回続けて正解で外れる）", () => {
     const r = computeReview(
@@ -530,5 +530,66 @@ describe("画面の URL", async () => {
     expect(routeHash("home")).toBe("#/kanji");
     expect(routeHash("top")).toBe("#/");
     expect(routeHash("en/write")).toBe("#/en/write");
+  });
+});
+
+describe("英単語の統計の行と区切り", () => {
+  const ws = Array.from({ length: 60 }, (_, i) => ({
+    n: i + 1,
+    en: `w${i + 1}`,
+    ja: "訳",
+    ex: "",
+    exja: "",
+    form: "",
+  })) as unknown as Parameters<typeof vocabItems>[0];
+  const attempts = [va(1, false, 1), va(1, false, 2), va(2, true, 1)];
+  const review = computeReview(attempts, 3);
+
+  it("範囲のすべての単語に状態がつき、苦手は最後が×のもの", () => {
+    const items = vocabItems(ws.slice(0, 3), statsByWord(attempts, ws), review);
+    expect(items.map((s) => [s.n, s.status, s.total])).toEqual([
+      [1, "review", 2],
+      [2, "known", 1],
+      [3, "fresh", 0],
+    ]);
+    expect(weakVocab(items, 2).map((s) => s.n)).toEqual([1]);
+  });
+
+  it("番号で選んでいるときは25語ずつ、テストから選んでいるときは選んだ小テスト", () => {
+    const tried = triedIds(attempts);
+    const byNumber = vocabSections(ws, [], null, tried, review);
+    expect(byNumber[0]!.rows.map((r) => r.label)).toEqual([
+      "1〜25",
+      "26〜50",
+      "51〜60",
+    ]);
+    expect(byNumber[0]!.rows[0]!.progress).toMatchObject({
+      total: 25,
+      known: 1,
+      review: 1,
+    });
+    const test = {
+      id: "2026-2-2E",
+      year: 2026,
+      grade: 2,
+      term: "2E",
+      quizzes: [
+        { name: "1", date: "2026-12-08", words: [1, 2, 3] },
+        { name: "2", date: "2026-12-15", words: [4, 5] },
+      ],
+    };
+    const picked = vocabSections(
+      ws.slice(0, 3),
+      [test],
+      { "2026-2-2E": ["1"] },
+      tried,
+      review,
+    );
+    expect(picked).toHaveLength(1);
+    expect(picked[0]!.title).toBe("2026年 2年 後期期末");
+    expect(picked[0]!.rows[0]!.sub).toBe("12/8・1〜3");
+    expect(picked[0]!.rows.map((r) => [r.label, r.ids])).toEqual([
+      ["第1回", ["1", "2", "3"]],
+    ]);
   });
 });

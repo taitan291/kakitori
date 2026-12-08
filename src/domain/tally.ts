@@ -63,14 +63,24 @@ export function tallyByQuestion(
 
 /**
  * 苦手なもの（仕様書 5.3）。minAttempts 回以上解いて間違えたことがあるものを、
- * 正答率の低い順、同率なら間違えた回数の多い順に並べる。それも同じなら tie の順。
+ * 最後の解答が×のものを先に、その中で正答率の低い順、同率なら間違えた回数の多い順に並べる。
+ * それも同じなら tie の順。
  */
-export function pickWeak<T extends QuestionTally>(
-  stats: readonly T[],
-  minAttempts: number,
-  tie: (a: T, b: T) => number,
-): T[] {
+export function pickWeak<
+  T extends Pick<QuestionTally, "total" | "rate" | "wrong" | "history">,
+>(stats: readonly T[], minAttempts: number, tie: (a: T, b: T) => number): T[] {
   return stats
     .filter((s) => s.total >= minAttempts && s.wrong > 0)
-    .sort((a, b) => a.rate - b.rate || b.wrong - a.wrong || tie(a, b));
+    .sort(
+      (a, b) =>
+        Number(lastWrong(b)) - Number(lastWrong(a)) ||
+        a.rate - b.rate ||
+        b.wrong - a.wrong ||
+        tie(a, b),
+    );
+}
+
+/** 最後の解答が×か */
+export function lastWrong(s: Pick<QuestionTally, "history">): boolean {
+  return s.history.length > 0 && !s.history[s.history.length - 1];
 }

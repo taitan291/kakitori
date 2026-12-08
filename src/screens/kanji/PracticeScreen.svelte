@@ -64,6 +64,20 @@
   );
   // 結果画面から来たときの予定（画面を開いたときのものを使い、離れたら消す）
   const plan = practicePlan.current;
+  const PLAN_TEXT = {
+    review: {
+      note: "これから復習する問題を練習してから、復習を始めます",
+      finish: "練習を終えて復習を始める",
+    },
+    retry: {
+      note: "この回で間違えた問題を練習してから、もう一度解きます",
+      finish: "練習を終えてもう一度解く",
+    },
+    weak: {
+      note: "苦手な漢字を練習してから、その漢字で出題します",
+      finish: "練習を終えて出題する",
+    },
+  } as const;
   onDestroy(() => practicePlan.clear());
   const planList = plan
     ? plan.questionIds
@@ -209,9 +223,7 @@
         </div>
         {#if plan}
           <p class="text-sm text-stone-600" data-testid="practice-plan">
-            {plan.kind === "review"
-              ? "これから復習する問題を練習してから、復習を始めます"
-              : "この回で間違えた問題を練習してから、もう一度解きます"}
+            {PLAN_TEXT[plan.kind].note}
           </p>
         {:else}
           {@render sourcePicker()}
@@ -290,9 +302,7 @@
         >
         {#if plan && index >= list.length - 1}
           <button class={btn.primary} onclick={finishAndRetry}
-            >{plan.kind === "review"
-              ? "練習を終えて復習を始める"
-              : "練習を終えてもう一度解く"}</button
+            >{PLAN_TEXT[plan.kind].finish}</button
           >
         {:else}
           <button

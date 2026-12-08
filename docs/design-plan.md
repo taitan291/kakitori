@@ -202,7 +202,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | `picker.ts` | ランダムに選んで並べる。出し方の優先（間違えた問題・まだ解いていない問題）、復習時の優先順位付け | `(候補, 問題数, 乱数)` → 出題順の `QuestionId[]` | 乱数の生成 |
 | `quiz-session.ts` | 1回の出題の状態遷移 | `start → answer(i) → grade(i, ○×) → confirm()` → 確定した `Attempt[]` と `Session` | 手書きのデータ本体、保存 |
 | `review.ts` | 復習リストの計算（仕様書 6.1） | `Attempt[]` → `Map<QuestionId, {streak, wrongCount}>`（卒業した問題は含まない） | 保存された状態 |
-| `kanji/stats.ts`、`vocab/stats.ts` | 漢字ごと・回ごと・全体の集計、苦手な漢字（英単語は単語ごと・100語ごと・モードごと・テストごと）。共通の計算は `tally.ts` | `(Attempt[], Question[], 設定)` → 集計結果 | 表やグラフの描画 |
+| `kanji/stats.ts`、`vocab/stats.ts` | 漢字ごと・回ごと・全体の集計、苦手な漢字、統計の行と回（小テスト）ごとの区切り（英単語は100語ごと・モードごと・テストごとも）。共通の計算は `tally.ts`、「覚えた／復習中／まだ」と夜ごとは `progress.ts` | `(Attempt[], Question[], 設定)` → 集計結果 | 表やグラフの描画 |
 | `backup.ts` | 書き出し用JSONの作成（漢字・英単語で別のファイル）、読み込んだJSONの検査、統合 | `(今の記録, 読み込んだJSON)` → `{merged, added, duplicated}` | ファイルの保存・選択 |
 | `backup-migrations.ts` | 古い `schemaVersion` を新しい形に変換 | v1 → v2 … | — |
 | `config.ts` | 調整できる値の初期値（仕様書 12章） | 定数 | 利用者が変えた値（それは storage/settings） |

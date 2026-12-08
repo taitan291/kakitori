@@ -111,7 +111,10 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   await expect(page.getByTestId("score")).toHaveText(/10\s*\/\s*10/);
 
   await page.goto("/#/en/stats");
-  await page.getByRole("tab", { name: "テストごと" }).click();
+  // 範囲はホームで選んだ小テスト（第1回だけ）
+  await expect(page.getByTestId("stats-known")).toHaveText("10");
+  await expect(page.getByTestId("group-row")).toHaveCount(1);
+  await page.getByText(/^くわしく/).click();
   const table = page
     .getByTestId("vocab-test-stats")
     .filter({ hasText: "2026年 2年 後期中間" });

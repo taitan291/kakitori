@@ -1,4 +1,12 @@
 import { parseQuestionId } from "./questions";
+import { toKatakana } from "./kanji-list";
+import {
+  progressOf,
+  statusOf,
+  type GroupSection,
+  type StatItem,
+} from "../progress";
+import { groupRoundsByTest, testLabel, type KanjiTest } from "../tests";
 import { sortAttempts } from "../review";
 import {
   pickWeak,
@@ -6,7 +14,6 @@ import {
   tally,
   tallyByQuestion,
   type QuestionTally,
-  type SortDir,
   type Tally,
 } from "../tally";
 import type { Attempt, Question, QuestionId } from "../types";
@@ -98,69 +105,80 @@ export function weakQuestions(
   );
 }
 
-export type StatsSortKey = "order" | "rate" | "correct" | "wrong" | "total";
-export type { SortDir };
-
-/**
- * 漢字ごとの統計を並べ替える。items は問題の順に並んでいるものとし、
- * 同じ値どうしは問題の順のまま（安定ソート）。
- */
-export function sortQuestionStats(
-  items: readonly QuestionStats[],
-  key: StatsSortKey,
-  dir: SortDir,
-): QuestionStats[] {
-  const sign = dir === "asc" ? 1 : -1;
-  const indexed = items.map((s, i) => ({ s, i }));
-  indexed.sort((a, b) => {
-    const d = key === "order" ? a.i - b.i : a.s[key] - b.s[key];
-    return d !== 0 ? sign * d : a.i - b.i;
-  });
-  return indexed.map(({ s }) => s);
+/** 統計の1行（漢字）。範囲のすべての問題について作る */
+export interface KanjiItem extends StatItem {
+  question: Question;
 }
 
-export type ResultFilter = "all" | "missed" | "perfect";
-
-export interface StatsFilter {
-  /** 回で絞る。null はすべての回 */
-  round: number | null;
-  /** missed: 間違えたことがある、perfect: 全部正解 */
-  result: ResultFilter;
-  /** 漢字・読み・本文に含まれる文字で探す（空なら絞らない） */
-  query: string;
-}
-
-export const NO_FILTER: StatsFilter = { round: null, result: "all", query: "" };
-
-/** 漢字ごとの統計を絞り込む（並びは変えない） */
-export function filterQuestionStats(
-  items: readonly QuestionStats[],
-  filter: StatsFilter,
-): QuestionStats[] {
-  const query = filter.query.trim();
-  return items.filter((s) => {
-    if (
-      filter.round !== null &&
-      parseQuestionId(s.questionId)?.round !== filter.round
-    )
-      return false;
-    if (filter.result === "missed" && s.wrong === 0) return false;
-    if (filter.result === "perfect" && s.wrong > 0) return false;
-    if (query) {
-      const q = s.question;
-      const text = q ? `${q.kanji} ${q.yomi} ${q.furu}` : "";
-      if (!text.includes(query)) return false;
-    }
-    return true;
+/** 範囲の問題（list の順）を統計の行にする。まだ解いていない問題も入る */
+export function kanjiItems(
+  list: readonly Question[],
+  byQuestion: readonly QuestionStats[],
+  review: ReadonlyMap<QuestionId, unknown>,
+): KanjiItem[] {
+  const stats = new Map(byQuestion.map((s) => [s.questionId, s]));
+  const tried = new Set(stats.keys());
+  return list.map((q) => {
+    const s = stats.get(q.id);
+    return {
+      id: q.id,
+      question: q,
+      status: statusOf(q.id, tried, review),
+      total: s?.total ?? 0,
+      correct: s?.correct ?? 0,
+      wrong: s?.wrong ?? 0,
+      rate: s?.rate ?? 0,
+      history: s?.history ?? [],
+    };
   });
 }
 
-/** 統計に出てくる回（小さい順） */
-export function roundsInStats(items: readonly QuestionStats[]): number[] {
-  const set = new Set<number>();
-  for (const s of items) {
-    const r = parseQuestionId(s.questionId)?.round;
-    if (r !== undefined) set.add(r);
+/** 苦手な漢字（範囲の中。最後が×のものを先に） */
+export function weakKanji(
+  items: readonly KanjiItem[],
+  minAttempts: number,
+): KanjiItem[] {
+  const order = new Map(items.map((s, i) => [s.id, i]));
+  return pickWeak(
+    items,
+    minAttempts,
+    (a, b) => order.get(a.id)! - order.get(b.id)!,
+  );
+}
+
+/** 回ごとの「覚えた」の行を、定期テストごとに区切る（出題範囲・一覧と同じく古いテストが先） */
+export function kanjiSections(
+  list: readonly Question[],
+  tests: readonly KanjiTest[],
+  tried: ReadonlySet<string>,
+  review: ReadonlyMap<QuestionId, unknown>,
+): GroupSection[] {
+  const byRound = new Map<number, string[]>();
+  for (const q of list) {
+    const ids = byRound.get(q.round) ?? [];
+    ids.push(q.id);
+    byRound.set(q.round, ids);
   }
-  return [...set].sort((a, b) => a - b);
+  return groupRoundsByTest([...byRound.keys()], tests).map((g) => ({
+    key: g.test?.id ?? "other",
+    title: g.test ? testLabel(g.test) : tests.length ? "そのほか" : null,
+    rows: g.rounds.map((r) => {
+      const ids = byRound.get(r)!;
+      return {
+        key: String(r),
+        label: `第${r}回`,
+        ids,
+        progress: progressOf(ids, tried, review),
+      };
+    }),
+  }));
+}
+
+/** 1つずつの一覧で探す（漢字・読み・例文・意味。ひらがなでも読みが見つかる） */
+export function matchesKanji(item: KanjiItem, query: string): boolean {
+  if (!query) return true;
+  const q = item.question;
+  return toKatakana(`${q.kanji} ${q.yomi} ${q.furu} ${q.imi}`).includes(
+    toKatakana(query),
+  );
 }

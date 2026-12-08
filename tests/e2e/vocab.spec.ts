@@ -53,8 +53,8 @@ test("B 和訳（書く）: 横長の4本線の欄に書いて、自己採点し
 
   // 統計に出る
   await page.getByRole("link", { name: "統計" }).click();
-  await expect(page.getByTestId("vocab-total")).toHaveText("2");
-  await page.getByRole("tab", { name: "モードごと" }).click();
+  await expect(page.getByTestId("stats-answered")).toHaveText("2");
+  await page.getByText(/^くわしく/).click();
   await expect(
     page.getByRole("cell", { name: "B 和訳（書く）" }),
   ).toBeVisible();
@@ -152,7 +152,7 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
 
   await page.getByRole("button", { name: "英単語のホームへ" }).click();
   await page.getByRole("link", { name: "統計" }).click();
-  await page.getByRole("tab", { name: "モードごと" }).click();
+  await page.getByText(/^くわしく/).click();
   for (const name of ["A 空欄（書く）", "B 和訳（書く）", "C 意味（書く）"])
     await expect(page.getByRole("cell", { name })).toBeVisible();
 });
@@ -284,7 +284,7 @@ test("テスト: 1問ずつ手書きとキーボードを切り替えられ、�
   // 手書きかキーボードかに関係なく、問題の形（B）で記録される
   await page.getByRole("button", { name: "英単語のホームへ" }).click();
   await page.getByRole("link", { name: "統計" }).click();
-  await page.getByRole("tab", { name: "モードごと" }).click();
+  await page.getByText(/^くわしく/).click();
   await expect(
     page.getByRole("cell", { name: "B 和訳（書く）" }),
   ).toBeVisible();
