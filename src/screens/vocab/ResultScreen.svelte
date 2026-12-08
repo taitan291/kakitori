@@ -22,6 +22,11 @@
   /** 英単語の結果（岩英語の結果画面と同じ。仕様書 13.3） */
   const r = $derived(vocabResult.value);
   const total = $derived(r?.numbers.length ?? 0);
+  const summary = $derived.by(() => {
+    const wrong = r?.wrong.length ?? 0;
+    const rate = total ? Math.round(((total - wrong) / total) * 100) : 0;
+    return `正答率 ${rate}%・${wrong ? `${wrong}語を間違えました` : "全問正解です"}`;
+  });
   const wrongWords = $derived(
     (r?.wrong ?? [])
       .map((n) => vocabWords.get(n))
@@ -101,12 +106,7 @@
         {total - r.wrong.length}
         <span class="text-xl text-stone-500">/ {total}</span>
       </p>
-      <p>
-        正答率 {total
-          ? Math.round(((total - r.wrong.length) / total) * 100)
-          : 0}%
-        {r.wrong.length ? `${r.wrong.length}語を間違えました` : "全問正解です"}
-      </p>
+      <p>{summary}</p>
     </div>
 
     {#if wrongWords.length}

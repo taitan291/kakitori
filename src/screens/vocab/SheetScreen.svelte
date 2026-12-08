@@ -19,6 +19,8 @@
   import { router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
+  import { vocabWords } from "../../state/vocab/words.svelte";
+  import { circled, sheetAnswerText } from "../../domain/vocab/sheet";
   import SheetPaper from "./SheetPaper.svelte";
   import { downloadBytes, sheetPdf } from "./sheet-render";
   import { sheetFileName } from "./sheet-make";
@@ -46,11 +48,20 @@
   let pdfBusy = $state(false);
   let menuOpen = $state(false);
   let pdfError = $state("");
+  let dontKnowOpen = $state(false);
 
   const sheet = $derived(vocabQuiz.sheet);
   const ops = $derived(vocabQuiz.pageInk);
   const total = $derived(vocabQuiz.quiz?.questionIds.length ?? 0);
   const size = $derived(Math.max(200, fitWidth * zoom));
+  // 「分からない」を押した問題の正しい答え（紙面に赤で書く）。ほかの問題は空
+  const shownAnswers = $derived(
+    (vocabQuiz.quiz?.questionIds ?? []).map((id, i) => {
+      if (!vocabQuiz.gaveUpAt(i)) return "";
+      const w = vocabWords.get(id);
+      return w ? sheetAnswerText(w, vocabQuiz.kindAt(i)) : "";
+    }),
+  );
 
   $effect(() => {
     if (vocabQuiz.route !== "en/sheet") router.go(vocabQuiz.route, true);
@@ -268,6 +279,34 @@
           {/if}
         </div>
       </details>
+      <!-- 「分からない」（2026-12-08 ユーザー要望）: 問題の番号を押すと×で決め、紙面に正しい答えを赤で書く -->
+      <details class="relative" bind:open={dontKnowOpen}>
+        <summary
+          class="{zoomBtn} cursor-pointer list-none px-2 text-sm whitespace-nowrap [&::-webkit-details-marker]:hidden"
+          data-testid="dont-know">分からない</summary
+        >
+        <div
+          class="absolute left-0 z-20 mt-1 w-64 rounded-xl border border-stone-300 bg-white p-2 shadow-lg max-sm:-left-28"
+        >
+          <p class="mb-2 text-sm text-stone-600">
+            分からない問題を押すと、×にして答えを赤で出します。
+          </p>
+          <div class="grid grid-cols-5 gap-1">
+            {#each vocabQuiz.quiz.questionIds, i (i)}
+              {@const gave = vocabQuiz.gaveUpAt(i)}
+              <button
+                class="min-h-11 rounded-lg border text-lg {gave
+                  ? 'border-red-600 bg-red-50 text-red-700'
+                  : 'border-stone-300 bg-white'}"
+                aria-label="{i + 1}問目を分からないにする"
+                aria-pressed={gave}
+                disabled={gave}
+                onclick={() => vocabQuiz.giveUp(i)}>{circled(i)}</button
+              >
+            {/each}
+          </div>
+        </div>
+      </details>
       <span class="flex-1"></span>
       <button
         class="inline-flex min-h-11 items-center rounded-lg bg-stone-900 px-3 font-bold whitespace-nowrap text-white"
@@ -313,7 +352,7 @@
           style:height="{size * sheet.height}px"
           data-testid="sheet-page"
         >
-          <SheetPaper layout={sheet} />
+          <SheetPaper layout={sheet} answers={shownAnswers} />
           <!-- 答えを書く場所（見えない。自動テストで場所を知るため） -->
           {#each sheet.answers as r, i (i)}
             <div

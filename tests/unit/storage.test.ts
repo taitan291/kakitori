@@ -124,6 +124,23 @@ describe("下書きの検査", () => {
     expect(sanitizeDraft({ quiz: { ...q, mode: "x" } })).toBeNull();
     expect(sanitizeDraft(null)).toBeNull();
   });
+
+  it("「分からない」を押した問題は×のまま読む", () => {
+    const q = quiz();
+    const d = sanitizeDraft({
+      quiz: { ...q, grades: [true, true], gaveUp: [false, true] },
+      inks: [],
+      savedAt: "t",
+    });
+    expect(d?.quiz.grades).toEqual([true, false]);
+    expect(d?.quiz.gaveUp).toEqual([false, true]);
+    const none = sanitizeDraft({
+      quiz: { ...q, gaveUp: [false, false] },
+      inks: [],
+      savedAt: "t",
+    });
+    expect(none?.quiz.gaveUp).toBeUndefined();
+  });
 });
 
 describe("設定", () => {

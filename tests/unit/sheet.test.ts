@@ -79,9 +79,10 @@ describe("紙の小テストの紙面", () => {
     ).toBe(true);
   });
 
-  it("答えの文字は A・B が文中の形、C は品詞を除いた訳", () => {
+  it("答えの文字は A・B が文中の形、C は例文の中の意味", () => {
     expect(sheetAnswerText(w(10), "tfill")).toBe("studied");
-    expect(sheetAnswerText(w(13), "tmean")).toBe("答え / 答える");
+    // 13 answer【名】答え【動】答える。和訳は「この質問の答えがわかりますか」なので名詞の「答え」
+    expect(sheetAnswerText(w(13), "tmean")).toBe("答え");
   });
 
   it("保存した紙面を検査する（問題の数が違えば捨てる）", () => {

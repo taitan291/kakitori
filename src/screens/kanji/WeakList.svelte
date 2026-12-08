@@ -56,6 +56,6 @@
   </ul>
 {:else}
   <p class="text-stone-600">
-    まだありません。{DEFAULT_CONFIG.weakMinAttempts}回以上解いて、間違えたことのある問題がここに並びます。
+    苦手な漢字はまだありません。{DEFAULT_CONFIG.weakMinAttempts}回以上解いて、一度でも間違えた漢字がここに並びます。
   </p>
 {/if}

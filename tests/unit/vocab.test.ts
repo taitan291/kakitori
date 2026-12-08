@@ -55,7 +55,6 @@ import {
   buildPaper,
   examCounts,
   expectedAnswer,
-  meaningList,
 } from "../../src/domain/vocab/paper";
 import {
   MODE_INFO,
@@ -272,14 +271,9 @@ describe("テスト用の問題", () => {
     expect(autoGrade(w(10), "tfill", "Studied")).toBe(false);
     expect(autoGrade(w(30), "tfill", "science")).toBe(false);
     expect(autoGrade(w(10), "tfill", "")).toBe(false);
-    // C は訳のどれかと同じなら○、違えば自分で採点（null）
-    expect(meaningList("【名】答え【動】答える")).toEqual(["答え", "答える"]);
-    expect(meaningList("【形】幸せな，うれしい")).toEqual([
-      "幸せな",
-      "うれしい",
-    ]);
+    // C は例文の中の意味（4 happy の和訳は「うれしかった」）なら○、ほかの訳は×、どれとも違えば自分で採点（null）
     expect(autoGrade(w(4), "tmean", "うれしい")).toBe(true);
-    expect(autoGrade(w(4), "tmean", "幸せ")).toBe(true);
+    expect(autoGrade(w(4), "tmean", "幸せ")).toBe(false);
     expect(autoGrade(w(10), "tmean", "勉強")).toBe(true);
     expect(autoGrade(w(4), "tmean", "楽しい")).toBeNull();
     expect(autoGrade(w(4), "tmean", " ")).toBe(false);

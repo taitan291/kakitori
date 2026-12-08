@@ -8,6 +8,7 @@ import {
   partOfSpeech,
   type Word,
 } from "./words";
+import { gradeMeaning } from "./meaning";
 
 /**
  * テスト用の1回分の問題（仕様書 13.4）。
@@ -153,28 +154,11 @@ export function expectedAnswer(w: Word, kind: TestKind): string {
   return blankInfo(w)?.answer ?? w.en;
 }
 
-/** 訳を、1つずつの意味に分ける（品詞・かっこ・〜を除く） */
-export function meaningList(ja: string): string[] {
-  return ja
-    .normalize("NFKC")
-    .replace(/【[^】]*】/g, ",")
-    .replace(/\([^)]*\)|\[[^\]]*\]|〔[^〕]*〕|《[^》]*》/g, "")
-    .split(/[,、;/・]/)
-    .map((s) => s.replace(/[~〜～…]/g, "").replace(/\s+/g, ""))
-    .filter((s) => s.length > 0);
-}
-
-/** 日本語の比べ方: 空白・終わりの「する・な・に・の・だ」をそろえる */
-const coreJa = (s: string) =>
-  s
-    .normalize("NFKC")
-    .replace(/[\s~〜～…。.]/g, "")
-    .replace(/(する|な|に|の|だ|である)$/, "");
-
 /**
  * キーボードで答えた問題の自動の○×。
  * A・B はつづりが例文の中の形と一致すれば○、違えば×。
- * C は訳のどれかと一致すれば○。一致しなければ null（自分で○×を付ける）。
+ * C は例文の中で使われている意味と一致すれば○、例文に合わないほかの訳なら×、
+ * どの訳とも違えば null（自分で○×を付ける）。gradeMeaning を参照。
  */
 export function autoGrade(
   w: Word,
@@ -185,7 +169,5 @@ export function autoGrade(
   if (!v) return false;
   if (kind !== "tmean")
     return normalizeTyped(v) === normalizeTyped(expectedAnswer(w, kind));
-  const t = coreJa(v);
-  if (!t) return false;
-  return meaningList(w.ja).some((m) => coreJa(m) === t) ? true : null;
+  return gradeMeaning(w, v);
 }

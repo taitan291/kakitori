@@ -553,14 +553,32 @@ test("1問ずつ採点: キーボードの答えは答え合わせで自動で�
   await expect(page.getByTestId("question-answer")).toContainText("問題");
   await expect(page.getByTestId("correct-word")).toHaveText(answer);
   await expect(page.getByRole("button", { name: "1問目（×）" })).toBeVisible();
-  await page.getByRole("button", { name: "次へ" }).click();
+  // Enter で次の問題へ（入力欄にカーソルが戻る）
+  await page.keyboard.press("Enter");
 
   await expect(page.getByTestId("progress")).toHaveText("2 / 2");
-  await page
-    .getByLabel("2問目の答え")
-    .fill(answer === "apple" ? "book" : "apple");
-  await page.getByRole("button", { name: "答え合わせ" }).click();
+  await expect(page.getByLabel("2問目の答え")).toBeFocused();
+  await page.keyboard.type(answer === "apple" ? "book" : "apple");
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "2問目（○）" })).toBeVisible();
-  await page.getByRole("button", { name: "結果を見る" }).click();
+  // 最後の問題は Enter で結果を見る
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("score")).toHaveText(/1\s*\/\s*2/);
+});
+
+test("C 意味（書く）: 例文の中の意味だけが正解。ほかの訳は×で、和訳のその場所を強調する", async ({
+  page,
+}) => {
+  // 4 happy【形】幸せな，うれしい。和訳は「…会えてうれしかった」
+  await setRange(page, 4, 4);
+  await page.getByLabel(/書いて答えるテストを1問ずつ採点する/).check();
+  await page.getByRole("button", { name: /^C 意味（書く）/ }).click();
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  await page.getByLabel("1問目の答え").fill("幸せ");
+  await page.getByLabel("1問目の答え").press("Enter");
+  await expect(page.getByRole("heading", { name: "答え合わせ" })).toBeVisible();
+  await expect(page.getByTestId("correct-word")).toHaveText("うれしい");
+  await expect(page.getByTestId("context-ja")).toHaveText("うれし");
+  await expect(page.getByTestId("all-meanings")).toContainText("幸せな");
+  await expect(page.getByRole("button", { name: "1問目（×）" })).toBeVisible();
 });

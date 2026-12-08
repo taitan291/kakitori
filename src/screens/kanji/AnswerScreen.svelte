@@ -55,6 +55,9 @@
   // 1問ずつ採点する回: 答え合わせをした問題は、その場で採点の画面にする
   const each = $derived(kanjiQuiz.each);
   const revealed = $derived(kanjiQuiz.revealedAt(index));
+  // 「分からない」を押した問題は、すぐ正しい答えを見せる（まとめて採点の回も）
+  const gaveUp = $derived(kanjiQuiz.gaveUpAt(index));
+  const showAnswer = $derived(revealed || gaveUp);
 
   $effect(() => {
     // 回の状態と合わない画面に来たら、合う画面へ移す
@@ -75,7 +78,7 @@
 
   function onKey(e: KeyboardEvent) {
     // 答え合わせ中のキーは GradingFrame が受ける
-    if (revealed) return;
+    if (showAnswer) return;
     if (shouldIgnoreKey(e, { allowModifiers: true })) return;
     const shortcut = inkShortcut(e);
     if (shortcut) {
@@ -87,15 +90,24 @@
     } else if (e.key === "ArrowRight") kanjiQuiz.goTo(index + 1);
     else if (e.key === "ArrowLeft") kanjiQuiz.goTo(index - 1);
     else if (e.key === "e") tool = tool === "pen" ? "eraser" : "pen";
+    else if (e.key === "Enter" && each) {
+      // 1問ずつ採点: Enter で答え合わせ
+      e.preventDefault();
+      kanjiQuiz.reveal(index);
+    }
   }
+  // 下の3つのボタン（前の問題・分からない・次）。スマホでも1行に収める
+  const navBtn = "px-1! text-base! whitespace-nowrap sm:text-lg!";
 </script>
 
 <svelte:window onkeydown={onKey} />
 
-{#if quiz && question && revealed}
+{#if quiz && question && showAnswer}
   <GradingFrame
     quiz={kanjiQuiz}
-    step
+    step={each}
+    peek={!each}
+    onfinish={() => toGrading()}
     onquit={() => (confirmQuit = true)}
     onconfirmed={() => router.go("result")}
   >
@@ -153,23 +165,30 @@
       {/key}
     {/snippet}
     {#snippet nav()}
-      <div class="flex items-center justify-between gap-2">
+      <div class="grid grid-cols-3 gap-2">
         <button
-          class={btn.secondary}
+          class="{btn.secondary} {navBtn}"
           disabled={index === 0}
           onclick={() => kanjiQuiz.goTo(index - 1)}>前の問題</button
         >
+        <button
+          class="{btn.secondary} {navBtn}"
+          onclick={() => kanjiQuiz.giveUp(index)}
+          data-testid="dont-know">分からない</button
+        >
         {#if each}
-          <button class={btn.primary} onclick={() => kanjiQuiz.reveal(index)}
-            >答え合わせ</button
+          <button
+            class="{btn.primary} {navBtn}"
+            onclick={() => kanjiQuiz.reveal(index)}>答え合わせ</button
           >
         {:else if isLast}
-          <button class={btn.primary} onclick={() => toGrading()}
+          <button class="{btn.primary} {navBtn}" onclick={() => toGrading()}
             >採点へ進む</button
           >
         {:else}
-          <button class={btn.primary} onclick={() => kanjiQuiz.goTo(index + 1)}
-            >次の問題</button
+          <button
+            class="{btn.primary} {navBtn}"
+            onclick={() => kanjiQuiz.goTo(index + 1)}>次の問題</button
           >
         {/if}
       </div>
