@@ -35,10 +35,8 @@ export function loginPage(options: { next: string; error?: string }): string {
   <h1>漢字の書き取り</h1>
   ${error}
   <input type="hidden" name="next" value="${escapeHtml(options.next)}">
-  <label for="u">ユーザー名</label>
-  <input id="u" name="username" autocomplete="username" autocapitalize="off" required>
   <label for="p">パスワード</label>
-  <input id="p" name="password" type="password" autocomplete="current-password" required>
+  <input id="p" name="password" type="password" autocomplete="current-password" required autofocus>
   <button type="submit">ログイン</button>
 </form>
 </body>

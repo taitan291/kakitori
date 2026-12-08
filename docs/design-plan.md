@@ -287,12 +287,12 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | ファイル | 責任 |
 | --- | --- |
 | `_middleware.ts` | `/login` 以外の全リクエストで Cookie を検証。無効なら、ページへのアクセスは `/login?next=…` へ転送、`/data/` などのデータ取得は 401 を返す |
-| `login.ts` | GET: ログイン画面を返す。POST: `AUTH_USER` / `AUTH_PASSWORD` と照合（長さに依存しない比較）。合えば Cookie を発行して元のページへ |
+| `login.ts` | GET: ログイン画面を返す。POST: パスワードを `AUTH_PASSWORD` と照合（ユーザー名はない）（長さに依存しない比較）。合えば Cookie を発行して元のページへ |
 | `logout.ts` | Cookie を消す |
-| `lib/env.ts` | 環境変数の型。3つそろっていなければ誰も入れない |
+| `lib/env.ts` | 環境変数の型。2つそろっていなければ誰も入れない |
 | `lib/session-cookie.ts` | Cookie の中身は「発行日時＋有効期限」に `AUTH_SECRET` でHMAC署名したもの。`HttpOnly; Secure; SameSite=Lax; Max-Age=1年` |
 
-- 環境変数（Cloudflare のシークレット）: `AUTH_USER`、`AUTH_PASSWORD`、`AUTH_SECRET`。`AUTH_SECRET` を変えると、全端末のログインが一度に無効になります（端末をなくしたときの対策）。
+- 環境変数（Cloudflare のシークレット）: `AUTH_PASSWORD`、`AUTH_SECRET`。`AUTH_SECRET` を変えると、全端末のログインが一度に無効になります（端末をなくしたときの対策）。
 - 間違ったパスワードには1秒ほど待ってから返す（総当たり対策の簡単なもの）。
 
 #### PWA と Service Worker
