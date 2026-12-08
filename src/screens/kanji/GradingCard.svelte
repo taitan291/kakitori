@@ -4,14 +4,22 @@
   import InkView from "../../handwriting/InkView.svelte";
   import type { Op } from "../../handwriting/strokes";
   import type { Question } from "../../domain/types";
+  import { MediaQuery } from "svelte/reactivity";
 
   /** 1問の採点（仕様書 4.1）: 左に意味、中央に正しい漢字（上）と手書き（下）、右に本文。意味・本文・正しい漢字は縦書き */
   let { question, ops }: { question: Question; ops: Op[] } = $props();
 
   let box = $state({ w: 0, h: 0 });
+  // スマホ縦向きは、正しい漢字と手書きが下の段に横並びになる（GradingLayout）。
+  // 横幅を全部使えるので、3列のときより手書きを大きく出す
+  const phonePortrait = new MediaQuery(
+    "(width < 48rem) and (orientation: portrait)",
+  );
   // 手書きの表示の大きさ: 画面の幅・高さに合わせる
   const inkSize = $derived(
-    Math.max(96, Math.min(box.w * 0.34, box.h * 0.42, 360)),
+    phonePortrait.current
+      ? Math.max(96, Math.min(box.w * 0.48, box.h * 0.32, 360))
+      : Math.max(96, Math.min(box.w * 0.34, box.h * 0.42, 360)),
   );
 </script>
 

@@ -2,6 +2,7 @@
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "./TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
+  import StartBar from "../../components/StartBar.svelte";
   import { btn, card } from "../../components/buttons";
   import {
     pickPrioritized,
@@ -68,7 +69,7 @@
   }
 </script>
 
-<div class="mx-auto max-w-3xl space-y-6 p-4 pb-24">
+<div class="mx-auto max-w-3xl space-y-6 p-4 pb-0">
   <ScreenHeader title="出題の設定" back="#/kanji">
     <TestBadge />
   </ScreenHeader>
@@ -149,9 +150,9 @@
     </div>
   </section>
 
-  <div class="flex justify-end">
+  <StartBar>
     <button class={btn.primary} disabled={count === 0} onclick={() => start()}>
       {count} 問で始める
     </button>
-  </div>
+  </StartBar>
 </div>
