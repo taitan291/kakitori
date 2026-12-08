@@ -36,9 +36,22 @@ export function sanitizeDraft(value: unknown): Draft | null {
         (_, i) => q.revealed?.[i] === true || grades[i] !== null,
       )
     : undefined;
+  // 「分からない」を押した問題は×で決まり
+  const gaveUp = Array.isArray(q.gaveUp)
+    ? Array.from({ length: n }, (_, i) => q.gaveUp?.[i] === true)
+    : undefined;
+  gaveUp?.forEach((g, i) => {
+    if (g) grades[i] = false;
+  });
   const quiz: QuizState = { ...q, grades, index };
-  if (revealed) quiz.revealed = revealed;
-  else delete quiz.revealed;
+  if (revealed) {
+    gaveUp?.forEach((g, i) => {
+      if (g) revealed[i] = true;
+    });
+    quiz.revealed = revealed;
+  } else delete quiz.revealed;
+  if (gaveUp?.some((g) => g)) quiz.gaveUp = gaveUp;
+  else delete quiz.gaveUp;
   return {
     quiz,
     inks: q.questionIds.map((_, i) =>

@@ -78,7 +78,7 @@ export interface SheetInput {
   subtitle: string;
 }
 
-const circled = (i: number) =>
+export const circled = (i: number) =>
   i < 20 ? String.fromCharCode(0x2460 + i) : `(${i + 1})`;
 
 const HEADINGS: Record<TestKind, string> = {

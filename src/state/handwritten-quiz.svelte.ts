@@ -4,9 +4,11 @@ import {
   canConfirm,
   confirm,
   finish,
+  giveUp,
   goTo,
   grade,
   isEach,
+  isGaveUp,
   isRevealed,
   reveal,
   startQuiz,
@@ -88,6 +90,18 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   /** 1問ずつ採点する回で、i 問目の答え合わせをしたか */
   revealedAt = (i: number) => (this.quiz ? isRevealed(this.quiz, i) : false);
 
+  /** i 問目に「分からない」を押したか */
+  gaveUpAt = (i: number) => (this.quiz ? isGaveUp(this.quiz, i) : false);
+
+  /** i 問目を「分からない」にする（×で決め、正しい答えを見せる） */
+  giveUp(index: number) {
+    if (!this.quiz) return;
+    const next = giveUp(this.quiz, index);
+    if (next === this.quiz) return;
+    this.quiz = next;
+    this.scheduleSave();
+  }
+
   /** 全問に ○× が付いたか */
   get allGraded(): boolean {
     return this.quiz ? allGraded(this.quiz) : false;
@@ -134,7 +148,9 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
 
   /** 何も答えていない問題の位置 */
   blanks(): number[] {
-    return blankIndices(this.inks.map((_, i) => this.isAnswered(i)));
+    return blankIndices(
+      this.inks.map((_, i) => this.isAnswered(i) || this.gaveUpAt(i)),
+    );
   }
 
   /** i 問目に答えたか（英単語はキーボードの答えも見る） */
