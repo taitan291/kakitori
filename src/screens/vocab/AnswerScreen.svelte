@@ -236,6 +236,7 @@
             {ops}
             {tool}
             aspect={ENGLISH_ASPECT}
+            align="top"
             guide={kind === "tmean" ? null : "english"}
             width={(tool === "pen"
               ? PEN_WIDTHS[settings.value.penWidth]
