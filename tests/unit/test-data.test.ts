@@ -119,6 +119,14 @@ describe("CSV", () => {
     expect(words[0]?.ex).toBe("I eat an apple, every day.");
     expect(parseCocetCsv("n,en\n1,a\n").errors[0]).toMatch(/ja, ex, exja/);
   });
+
+  it("coset.csv の発音記号の列 ipa を読む（なくてもよい）", () => {
+    const { words, errors } = parseCocetCsv(
+      "n,en,ja,ex,exja,form,ipa\n1,apple,【名】りんご,An apple.,りんご,apple,ˈæpəl\n2,book,【名】本,A book.,本,book,\n",
+    );
+    expect(errors).toEqual([]);
+    expect(words.map((w) => w.ipa)).toEqual(["ˈæpəl", undefined]);
+  });
 });
 
 describe("問題データのリポジトリからサイトのデータを作る", () => {

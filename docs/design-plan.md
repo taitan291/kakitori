@@ -130,6 +130,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │   ├── handwritten-quiz.svelte.ts ← 手書きの回の共通部分（自動保存・中断・再開・破棄・採点・確定）
 │   │   ├── launcher.svelte.ts    ← 新しい回を始める窓口（途中の回の破棄を聞く。漢字・英単語で共通）
 │   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、pwa.svelte.ts、ids.ts
+│   │   ├── speech.ts             ← 英語の読み上げ（Web Speech API。en-US の声を選ぶ）
 │   │   ├── kanji/                ← questions、history、quiz（kanjiQuiz）、practice-plan
 │   │   └── vocab/                ← words、history、settings、quiz（vocabQuiz）、study（手書き以外の回）、result
 │   │
@@ -146,6 +147,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │       ├── PendingBanner.svelte、UpdateBanner.svelte ← 途中の回の再開 / 破棄、新しい版の案内
 │       ├── GradingFrame.svelte   ← 自己採点の枠（○×の一覧・前へ/次へ・○×・確定）
 │       ├── StatCard.svelte、TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte、Icon.svelte
+│       ├── SpeakButton.svelte    ← 読み上げのボタン（🔊）
 │       ├── buttons.ts、keys.ts   ← ボタンとカードの見た目、キー操作の共通の判定
 │       └── layout/               ← 縦横で並びを変える枠（解答・採点）
 │

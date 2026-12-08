@@ -1,5 +1,6 @@
 <script lang="ts">
   import ScreenHeader from "../../components/ScreenHeader.svelte";
+  import SpeakButton from "../../components/SpeakButton.svelte";
   import { untrack } from "svelte";
   import { btn } from "../../components/buttons";
   import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
@@ -16,6 +17,8 @@
    * テストを選ぶと、小テストの回ごと（日付つき）に分けて並べる（仕様書 9.6）。
    * ホームで定期テストをいくつか選んでいるときは、テストと小テストの回ごとに分けて並べる。
    * 文字で探すときは全部の単語から探す。英単語か意味を隠して、覚えたかの確認にも使える。
+   * 英単語の横に発音記号（アメリカ英語）と読み上げのボタン、開いた例文にも読み上げのボタンを出す。
+   * 英単語を隠しているときは発音記号も隠すが、読み上げのボタンは残す（聞いて思い出す練習）。
    */
   const selection = untrack(() => vocabWords.selected());
   /** 表示するもの: "" はホームの範囲、テストIDならそのテストの回ごと */
@@ -168,7 +171,16 @@
             >
           {:else}
             <span class="text-xl font-bold" lang="en">{w.en}</span>
+            {#if w.ipa}
+              <span class="ipa text-stone-500" data-testid="ipa">/{w.ipa}/</span
+              >
+            {/if}
           {/if}
+          <SpeakButton
+            text={w.en}
+            label="英単語を読み上げる"
+            class="-my-2 self-center"
+          />
           {#if rec}
             <span class="text-xs text-stone-500"
               >○{rec.correct} ×{rec.wrong}</span
@@ -194,11 +206,18 @@
           onclick={() => (opened = opened === w.n ? null : w.n)}>例文</button
         >
         {#if opened === w.n}
-          <Sentence
-            word={w}
-            show={hidden && hide === "en" ? "blank" : "mark"}
-            class="mt-1 rounded-xl bg-stone-50 p-3"
-          />
+          <div class="mt-1 flex items-start gap-1 rounded-xl bg-stone-50 p-3">
+            <Sentence
+              word={w}
+              show={hidden && hide === "en" ? "blank" : "mark"}
+              class="min-w-0 flex-1"
+            />
+            <SpeakButton
+              text={w.ex}
+              label="例文を読み上げる"
+              class="-mt-1 -mr-1"
+            />
+          </div>
         {/if}
       </div>
     </div>

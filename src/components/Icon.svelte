@@ -14,6 +14,7 @@
   import cards from "@material-symbols/svg-400/rounded/style.svg?raw";
   import translate from "@material-symbols/svg-400/rounded/translate.svg?raw";
   import paper from "@material-symbols/svg-400/rounded/description.svg?raw";
+  import volumeUp from "@material-symbols/svg-400/rounded/volume_up.svg?raw";
 
   const icons = {
     pen: stylus,
@@ -29,6 +30,7 @@
     cards,
     translate,
     paper,
+    speak: volumeUp,
   } as const;
   export type IconName = keyof typeof icons;
 </script>

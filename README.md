@@ -126,4 +126,5 @@ Cloudflare の Pages プロジェクト → 設定 → 変数とシークレッ�
 
 - フォント [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP)（`@fontsource-variable/noto-sans-jp`）: SIL Open Font License 1.1
 - アイコン [Material Symbols](https://github.com/google/material-design-icons)（`@material-symbols/svg-400`）: Apache License 2.0
+- 英単語の発音記号（`kakitori-data` の `coset.csv` の `ipa` 列）: [ipa-dict](https://github.com/open-dict-data/ipa-dict) の `en_US` をもとに作成。MIT License, Copyright (c) 2016 dohliam
 - そのほかの npm パッケージ（Svelte、idb、workbox など）: それぞれのライセンス（MIT、ISC など）

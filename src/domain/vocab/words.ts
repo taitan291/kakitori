@@ -17,6 +17,8 @@ export interface Word {
   exja: string;
   /** 例文の中での形（例: "Technology"、"studied"） */
   form: string;
+  /** 発音記号（アメリカ英語、/ / なし。例: "ˈsɪstəm"）。なければ持たない */
+  ipa?: string;
 }
 
 /** 英単語の問題ID。番号の文字列（例: "12"） */
@@ -61,6 +63,8 @@ export function parseWords(raw: unknown): ParseWordsResult {
       return;
     }
     seen.add(n);
+    const ipa =
+      typeof o.ipa === "string" ? o.ipa.trim().replace(/^\/|\/$/g, "") : "";
     words.push({
       n,
       en: (o.en as string).trim(),
@@ -71,6 +75,7 @@ export function parseWords(raw: unknown): ParseWordsResult {
         typeof o.form === "string" && o.form.trim()
           ? o.form.trim()
           : (o.en as string).trim(),
+      ...(ipa ? { ipa } : {}),
     });
   });
   words.sort((a, b) => a.n - b.n);
