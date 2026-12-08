@@ -12,3 +12,7 @@ export const btn = {
 
 /** 白いカードの枠（ホームの案内・設定の区切り・統計の数字など。漢字・英単語で共通） */
 export const card = "rounded-2xl border border-stone-200 bg-white p-4";
+
+/** 見出しの「‹ 戻る」のリンク（左にアイコン。漢字・英単語・設定で共通） */
+export const backLink =
+  "inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white pr-3 pl-1 text-base text-stone-700";

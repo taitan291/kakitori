@@ -44,7 +44,7 @@
   class="mx-auto max-w-2xl space-y-6 p-4 pt-[max(1rem,env(safe-area-inset-top))]"
 >
   <ScreenHeader
-    title="漢字の書き取り"
+    title="漢字"
     back="#/"
     backLabel="トップ"
     large
