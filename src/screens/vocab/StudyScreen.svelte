@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import { btn } from "../../components/buttons";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
@@ -36,7 +36,28 @@
   });
 
   function next() {
+    clearTimeout(autoNext);
     if (st.next()) router.go("en/result");
+  }
+
+  // 4択で正解したときは「次」を押さなくても少し待って次へ進む。×のときと最後の問題は止まる（2026-12-08 ユーザー要望「使いにくい」）
+  const AUTO_NEXT_MS = 800;
+  let autoNext: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(autoNext));
+  async function pick(k: number) {
+    await st.pick(k);
+    const w = st.current;
+    if (!st.answered || !w || st.choices[k]?.n !== w.n || st.isLast) return;
+    const at = st.index;
+    clearTimeout(autoNext);
+    autoNext = setTimeout(() => {
+      if (
+        st.answered &&
+        st.index === at &&
+        !document.querySelector('[role="dialog"]')
+      )
+        next();
+    }, AUTO_NEXT_MS);
   }
 
   async function flash(known: boolean) {
@@ -85,7 +106,7 @@
     } else if (!st.answered) {
       if (k >= "1" && k <= "4") {
         e.preventDefault();
-        void st.pick(Number(k) - 1);
+        void pick(Number(k) - 1);
       } else if (k === "0" || k === "?") {
         e.preventDefault();
         void st.giveUp();
@@ -246,7 +267,7 @@
                     : 'border-stone-200 bg-white opacity-60'
                 : 'border-stone-300 bg-white'}"
               disabled={st.answered}
-              onclick={() => st.pick(k)}
+              onclick={() => pick(k)}
             >
               <span
                 class="flex size-7 shrink-0 items-center justify-center rounded-full border border-stone-400 text-sm"
