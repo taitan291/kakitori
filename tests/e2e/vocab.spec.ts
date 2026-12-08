@@ -531,7 +531,7 @@ test("単語一覧: 発音記号と、英単語・例文の読み上げ", async 
   ]);
 
   // 英単語を隠すと発音記号も隠れるが、読み上げのボタンは残る
-  await page.getByLabel("隠す").selectOption("en");
+  await page.getByRole("button", { name: "英単語を隠す" }).click();
   await expect(apple.getByTestId("ipa")).toHaveCount(0);
   await expect(
     apple.getByRole("button", { name: "英単語を読み上げる" }),
