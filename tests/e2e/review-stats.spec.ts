@@ -9,14 +9,14 @@ test("× で復習リストに入り、3回続けて ○ で外れる。統計�
   await expect(page.getByTestId("review-count")).toHaveText("1");
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("1");
-  await expect(
-    page.getByText("連続正解 0回: 0 / 1回: 1 / 2回: 0"),
-  ).toBeVisible();
+  await expect(page.getByTestId("review-remaining")).toHaveText(
+    "外れるまで あと3回 0件 ／ あと2回 1件 ／ あと1回 0件",
+  );
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("1");
-  await expect(
-    page.getByText("連続正解 0回: 0 / 1回: 0 / 2回: 1"),
-  ).toBeVisible();
+  await expect(page.getByTestId("review-remaining")).toHaveText(
+    "外れるまで あと3回 0件 ／ あと2回 0件 ／ あと1回 1件",
+  );
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("0");
 

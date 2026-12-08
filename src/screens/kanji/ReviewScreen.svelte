@@ -2,7 +2,9 @@
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "./TestBadge.svelte";
   import CountPicker from "../../components/CountPicker.svelte";
+  import StartBar from "../../components/StartBar.svelte";
   import { btn, card } from "../../components/buttons";
+  import { formatRemaining } from "../../domain/format";
   import { pickReview, resolveCount } from "../../domain/picker";
   import {
     allRoundsRange,
@@ -63,7 +65,7 @@
   }
 </script>
 
-<div class="mx-auto max-w-2xl space-y-6 p-4">
+<div class="mx-auto max-w-2xl space-y-6 p-4 pb-0">
   <ScreenHeader title="復習する" back="#/kanji">
     <TestBadge />
   </ScreenHeader>
@@ -77,8 +79,11 @@
       > 件
     </p>
     {#if breakdown.length > 1}
-      <p class="text-sm text-stone-500">
-        {breakdown.map((n, i) => `連続正解 ${i}回: ${n}件`).join(" ／ ")}
+      <p
+        class="text-sm break-keep text-stone-500"
+        data-testid="review-remaining"
+      >
+        外れるまで {formatRemaining(breakdown)}
       </p>
       <p class="mt-2 text-sm text-stone-500">
         別々の回で {breakdown.length} 回続けて正解すると、リストから外れます。
@@ -114,7 +119,7 @@
         onchange={(n) => (wanted = n)}
       />
     </section>
-    <div class="flex flex-wrap justify-end gap-2">
+    <StartBar>
       <button
         class={btn.secondary}
         disabled={count === 0}
@@ -123,9 +128,9 @@
       <button class={btn.primary} disabled={count === 0} onclick={start}
         >{count} 問で復習を始める</button
       >
-    </div>
+    </StartBar>
   {:else}
-    <p class="text-stone-600">
+    <p class="pb-4 text-stone-600">
       復習する問題はありません。×が付いた問題がここに入ります。
     </p>
   {/if}

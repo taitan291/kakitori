@@ -155,7 +155,9 @@
         >
       {/if}
     {:else}
-      <p class="text-stone-500">苦手な単語はまだありません。</p>
+      <p class="text-stone-500">
+        苦手な単語はまだありません。{DEFAULT_CONFIG.weakMinAttempts}回以上答えて、一度でも間違えた単語がここに並びます。
+      </p>
     {/if}
   {:else if tab === "word"}
     <input

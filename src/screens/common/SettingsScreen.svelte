@@ -28,9 +28,9 @@
   });
 
   const persistLabels: Record<PersistState, string> = {
-    persisted: "許可されています（ブラウザが自動で消すことはありません）",
+    persisted: "オン（ブラウザが記録を勝手に消すことはありません）",
     "not-persisted":
-      "許可されていません。ホーム画面に追加して使うと消えにくくなります",
+      "オフ。ホーム画面に追加して開くと、記録が消えにくくなります",
     unsupported: "このブラウザでは確認できません",
   };
 
@@ -66,14 +66,18 @@
 
   <section class="{card} space-y-4">
     <h2 class="font-bold">手書き</h2>
-    <label class="flex min-h-11 items-center gap-3">
+    <label class="flex min-h-11 items-start gap-3">
       <input
         type="checkbox"
-        class="size-5"
+        class="mt-1 size-5 shrink-0"
         checked={settings.value.penOnly}
         onchange={(e) => settings.update({ penOnly: e.currentTarget.checked })}
       />
-      ペン入力のみ受け付ける（Apple Pencil。手のひらの誤タッチ防止）
+      <span
+        >ペン入力のみ（Apple Pencil）<span class="block text-sm text-stone-500"
+          >手のひらや指が画面に触れても線が出ません</span
+        ></span
+      >
     </label>
     <fieldset class="flex flex-wrap items-center gap-4">
       <legend class="mb-1">ペンの太さ</legend>
@@ -95,18 +99,22 @@
 
   <section class="{card} space-y-2">
     <h2 class="font-bold">採点</h2>
-    <label class="flex min-h-11 items-center gap-3">
+    <label class="flex min-h-11 items-start gap-3">
       <input
         type="checkbox"
-        class="size-5"
+        class="mt-1 size-5 shrink-0"
         checked={settings.value.gradeEach}
         onchange={(e) =>
           settings.update({ gradeEach: e.currentTarget.checked })}
       />
-      1問ずつ採点する（漢字の出題・英単語の書いて答えるテスト）
+      <span
+        >1問ずつ採点する<span class="block text-sm text-stone-500"
+          >漢字の出題と、英単語の書いて答えるテストで使います</span
+        ></span
+      >
     </label>
     <p class="text-sm text-stone-500">
-      オンにすると、1問答えるたびに「答え合わせ」で正しい答えを見て、その場で○×を付けます。オフのときは最後にまとめて採点します。紙面の小テストはいつも最後にまとめて採点します。始めた回の途中では切り替わりません。
+      オンのときは、1問書くごとに「答え合わせ」で正しい答えを見て○×を付けます。オフのときは、全部書いてからまとめて採点します。紙面の小テストは、いつもまとめて採点です。途中の回には効かず、次の回から変わります。
     </p>
   </section>
 
@@ -133,7 +141,7 @@
       >
     </div>
     <p class="text-sm text-stone-600">
-      漢字と英単語は別のファイルに書き出します。読み込みはどちらのファイルも、前の漢字と英単語が一緒のファイルも読めます（いくつか選んでまとめて読み込めます）。
+      漢字と英単語は別々のファイルになります。読み込むときは、何個かまとめて選べます。前の、漢字と英単語が一緒のファイルも読めます。
     </p>
     <p class="text-sm text-stone-600" data-testid="persist">
       データの保護: {persist ? persistLabels[persist] : "確認中…"}
@@ -141,7 +149,9 @@
   </section>
 
   <section class="space-y-3 rounded-2xl border border-red-200 bg-white p-4">
-    <h2 class="font-bold text-red-800">統計データをクリア</h2>
+    <p class="text-sm text-stone-600">
+      解答記録・復習リスト・途中の回を消します。設定と問題データは残ります。
+    </p>
     <button class={btn.danger} onclick={() => (clearOpen = true)}
       >統計データをクリア…</button
     >

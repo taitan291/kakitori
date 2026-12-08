@@ -10,6 +10,7 @@
   import { router } from "../../state/router.svelte";
   import { isIOS, isStandalone } from "../../state/pwa.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
+  import { formatRemaining } from "../../domain/format";
   import { testLabel } from "../../domain/tests";
 
   const INSTALL_HINT_KEY = "kanji-study:install-hint-dismissed";
@@ -149,12 +150,17 @@
         >{reviewCount}</span
       >
       件
-      {#if breakdown.length > 1}
-        <span class="ml-2 text-sm text-stone-500">
-          （連続正解 {breakdown.map((n, i) => `${i}回: ${n}`).join(" / ")}）
-        </span>
-      {/if}
     </p>
+    {#if reviewCount === 0}
+      <p class="mt-1 text-sm text-stone-500">×が付いた問題がここに入ります。</p>
+    {:else if breakdown.length > 1}
+      <p
+        class="mt-1 text-sm break-keep text-stone-500"
+        data-testid="review-remaining"
+      >
+        外れるまで {formatRemaining(breakdown)}
+      </p>
+    {/if}
   </section>
 
   <section class="text-sm text-stone-600">
