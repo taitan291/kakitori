@@ -87,6 +87,11 @@
     } else if (e.key === "ArrowRight") kanjiQuiz.goTo(index + 1);
     else if (e.key === "ArrowLeft") kanjiQuiz.goTo(index - 1);
     else if (e.key === "e") tool = tool === "pen" ? "eraser" : "pen";
+    else if (e.key === "Enter" && each) {
+      // 1問ずつ採点: Enter で答え合わせ
+      e.preventDefault();
+      kanjiQuiz.reveal(index);
+    }
   }
 </script>
 

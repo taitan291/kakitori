@@ -120,6 +120,11 @@
     } else if (e.key === "ArrowRight") vocabQuiz.goTo(index + 1);
     else if (e.key === "ArrowLeft") vocabQuiz.goTo(index - 1);
     else if (e.key === "e") tool = tool === "pen" ? "eraser" : "pen";
+    else if (e.key === "Enter" && each) {
+      // 1問ずつ採点: Enter で答え合わせ
+      e.preventDefault();
+      vocabQuiz.reveal(index);
+    }
   }
 </script>
 

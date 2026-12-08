@@ -553,14 +553,15 @@ test("1問ずつ採点: キーボードの答えは答え合わせで自動で�
   await expect(page.getByTestId("question-answer")).toContainText("問題");
   await expect(page.getByTestId("correct-word")).toHaveText(answer);
   await expect(page.getByRole("button", { name: "1問目（×）" })).toBeVisible();
-  await page.getByRole("button", { name: "次へ" }).click();
+  // Enter で次の問題へ（入力欄にカーソルが戻る）
+  await page.keyboard.press("Enter");
 
   await expect(page.getByTestId("progress")).toHaveText("2 / 2");
-  await page
-    .getByLabel("2問目の答え")
-    .fill(answer === "apple" ? "book" : "apple");
-  await page.getByRole("button", { name: "答え合わせ" }).click();
+  await expect(page.getByLabel("2問目の答え")).toBeFocused();
+  await page.keyboard.type(answer === "apple" ? "book" : "apple");
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "2問目（○）" })).toBeVisible();
-  await page.getByRole("button", { name: "結果を見る" }).click();
+  // 最後の問題は Enter で結果を見る
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("score")).toHaveText(/1\s*\/\s*2/);
 });
