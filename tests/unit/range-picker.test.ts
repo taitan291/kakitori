@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allRoundsRange,
+  compactRange,
   describeRange,
   resolveRange,
   restoreRange,
@@ -229,5 +230,15 @@ describe("前回の範囲を戻す", () => {
       spans: [],
       rounds: [49, 50, 52],
     });
+  });
+});
+
+describe("compactRange", () => {
+  it("続いた回をまとめる", () => {
+    expect(
+      compactRange({ spans: [], rounds: [52, 49, 50, 51, 58, 60, 59] }),
+    ).toBe("第49〜52回、第58〜60回");
+    expect(compactRange({ spans: [], rounds: [49] })).toBe("第49回");
+    expect(compactRange({ spans: [], rounds: [] })).toBe("（なし）");
   });
 });

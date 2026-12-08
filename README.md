@@ -45,7 +45,7 @@ Nix を使わない場合は Node.js 22 を入れて `npm ci` から始めます
 
 ## ログイン（Cloudflare Pages Functions）
 
-`functions/` のミドルウェアが、`/login` 以外の全ページと問題データを守ります。認証情報は環境変数（`AUTH_USER`、`AUTH_PASSWORD`、`AUTH_SECRET`）です。
+`functions/` のミドルウェアが、`/login` 以外の全ページと問題データを守ります。パスワードだけで入ります（利用者は本人1人なのでユーザー名はありません）。認証情報は環境変数（`AUTH_PASSWORD`、`AUTH_SECRET`）です。
 
 手元でログインを含めて試すとき:
 
@@ -60,11 +60,11 @@ npm run pages:dev                # http://localhost:8788
 - ビルドコマンドは `npm run build`、出力先は `dist`。
 - Pages の変数とシークレット（本番とプレビューの両方）:
 
-| 名前                          | 用途                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `AUTH_USER` / `AUTH_PASSWORD` | ログインのユーザー名とパスワード                                        |
-| `AUTH_SECRET`                 | ログイン Cookie の署名用の秘密の値                                      |
-| `KANJI_DATA_TAKEN`            | `kakitori-data` を読むための GitHub トークン（Contents の読み取りだけ） |
+| 名前               | 用途                                                                    |
+| ------------------ | ----------------------------------------------------------------------- |
+| `AUTH_PASSWORD`    | ログインのパスワード                                                    |
+| `AUTH_SECRET`      | ログイン Cookie の署名用の秘密の値                                      |
+| `KANJI_DATA_TAKEN` | `kakitori-data` を読むための GitHub トークン（Contents の読み取りだけ） |
 
 設定の手順は [docs/cloudflare-setup.md](docs/cloudflare-setup.md) を参照してください。
 

@@ -24,7 +24,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const v = form.get(name);
     return typeof v === "string" ? v : ""; // ファイルなど文字列以外は空として扱う
   };
-  const username = field("username");
   const password = field("password");
   const next = safeNext(field("next"));
 
@@ -38,18 +37,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     );
   }
 
-  // 両方とも必ず比べる（片方だけで早く返さない）
-  const userOk = timingSafeEqual(username, env.AUTH_USER);
-  const passOk = timingSafeEqual(password, env.AUTH_PASSWORD);
-  if (!(userOk && passOk)) {
+  // 利用者は本人1人なので、パスワードだけで照合する
+  if (!timingSafeEqual(password, env.AUTH_PASSWORD)) {
     await new Promise((r) => setTimeout(r, 1000)); // 総当たり対策の簡単なもの
-    return new Response(
-      loginPage({ next, error: "ユーザー名かパスワードが違います。" }),
-      {
-        status: 401,
-        headers: HTML_HEADERS,
-      },
-    );
+    return new Response(loginPage({ next, error: "パスワードが違います。" }), {
+      status: 401,
+      headers: HTML_HEADERS,
+    });
   }
 
   const value = await createSessionValue(env.AUTH_SECRET, Date.now());

@@ -42,6 +42,29 @@ export function describeRange(range: RangeSpec): string {
   return parts.length ? parts.join("、") : "（なし）";
 }
 
+/**
+ * 範囲の短い説明。続いた回はまとめる（例: 「第49〜60回」「第49〜52回、第58回」）。
+ * 出題の設定などで、回を1つずつ並べると長くなるため（2026-12-08 ユーザー要望「使いにくい」）
+ */
+export function compactRange(range: RangeSpec): string {
+  const rounds = [...new Set(range.rounds)].sort((a, b) => a - b);
+  const runs: string[] = [];
+  for (let i = 0; i < rounds.length;) {
+    let j = i;
+    while (j + 1 < rounds.length && rounds[j + 1] === rounds[j]! + 1) j++;
+    runs.push(i === j ? `第${rounds[i]}回` : `第${rounds[i]}〜${rounds[j]}回`);
+    i = j + 1;
+  }
+  const parts = [
+    ...range.spans.map(
+      ({ from, to }) =>
+        `第${from.round}回${from.number}番〜第${to.round}回${to.number}番`,
+    ),
+    ...runs,
+  ];
+  return parts.length ? parts.join("、") : "（なし）";
+}
+
 /** 保存された値を検査して RangeSpec にする。壊れていれば null。 */
 export function sanitizeRange(value: unknown): RangeSpec | null {
   if (typeof value !== "object" || value === null) return null;

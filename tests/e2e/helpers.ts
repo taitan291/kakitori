@@ -66,7 +66,7 @@ export async function answerOne(
     .click();
   await page.getByRole("button", { name: "採点を確定" }).click();
   await expect(page.getByTestId("score")).toBeVisible();
-  await page.getByRole("button", { name: "ホームへ" }).click();
+  await page.getByRole("button", { name: "ホーム", exact: true }).click();
 }
 
 /** 出題の設定で、指定の回だけを選ぶ（最初はすべての回が選ばれている） */
@@ -81,4 +81,15 @@ export async function selectOnlyRound(page: Page, round: number) {
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("range-count")).not.toHaveText("0");
+}
+
+/** 英単語のホームで、たたんである「範囲」と「出す単語」を開く */
+export async function openVocabSettings(page: Page) {
+  for (const id of ["vocab-range-box", "vocab-target-box"]) {
+    const box = page.getByTestId(id);
+    await expect(box).toBeAttached();
+    if (!(await box.evaluate((d: HTMLDetailsElement) => d.open)))
+      await box.locator("summary").click();
+    await expect(box).toHaveAttribute("open", "");
+  }
 }

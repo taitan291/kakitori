@@ -129,6 +129,25 @@
       untrack(() => vocabSettings.update({ range: r }));
   });
 
+  const summaryRow =
+    "flex min-h-14 cursor-pointer list-none items-center gap-3";
+  let rangeOpen = $state(false);
+  let targetOpen = $state(false);
+  // 範囲が正しくないときは開いて、どこを直すか見せる
+  $effect(() => {
+    if (!ok) rangeOpen = true;
+  });
+  const rangeText = $derived(
+    `${picks ? picksLabel(vocabWords.tests, picks) : parsed.ok ? `${range.from}〜${range.to}` : "—"}・${words.length}語`,
+  );
+  const targetText = $derived(
+    `${target === "review" ? `復習リスト（${reviewInRange}語）` : "全部"}・${
+      vocabSettings.value.count > 0
+        ? Math.min(vocabSettings.value.count, targetCount)
+        : targetCount
+    }問`,
+  );
+
   async function start(mode: VocabMode) {
     notice = "";
     const r = sessionRange;
@@ -187,165 +206,185 @@
     />
   {/if}
 
-  <section class="{card} space-y-3">
-    <h2 class="font-bold">出題範囲</h2>
-    {#if vocabWords.tests.length > 0}
-      <select
-        class="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-lg"
-        aria-label="範囲の決め方"
-        data-testid="vocab-range-mode"
-        value={picks ? "test" : "number"}
-        onchange={(e) => chooseMode(e.currentTarget.value)}
-      >
-        <option value="test">テストから選ぶ</option>
-        <option value="number">番号で指定</option>
-      </select>
-    {/if}
-    {#if picks}
-      <div class="space-y-3" data-testid="vocab-tests">
-        {#each vocabWords.tests as t (t.id)}
-          {@const n = t.quizzes.filter((q) => isQuizOn(t, q.name)).length}
-          <div
-            class="rounded-xl border border-stone-200 p-3"
-            data-testid="vocab-test-group"
+  <!-- 範囲と出す単語は1行の要約にたたみ、押すと開く（2026-12-08 ユーザー要望「使いにくい」。iPhone で2画面以上あったため） -->
+  <section class="{card} divide-y divide-stone-200 py-1">
+    <details bind:open={rangeOpen} data-testid="vocab-range-box">
+      <summary class={summaryRow}>
+        <span class="font-bold">範囲</span>
+        <span
+          class="ml-auto min-w-0 truncate text-stone-600"
+          data-testid="range-summary">{rangeText}</span
+        >
+        <Icon name="next" class="chev size-5 text-stone-400" />
+      </summary>
+      <div class="space-y-3 pb-3">
+        {#if vocabWords.tests.length > 0}
+          <select
+            class="min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-lg"
+            aria-label="範囲の決め方"
+            data-testid="vocab-range-mode"
+            value={picks ? "test" : "number"}
+            onchange={(e) => chooseMode(e.currentTarget.value)}
           >
-            <label class="mb-2 flex min-h-11 w-fit items-center gap-2">
-              <input
-                type="checkbox"
-                class="size-5"
-                checked={n === t.quizzes.length}
-                indeterminate={n > 0 && n < t.quizzes.length}
-                onchange={(e) => setTest(t, e.currentTarget.checked)}
-              />
-              <span class="font-bold">{testLabel(t)}</span>
-            </label>
-            <div class="flex flex-wrap gap-2" data-testid="vocab-quizzes">
-              {#each t.quizzes as q (q.name)}
-                <label
-                  class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3"
-                >
+            <option value="test">テストから選ぶ</option>
+            <option value="number">番号で指定</option>
+          </select>
+        {/if}
+        {#if picks}
+          <div class="space-y-3" data-testid="vocab-tests">
+            {#each vocabWords.tests as t (t.id)}
+              {@const n = t.quizzes.filter((q) => isQuizOn(t, q.name)).length}
+              <div
+                class="rounded-xl border border-stone-200 p-3"
+                data-testid="vocab-test-group"
+              >
+                <label class="mb-2 flex min-h-11 w-fit items-center gap-2">
                   <input
                     type="checkbox"
                     class="size-5"
-                    checked={isQuizOn(t, q.name)}
-                    onchange={() => toggleQuiz(t, q.name)}
+                    checked={n === t.quizzes.length}
+                    indeterminate={n > 0 && n < t.quizzes.length}
+                    onchange={(e) => setTest(t, e.currentTarget.checked)}
                   />
-                  <span
-                    >{quizLabel(q)}<span class="ml-1 text-sm text-stone-500"
-                      >{formatWordList(q.words)}</span
-                    ></span
-                  >
+                  <span class="font-bold">{testLabel(t)}</span>
                 </label>
-              {/each}
-            </div>
+                <div class="flex flex-wrap gap-2" data-testid="vocab-quizzes">
+                  {#each t.quizzes as q (q.name)}
+                    <label
+                      class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 px-3"
+                    >
+                      <input
+                        type="checkbox"
+                        class="size-5"
+                        checked={isQuizOn(t, q.name)}
+                        onchange={() => toggleQuiz(t, q.name)}
+                      />
+                      <span
+                        >{quizLabel(q)}<span class="ml-1 text-sm text-stone-500"
+                          >{formatWordList(q.words)}</span
+                        ></span
+                      >
+                    </label>
+                  {/each}
+                </div>
+              </div>
+            {/each}
           </div>
-        {/each}
-      </div>
-    {:else}
-      <div class="flex flex-wrap items-end gap-3">
-        <label class="flex flex-col text-sm text-stone-600">
-          開始
-          <input
-            bind:value={fromText}
-            inputmode="numeric"
-            autocomplete="off"
-            aria-label="開始番号"
-            aria-invalid={!parsed.ok}
-            class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
-          />
-        </label>
-        <span class="pb-3 text-xl">〜</span>
-        <label class="flex flex-col text-sm text-stone-600">
-          終了
-          <input
-            bind:value={toText}
-            inputmode="numeric"
-            autocomplete="off"
-            aria-label="終了番号"
-            aria-invalid={!parsed.ok}
-            class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
-          />
-        </label>
-        <span class="pb-3 text-sm text-stone-500">全 {vocabWords.max} 語</span>
-      </div>
-    {/if}
-    {#if ok}
-      <p data-testid="range-words">
-        <strong>{words.length}</strong> 語
-        {#if summary.words}
-          <span class="text-sm text-stone-600"
-            >・これまでに {summary.words} 語に挑戦・正答率 {Math.round(
-              summary.rate * 100,
-            )}%</span
-          >
+        {:else}
+          <div class="flex flex-wrap items-end gap-3">
+            <label class="flex flex-col text-sm text-stone-600">
+              開始
+              <input
+                bind:value={fromText}
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="開始番号"
+                aria-invalid={!parsed.ok}
+                class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
+              />
+            </label>
+            <span class="pb-3 text-xl">〜</span>
+            <label class="flex flex-col text-sm text-stone-600">
+              終了
+              <input
+                bind:value={toText}
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="終了番号"
+                aria-invalid={!parsed.ok}
+                class="min-h-12 w-28 rounded-lg border border-stone-300 px-3 text-xl text-stone-900"
+              />
+            </label>
+            <span class="pb-3 text-sm text-stone-500"
+              >全 {vocabWords.max} 語</span
+            >
+          </div>
         {/if}
-      </p>
-    {:else}
-      <p class="text-red-700" role="alert">
-        {picks || parsed.ok ? "小テストを1つ以上選んでください" : parsed.error}
-      </p>
-    {/if}
-    <div class="flex flex-wrap gap-2">
-      <a href="#/en/list" class={btn.small}>単語一覧</a>
-      <a href="#/en/stats" class={btn.small}>統計</a>
-    </div>
-  </section>
-
-  <section class="{card} space-y-3">
-    <h2 class="font-bold">出題する単語</h2>
-    <div class="flex flex-wrap gap-x-5 gap-y-1">
-      <label class="flex min-h-11 items-center gap-2">
-        <input
-          type="radio"
-          class="size-5"
-          checked={target === "all"}
-          onchange={() => vocabSettings.update({ target: "all" })}
-        />
-        範囲のすべて
-      </label>
-      <label class="flex min-h-11 items-center gap-2">
-        <input
-          type="radio"
-          class="size-5"
-          checked={target === "review"}
-          onchange={() => vocabSettings.update({ target: "review" })}
-        />
-        範囲の復習リスト<span class="text-sm text-stone-500"
-          >（<span data-testid="vocab-review-count">{reviewInRange}</span
-          >語）</span
+        {#if ok}
+          <p data-testid="range-words">
+            <strong>{words.length}</strong> 語
+            {#if summary.words}
+              <span class="text-sm text-stone-600"
+                >・これまでに {summary.words} 語に挑戦・正答率 {Math.round(
+                  summary.rate * 100,
+                )}%</span
+              >
+            {/if}
+          </p>
+        {:else}
+          <p class="text-red-700" role="alert">
+            {picks || parsed.ok
+              ? "小テストを1つ以上選んでください"
+              : parsed.error}
+          </p>
+        {/if}
+      </div>
+    </details>
+    <details bind:open={targetOpen} data-testid="vocab-target-box">
+      <summary class={summaryRow}>
+        <span class="font-bold">出す単語</span>
+        <span
+          class="ml-auto min-w-0 truncate text-stone-600"
+          data-testid="target-summary">{targetText}</span
         >
-      </label>
-    </div>
-    <h2 class="font-bold">問題数</h2>
-    <CountPicker
-      value={vocabSettings.value.count}
-      max={targetCount}
-      onchange={(n) => {
-        if (n !== untrack(() => vocabSettings.value.count))
-          vocabSettings.update({ count: n });
-      }}
-    />
-    <label class="flex min-h-11 items-center gap-3">
-      <input
-        type="checkbox"
-        class="size-5"
-        checked={settings.value.gradeEach}
-        onchange={(e) =>
-          settings.update({ gradeEach: e.currentTarget.checked })}
-      />
-      <span
-        >書いて答えるテストを1問ずつ採点する<span
-          class="block text-sm text-stone-500"
-          >答えるたびにその場で答え合わせ。紙面の小テストは最後にまとめて採点</span
-        ></span
-      >
-    </label>
-    {#if withSentence < words.length}
-      <p class="text-sm text-stone-500">
-        小テスト・テストと、例文を使う練習は、例文に該当の語がある {withSentence}
-        語が対象です。
-      </p>
-    {/if}
+        <Icon name="next" class="chev size-5 text-stone-400" />
+      </summary>
+      <div class="space-y-3 pb-3">
+        <div class="flex flex-wrap gap-x-5 gap-y-1">
+          <label class="flex min-h-11 items-center gap-2">
+            <input
+              type="radio"
+              class="size-5"
+              checked={target === "all"}
+              onchange={() => vocabSettings.update({ target: "all" })}
+            />
+            範囲のすべて
+          </label>
+          <label class="flex min-h-11 items-center gap-2">
+            <input
+              type="radio"
+              class="size-5"
+              checked={target === "review"}
+              onchange={() => vocabSettings.update({ target: "review" })}
+            />
+            範囲の復習リスト<span class="text-sm text-stone-500"
+              >（<span data-testid="vocab-review-count">{reviewInRange}</span
+              >語）</span
+            >
+          </label>
+        </div>
+        <h3 class="font-bold">問題数</h3>
+        <CountPicker
+          value={vocabSettings.value.count}
+          max={targetCount}
+          onchange={(n) => {
+            if (n !== untrack(() => vocabSettings.value.count))
+              vocabSettings.update({ count: n });
+          }}
+        />
+        <label class="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            class="size-5"
+            checked={settings.value.gradeEach}
+            onchange={(e) =>
+              settings.update({ gradeEach: e.currentTarget.checked })}
+          />
+          <span
+            >書いて答えるテストを1問ずつ採点する<span
+              class="block text-sm text-stone-500"
+              >答えるたびにその場で答え合わせ。紙面の小テストは最後にまとめて採点</span
+            ></span
+          >
+        </label>
+        {#if withSentence < words.length}
+          <p class="text-sm text-stone-500">
+            小テスト・テストと、例文を使う練習は、例文に該当の語がある {withSentence}
+            語が対象です。
+          </p>
+        {/if}
+      </div>
+    </details>
   </section>
 
   {#if notice}<p class="text-red-700" role="alert">{notice}</p>{/if}
@@ -450,4 +489,19 @@
     A 空欄＝英文の空欄に入る語、B 和訳＝和訳を見て空欄に入る語、C
     意味＝太字の語の意味。4択はその場で答え合わせ、書くは手書きかキーボードで答えて最後に採点（1問ずつ採点にもできます）。
   </p>
+
+  <!-- 一覧・統計は漢字のホームと同じ2列の大きいボタン -->
+  <div class="grid grid-cols-2 gap-3">
+    <a href="#/en/list" class="{btn.secondary} min-h-14">単語一覧</a>
+    <a href="#/en/stats" class="{btn.secondary} min-h-14">統計</a>
+  </div>
 </div>
+
+<style>
+  details[open] > summary :global(.chev) {
+    transform: rotate(90deg);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

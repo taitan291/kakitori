@@ -43,13 +43,7 @@
 <div
   class="mx-auto max-w-2xl space-y-6 p-4 pt-[max(1rem,env(safe-area-inset-top))]"
 >
-  <ScreenHeader
-    title="漢字の書き取り"
-    back="#/"
-    backLabel="トップ"
-    large
-    settings
-  />
+  <ScreenHeader title="漢字" back="#/" backLabel="トップ" large settings />
 
   <UpdateBanner />
 
@@ -84,7 +78,7 @@
       data-testid="kanji-tests"
     >
       <p id="kanji-tests-head" class="font-bold">
-        テスト<span class="ml-2 text-base font-normal text-stone-500"
+        範囲<span class="ml-2 text-base font-normal text-stone-500"
           >{questions.list.length} 問</span
         >
       </p>
@@ -133,7 +127,7 @@
     <a {...go("#/setup")} class="{btn.primary} min-h-16 text-xl">出題する</a>
     <a {...go("#/review")} class="{btn.secondary} min-h-16 text-xl">
       復習する<span class="ml-2 text-base text-stone-500"
-        >（{reviewCount}件）</span
+        ><span data-testid="review-count">{reviewCount}</span>件</span
       >
     </a>
     <a {...go("#/practice")} class="{btn.secondary} min-h-14">練習する</a>
@@ -143,27 +137,16 @@
     </div>
   </div>
 
-  <section class={card}>
-    <h2 class="mb-2 font-bold">復習リスト</h2>
-    <p>
-      <span class="text-2xl font-bold" data-testid="review-count"
-        >{reviewCount}</span
-      >
-      件
-    </p>
+  <section class="space-y-1 text-sm text-stone-600">
     {#if reviewCount === 0}
-      <p class="mt-1 text-sm text-stone-500">×が付いた問題がここに入ります。</p>
+      <p>復習リスト: ×が付いた問題が入ります</p>
     {:else if breakdown.length > 1}
-      <p
-        class="mt-1 text-sm break-keep text-stone-500"
-        data-testid="review-remaining"
-      >
-        外れるまで {formatRemaining(breakdown)}
+      <p class="break-keep">
+        復習リスト: <span data-testid="review-remaining"
+          >外れるまで {formatRemaining(breakdown)}</span
+        >
       </p>
     {/if}
-  </section>
-
-  <section class="text-sm text-stone-600">
     <p>これまでの解答: {history.attempts.length} 問</p>
     {#if lastExport}<p>
         最後の書き出し: {lastExport.toLocaleString("ja-JP")}

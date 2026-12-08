@@ -11,14 +11,15 @@
 
   let box = $state({ w: 0, h: 0 });
   // スマホ縦向きは、正しい漢字と手書きが下の段に横並びになる（GradingLayout）。
-  // 横幅を全部使えるので、3列のときより手書きを大きく出す
+  // 横幅を全部使えるので、3列のときより手書きを大きく出す。
+  // 上の段（意味・本文）は残りの高さなので、手書きを大きくすると短くなる（2026-12-08 ユーザー要望「使いにくい」）
   const phonePortrait = new MediaQuery(
     "(width < 48rem) and (orientation: portrait)",
   );
   // 手書きの表示の大きさ: 画面の幅・高さに合わせる
   const inkSize = $derived(
     phonePortrait.current
-      ? Math.max(96, Math.min(box.w * 0.48, box.h * 0.32, 360))
+      ? Math.max(96, Math.min(box.w * 0.58, box.h * 0.42, 360))
       : Math.max(96, Math.min(box.w * 0.34, box.h * 0.42, 360)),
   );
 </script>
