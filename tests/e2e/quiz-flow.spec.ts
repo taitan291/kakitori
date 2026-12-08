@@ -195,11 +195,13 @@ test("1問ずつ採点: 書くたびに答え合わせして○×を付け、最
   await expect(page.getByTestId("progress")).toHaveText("2 / 2");
   await expect(page.locator("canvas")).toBeVisible();
   await drawOn(page);
-  await page.getByRole("button", { name: "答え合わせ" }).click();
-  const finishBtn = page.getByRole("button", { name: "結果を見る" });
-  await expect(finishBtn).toBeDisabled();
-  await page.getByRole("button", { name: "不正解（×）" }).click();
-  await finishBtn.click();
+  // キーボードでも: Enter で答え合わせ、x で×、Enter で結果を見る
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "結果を見る" })).toBeDisabled();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("progress")).toHaveText("2 / 2");
+  await page.keyboard.press("x");
+  await page.keyboard.press("Enter");
 
   await expect(page.getByTestId("score")).toContainText("1");
   await expect(page.getByTestId("score")).toContainText("/ 2 問");
