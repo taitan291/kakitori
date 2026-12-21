@@ -23,6 +23,8 @@ export const ROUTES = [
   "en/sheet",
   "en/grade",
   "en/result",
+  // ない画面のハッシュ（古いブックマークや打ち間違い）。#/ 以外の知らない名前
+  "notfound",
 ] as const;
 export type Route = (typeof ROUTES)[number];
 
@@ -36,12 +38,12 @@ export function parseRoute(hash: string): Route {
     .split("/")
     .filter(Boolean);
   const [first = "", second] = parts;
-  if (first === "") return "top";
+  if (first === "" || first === "top") return "top";
   if (first === "kanji") return "home";
   const name = first === "en" && second ? `en/${second}` : first;
-  return (ROUTES as readonly string[]).includes(name) && name !== "top"
+  return (ROUTES as readonly string[]).includes(name) && name !== "notfound"
     ? (name as Route)
-    : "top";
+    : "notfound";
 }
 
 export function routeHash(route: Route): string {

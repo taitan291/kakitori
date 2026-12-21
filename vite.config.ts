@@ -44,6 +44,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
         navigateFallback: "/index.html",
+        // ないパス（/xxx）は Service Worker がアプリを返さず、サーバーの 404.html を出す
+        navigateFallbackAllowlist: [/^\/(index\.html)?(\?.*)?$/],
         // ログイン画面への転送をキャッシュしない
         navigateFallbackDenylist: [/^\/login/, /^\/logout/, /^\/data\//],
         cleanupOutdatedCaches: true,
