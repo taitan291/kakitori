@@ -54,7 +54,6 @@ kakitori/                         ← GitHubリポジトリ（公開）
 ├── vite.config.ts                ← Svelte、Tailwind、PWA プラグイン、文字とアイコンを小さくするプラグイン、Vitest
 ├── svelte.config.js、tsconfig.json、tsconfig.node.json、eslint.config.js、.prettierrc
 ├── playwright.config.ts
-├── wrangler.toml                 ← Pages の設定（出力先、互換性日付）
 ├── index.html
 ├── README.md、CONTRIBUTING.md、LICENSE
 │
