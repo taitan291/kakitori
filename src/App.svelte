@@ -3,6 +3,7 @@
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
   import LoadGate from "./components/LoadGate.svelte";
+  import NotFoundScreen from "./screens/common/NotFoundScreen.svelte";
   import SettingsScreen from "./screens/common/SettingsScreen.svelte";
   import TopScreen from "./screens/common/TopScreen.svelte";
   import TrialScreen from "./screens/common/TrialScreen.svelte";
@@ -46,7 +47,12 @@
       ]);
       // 漢字の画面を開いていて未完了の回があれば、漢字のホームで「再開 / 破棄」を聞く（仕様書 4.4）
       const r = router.current;
-      if (kanjiQuiz.pending && r !== "top" && !isVocabRoute(r))
+      if (
+        kanjiQuiz.pending &&
+        r !== "top" &&
+        r !== "notfound" &&
+        !isVocabRoute(r)
+      )
         router.go("home", true);
       void requestPersist();
       // 英単語の記録も読んでおく（JSONの書き出しに入れるため。データ本体は英単語の画面で読む）
@@ -104,6 +110,8 @@
 
 {#if router.current === "top"}
   <TopScreen />
+{:else if router.current === "notfound"}
+  <NotFoundScreen />
 {:else if isVocabRoute(router.current)}
   <LoadGate
     error={vocabError ||
