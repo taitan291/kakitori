@@ -10,6 +10,7 @@ import {
   planMerge,
 } from "../../src/domain/backup";
 import { seededRng } from "../../src/domain/random";
+import { parseTestId } from "../../src/domain/tests";
 import { computeReview } from "../../src/domain/review";
 import {
   parseRangeInput,
@@ -19,7 +20,6 @@ import {
 } from "../../src/domain/vocab/records";
 import {
   wordsSummary,
-  statsByBlock,
   statsByMode,
   statsByWord,
   vocabItems,
@@ -27,7 +27,7 @@ import {
   weakVocab,
   weakWords,
 } from "../../src/domain/vocab/stats";
-import { triedIds } from "../../src/domain/progress";
+import { latestTestId, tallyMap, triedIds } from "../../src/domain/progress";
 import {
   blankInfo,
   findHits,
@@ -324,7 +324,7 @@ describe("英単語の統計と復習", () => {
     va(2, true, 1, "ej"),
     va(150, false, 1, "flash"),
   ];
-  it("単語ごと・100語ごと・モードごと", () => {
+  it("単語ごと・モードごと", () => {
     const byWord = statsByWord(attempts, words);
     expect(byWord.map((s) => [s.n, s.total, s.correct])).toEqual([
       [1, 2, 1],
@@ -332,15 +332,6 @@ describe("英単語の統計と復習", () => {
       [150, 1, 0],
     ]);
     expect(byWord[2]?.word).toBeUndefined();
-    const blocks = statsByBlock(attempts, words);
-    expect(blocks[0]).toMatchObject({
-      from: 1,
-      to: 30,
-      tried: 2,
-      size: 30,
-      total: 3,
-    });
-    expect(blocks[1]).toMatchObject({ from: 101, total: 1, size: 0 });
     // テスト用・練習用・前の形の順
     expect(statsByMode(attempts).map((m) => m.mode)).toEqual([
       "flash",
@@ -555,9 +546,10 @@ describe("英単語の統計の行と区切り", () => {
     expect(weakVocab(items, 2).map((s) => s.n)).toEqual([1]);
   });
 
-  it("番号で選んでいるときは25語ずつ、テストから選んでいるときは選んだ小テスト", () => {
+  it("テストがなければ25語ずつ。あれば定期テストで区切って小テストごと", () => {
     const tried = triedIds(attempts);
-    const byNumber = vocabSections(ws, [], null, tried, review);
+    const tallies = tallyMap(attempts);
+    const byNumber = vocabSections(ws, [], tried, review, tallies);
     expect(byNumber[0]!.rows.map((r) => r.label)).toEqual([
       "1〜25",
       "26〜50",
@@ -568,28 +560,47 @@ describe("英単語の統計の行と区切り", () => {
       known: 1,
       review: 1,
     });
-    const test = {
-      id: "2026-2-2E",
-      year: 2026,
-      grade: 2,
-      term: "2E",
-      quizzes: [
-        { name: "1", date: "2026-12-08", words: [1, 2, 3] },
-        { name: "2", date: "2026-12-15", words: [4, 5] },
-      ],
-    };
-    const picked = vocabSections(
-      ws.slice(0, 3),
-      [test],
-      { "2026-2-2E": ["1"] },
+    expect(byNumber[0]!.rows[0]!.answered).toMatchObject({
+      total: 3,
+      correct: 1,
+    });
+    const test = (
+      id: string,
+      quizzes: { name: string; words: number[]; date?: string }[],
+    ) => ({
+      ...parseTestId(id)!,
+      quizzes,
+    });
+    const e = test("2026-2-2E", [
+      { name: "1", date: "2026-12-08", words: [1, 2, 3] },
+      { name: "2", date: "2026-12-15", words: [4, 5] },
+    ]);
+    const m = test("2026-2-2M", [{ name: "1", words: [6, 7] }]);
+    const sections = vocabSections(
+      ws.slice(0, 7),
+      [e, m],
       tried,
       review,
+      tallies,
     );
-    expect(picked).toHaveLength(1);
-    expect(picked[0]!.title).toBe("2026年 2年 後期期末");
-    expect(picked[0]!.rows[0]!.sub).toBe("12/8・1〜3");
-    expect(picked[0]!.rows.map((r) => [r.label, r.ids])).toEqual([
-      ["第1回", ["1", "2", "3"]],
+    // 古いテストが先
+    expect(sections.map((s) => s.title)).toEqual([
+      "2026年 2年 後期中間",
+      "2026年 2年 後期期末",
     ]);
+    expect(sections[1]!.rows[0]!.sub).toBe("12/8・1〜3");
+    expect(sections[1]!.rows.map((r) => [r.label, r.ids])).toEqual([
+      ["第1回", ["1", "2", "3"]],
+      ["第2回", ["4", "5"]],
+    ]);
+    expect(sections[1]!.progress).toMatchObject({ total: 5, known: 1 });
+    expect(sections[1]!.answered.total).toBe(3);
+    // 大カテゴリの初め: 最後に解いた単語のテスト。記録がなければいちばん新しいテスト
+    const idsOf = (t: typeof e) =>
+      new Set(t.quizzes.flatMap((q) => q.words.map(String)));
+    expect(latestTestId([e, m], attempts, idsOf)).toBe("2026-2-2E");
+    expect(latestTestId([e, m], [va(6, true, 9)], idsOf)).toBe("2026-2-2M");
+    expect(latestTestId([e, m], [], idsOf)).toBe("2026-2-2E");
+    expect(latestTestId([], attempts, idsOf)).toBeNull();
   });
 });

@@ -3,68 +3,100 @@
   import { card } from "../../components/buttons";
   import { DEFAULT_CONFIG } from "../../domain/config";
   import { formatRate } from "../../domain/format";
-  import { nightsOf, progressOf, triedIds } from "../../domain/progress";
+  import {
+    latestTestId,
+    nightsOf,
+    progressOf,
+    tallyMap,
+    triedIds,
+  } from "../../domain/progress";
   import { shuffle } from "../../domain/random";
   import { tally } from "../../domain/tally";
   import { MODE_INFO } from "../../domain/vocab/modes";
   import { buildPaper } from "../../domain/vocab/paper";
   import { blankInfo, type Word } from "../../domain/vocab/words";
-  import { formatWordList, quizLabel, testLabel } from "../../domain/tests";
+  import { cocetTestWords, testLabel } from "../../domain/tests";
   import {
     matchesWord,
-    statsByBlock,
     statsByMode,
-    statsByTest,
     statsByWord,
     vocabItems,
     vocabSections,
     weakVocab,
+    wordsInScope,
     type VocabItem,
   } from "../../domain/vocab/stats";
   import { vocabHistory } from "../../state/vocab/history.svelte";
-  import { vocabSettings } from "../../state/vocab/settings.svelte";
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
+  import { ALL_TESTS, statsScope } from "../../state/stats-scope.svelte";
   import Meaning from "./Meaning.svelte";
   import { makeSheet } from "./sheet-make";
 
-  /** 英単語の統計（仕様書 13.6）。漢字の統計と同じ形で、範囲はホームで選んだもの */
-  const selection = $derived(vocabWords.selected());
+  /**
+   * 英単語の統計（仕様書 13.6）。漢字の統計と同じ形。大カテゴリは定期テスト、小カテゴリは小テスト
+   * （2026-12-21〜）。初めは最後に解いた単語のテスト。テストがなければホームで選んだ範囲
+   */
+  const tests = $derived(vocabWords.tests);
+  const tried = $derived(triedIds(vocabHistory.attempts));
+  const scopes = $derived(
+    tests.length
+      ? [
+          ...tests.map((t) => [t.id, testLabel(t)] as const),
+          [ALL_TESTS, "すべて"] as const,
+        ]
+      : [],
+  );
+  const scope = $derived.by(() => {
+    const chosen = statsScope.vocab;
+    if (chosen && scopes.some(([k]) => k === chosen)) return chosen;
+    return (
+      latestTestId(
+        tests,
+        vocabHistory.attempts,
+        (t) => new Set(cocetTestWords(t, null).map(String)),
+      ) ?? ALL_TESTS
+    );
+  });
+  const test = $derived(tests.find((t) => t.id === scope) ?? null);
+  /** 範囲の単語と名前（テストがなければホームで選んだ範囲） */
+  const selection = $derived(
+    tests.length
+      ? {
+          words: wordsInScope(vocabWords.list, tests, test, tried),
+          label: test ? testLabel(test) : "すべて",
+        }
+      : vocabWords.selected(),
+  );
   const ids = $derived(selection.words.map((w) => String(w.n)));
   const idSet = $derived(new Set(ids));
-  const tried = $derived(triedIds(vocabHistory.attempts));
   const byWord = $derived(statsByWord(vocabHistory.attempts, vocabWords.list));
   const progress = $derived(progressOf(ids, tried, vocabHistory.review));
   const items = $derived(
     vocabItems(selection.words, byWord, vocabHistory.review),
   );
   const weak = $derived(weakVocab(items, DEFAULT_CONFIG.weakMinAttempts));
-  const answered = $derived(
-    tally(vocabHistory.attempts.filter((a) => idSet.has(a.questionId))),
+  const inScope = $derived(
+    vocabHistory.attempts.filter((a) => idSet.has(a.questionId)),
   );
+  const answered = $derived(tally(inScope));
   const nights = $derived(
     nightsOf(vocabHistory.attempts, DEFAULT_CONFIG.graduateStreak, idSet),
   );
   const sections = $derived(
     vocabSections(
       selection.words,
-      selection.tests,
-      vocabSettings.value.picks,
+      test ? [test] : tests,
       tried,
       vocabHistory.review,
+      tallyMap(vocabHistory.attempts),
     ),
   );
 
-  // くわしく（すべての記録）
-  const blocks = $derived(
-    statsByBlock(vocabHistory.attempts, vocabWords.list).filter(
-      (b) => b.total > 0,
-    ),
-  );
-  const modes = $derived(statsByMode(vocabHistory.attempts));
-  const byTest = $derived(statsByTest(vocabHistory.attempts, vocabWords.tests));
+  // くわしく（範囲の記録のモードごと）
+  const modes = $derived(statsByMode(inScope));
 
   const toWords = (list: readonly string[]): Word[] =>
     list.map((id) => vocabWords.get(id)).filter((w) => w !== undefined);
@@ -102,7 +134,10 @@
   back="#/en"
   unit="語"
   noun="単語"
-  groupNoun={selection.tests.length ? "小テスト" : "区切り"}
+  groupNoun={tests.length ? "小テスト" : "区切り"}
+  {scopes}
+  {scope}
+  onscope={(k) => (statsScope.vocab = k)}
   startVerb="小テスト"
   {progress}
   {answered}
@@ -133,73 +168,7 @@
   {/snippet}
   {#snippet extra()}
     <details class="{card} space-y-3" data-testid="stats-more">
-      <summary class="cursor-pointer font-bold"
-        >くわしく（テストごと・100語ごと・モードごと）</summary
-      >
-      {#if byTest.length}
-        <h3 class="pt-3 font-bold">テストごと</h3>
-        {#each byTest as t (t.test.id)}
-          <table class="w-full text-left" data-testid="vocab-test-stats">
-            <caption class="p-2 text-left text-sm font-bold text-stone-600"
-              >{testLabel(t.test)}</caption
-            >
-            <thead class="text-sm text-stone-500">
-              <tr>
-                <th class="p-2">範囲</th><th class="p-2">挑戦</th><th
-                  class="p-2">解答</th
-                ><th class="p-2">正答率</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each t.quizzes as q (q.quiz.name)}
-                <tr class="border-t border-stone-100">
-                  <td class="p-2"
-                    >{quizLabel(q.quiz)}<span
-                      class="block text-xs text-stone-500"
-                      >{formatWordList(q.quiz.words)}</span
-                    ></td
-                  >
-                  <td class="p-2">{q.tried} / {q.size}</td>
-                  <td class="p-2">{q.total}</td>
-                  <td class="p-2">{q.total ? formatRate(q.rate) : "—"}</td>
-                </tr>
-              {/each}
-              <tr class="border-t-2 border-stone-300 font-bold">
-                <td class="p-2">合計</td>
-                <td class="p-2">{t.tried} / {t.size}</td>
-                <td class="p-2">{t.total}</td>
-                <td class="p-2">{t.total ? formatRate(t.rate) : "—"}</td>
-              </tr>
-            </tbody>
-          </table>
-        {/each}
-      {/if}
-      <h3 class="pt-3 font-bold">100語ごと</h3>
-      <table class="w-full text-left">
-        <thead class="text-sm text-stone-500">
-          <tr>
-            <th class="p-2">番号</th><th class="p-2">挑戦</th><th class="p-2"
-              >解答</th
-            ><th class="p-2">正答率</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each blocks as b (b.from)}
-            <tr class="border-t border-stone-100">
-              <td class="p-2">{b.from}〜{b.to}</td>
-              <td class="p-2">{b.tried} / {b.size}</td>
-              <td class="p-2">{b.total}</td>
-              <td class="p-2">{formatRate(b.rate)}</td>
-            </tr>
-          {:else}
-            <tr
-              ><td class="p-2 text-stone-500" colspan="4"
-                >まだ記録がありません</td
-              ></tr
-            >
-          {/each}
-        </tbody>
-      </table>
+      <summary class="cursor-pointer font-bold">くわしく（モードごと）</summary>
       <h3 class="pt-3 font-bold">モードごと</h3>
       <table class="w-full text-left">
         <thead class="text-sm text-stone-500">

@@ -1,4 +1,5 @@
 import { computeReview, sortAttempts, type AnswerRecord } from "./review";
+import { rate, type Tally } from "./tally";
 
 /**
  * 統計の「覚えた／復習中／まだ」（漢字と英単語で共通、2026-12-08〜）。
@@ -141,21 +142,112 @@ export interface StatItem {
   history: boolean[];
 }
 
-/** 回ごと（英単語は小テストごと）の1行 */
+/** 小カテゴリ（漢字は第n回、英単語は小テスト）の1行 */
 export interface GroupRow {
   key: string;
   label: string;
-  /** 小さく添える説明（英単語の番号の範囲など） */
+  /** 小さく添える説明（英単語の日付と番号の範囲など） */
   sub?: string;
   ids: string[];
   progress: Progress;
+  /** その問題の解答数・正答率 */
+  answered: Tally;
 }
 
-/** 回の区切り（漢字は定期テスト、英単語はテスト）。title が null なら見出しなし */
+/** 大カテゴリ（漢字は小テストの範囲＝テスト、英単語は定期テスト）。title が null なら見出しなし */
 export interface GroupSection {
   key: string;
   title: string | null;
   rows: GroupRow[];
+  /** 区切り全体の「覚えた」と解答数・正答率 */
+  progress: Progress;
+  answered: Tally;
+}
+
+/** 問題ごとの解答数と正解数（区切りの正答率を出すのに使う） */
+export type TallyMap = ReadonlyMap<string, { total: number; correct: number }>;
+
+export function tallyMap(attempts: readonly AnswerRecord[]): TallyMap {
+  const map = new Map<string, { total: number; correct: number }>();
+  for (const a of attempts) {
+    const t = map.get(a.questionId) ?? { total: 0, correct: 0 };
+    t.total++;
+    if (a.correct) t.correct++;
+    map.set(a.questionId, t);
+  }
+  return map;
+}
+
+/** ids の問題の解答数・正答率 */
+export function tallyOf(ids: readonly string[], tallies: TallyMap): Tally {
+  let total = 0;
+  let correct = 0;
+  for (const id of new Set(ids)) {
+    const t = tallies.get(id);
+    if (!t) continue;
+    total += t.total;
+    correct += t.correct;
+  }
+  return { total, correct, rate: rate(correct, total) };
+}
+
+/** 小カテゴリの1行を作る */
+export function groupRow(
+  key: string,
+  label: string,
+  ids: string[],
+  tried: ReadonlySet<string>,
+  review: ReadonlyMap<string, unknown>,
+  tallies: TallyMap,
+  sub?: string,
+): GroupRow {
+  return {
+    key,
+    label,
+    ...(sub ? { sub } : {}),
+    ids,
+    progress: progressOf(ids, tried, review),
+    answered: tallyOf(ids, tallies),
+  };
+}
+
+/** 大カテゴリの区切りを作る（全体の数は行の問題を合わせて数える） */
+export function groupSection(
+  key: string,
+  title: string | null,
+  rows: GroupRow[],
+  tried: ReadonlySet<string>,
+  review: ReadonlyMap<string, unknown>,
+  tallies: TallyMap,
+): GroupSection {
+  const ids = rows.flatMap((r) => r.ids);
+  return {
+    key,
+    title,
+    rows,
+    progress: progressOf(ids, tried, review),
+    answered: tallyOf(ids, tallies),
+  };
+}
+
+/**
+ * 統計の大カテゴリの初めの選び方: 最後に解いた問題が入っているテスト。
+ * 記録がテストの問題にひとつもなければ、いちばん新しいテスト（tests の先頭）。テストがなければ null
+ */
+export function latestTestId<T extends { id: string }>(
+  tests: readonly T[],
+  attempts: readonly AnswerRecord[],
+  idsOf: (test: T) => ReadonlySet<string>,
+): string | null {
+  if (tests.length === 0) return null;
+  const sets = tests.map((t) => [t.id, idsOf(t)] as const);
+  const sorted = sortAttempts(attempts);
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const id = sorted[i]!.questionId;
+    const hit = sets.find(([, ids]) => ids.has(id));
+    if (hit) return hit[0];
+  }
+  return tests[0]!.id;
 }
 
 export type ItemSortKey = "order" | "rate" | "wrong" | "total";

@@ -84,7 +84,7 @@ test("漢字: 前の形で保存した1つのテストの選択も読める", as
   await expect(tests).toContainText("63 問");
 });
 
-test("英単語: テストの範囲で小テストを選んで出題し、テストごとの統計に出る", async ({
+test("英単語: テストの範囲で小テストを選んで出題し、定期テスト・小テストごとの統計に出る", async ({
   page,
 }) => {
   await page.goto("/#/en");
@@ -113,19 +113,23 @@ test("英単語: テストの範囲で小テストを選んで出題し、テス
   await expect(page.getByTestId("score")).toHaveText(/10\s*\/\s*10/);
 
   await page.goto("/#/en/stats");
-  // 範囲はホームで選んだ小テスト（第1回だけ）
+  // 大カテゴリは最後に解いた単語の定期テスト（後期中間）。小カテゴリは小テスト
+  const scope = page.getByTestId("stats-scope");
+  await expect(
+    scope.getByRole("radio", { name: "2026年 2年 後期中間" }),
+  ).toBeChecked();
   await expect(page.getByTestId("stats-known")).toHaveText("10");
-  await expect(page.getByTestId("group-row")).toHaveCount(1);
-  await page.getByText(/^くわしく/).click();
-  const table = page
-    .getByTestId("vocab-test-stats")
-    .filter({ hasText: "2026年 2年 後期中間" });
+  const rows = page.getByTestId("group-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "第1回" })).toContainText("10/10");
+  await expect(rows.filter({ hasText: "第1回" })).toContainText("100%");
+  await expect(rows.filter({ hasText: "第2回" })).toContainText("0/10");
+  // すべてにすると、定期テストごとに区切って並べる
+  await scope.getByRole("radio", { name: "すべて" }).click();
+  await expect(page.getByTestId("group-section")).toHaveCount(2);
   await expect(
-    table.getByRole("row", { name: /第1回（12月8日）/ }),
-  ).toContainText("10 / 10");
-  await expect(
-    table.getByRole("row", { name: /第2回（12月15日）/ }),
-  ).toContainText("0 / 10");
+    page.getByTestId("group-section").filter({ hasText: "後期中間" }),
+  ).toContainText("10/20 覚えた");
 });
 
 test("英単語の単語一覧: テストを選ぶと小テストの回ごと（日付つき）に分けて並べる", async ({
