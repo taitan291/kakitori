@@ -1,10 +1,12 @@
 import { parseQuestionId } from "./questions";
 import { toKatakana } from "./kanji-list";
 import {
-  progressOf,
+  groupRow,
+  groupSection,
   statusOf,
   type GroupSection,
   type StatItem,
+  type TallyMap,
 } from "../progress";
 import { groupRoundsByTest, testLabel, type KanjiTest } from "../tests";
 import { sortAttempts } from "../review";
@@ -146,12 +148,16 @@ export function weakKanji(
   );
 }
 
-/** 回ごとの「覚えた」の行を、定期テストごとに区切る（出題範囲・一覧と同じく古いテストが先） */
+/**
+ * 統計の区切り（2026-12-21〜）。大カテゴリはテスト（漢字の小テストの範囲。kanji/<テストID>）、
+ * 小カテゴリは第n回。出題範囲・一覧と同じく古いテストが先で、どのテストにもない回は「そのほか」
+ */
 export function kanjiSections(
   list: readonly Question[],
   tests: readonly KanjiTest[],
   tried: ReadonlySet<string>,
   review: ReadonlyMap<QuestionId, unknown>,
+  tallies: TallyMap,
 ): GroupSection[] {
   const byRound = new Map<number, string[]>();
   for (const q of list) {
@@ -159,19 +165,35 @@ export function kanjiSections(
     ids.push(q.id);
     byRound.set(q.round, ids);
   }
-  return groupRoundsByTest([...byRound.keys()], tests).map((g) => ({
-    key: g.test?.id ?? "other",
-    title: g.test ? testLabel(g.test) : tests.length ? "そのほか" : null,
-    rows: g.rounds.map((r) => {
-      const ids = byRound.get(r)!;
-      return {
-        key: String(r),
-        label: `第${r}回`,
-        ids,
-        progress: progressOf(ids, tried, review),
-      };
-    }),
-  }));
+  return groupRoundsByTest([...byRound.keys()], tests).map((g) =>
+    groupSection(
+      g.test?.id ?? "other",
+      g.test ? testLabel(g.test) : tests.length ? "そのほか" : null,
+      g.rounds.map((r) =>
+        groupRow(
+          String(r),
+          `第${r}回`,
+          byRound.get(r)!,
+          tried,
+          review,
+          tallies,
+        ),
+      ),
+      tried,
+      review,
+      tallies,
+    ),
+  );
+}
+
+/** そのテストの問題（list の順）。test が null ならすべて */
+export function questionsInTest(
+  list: readonly Question[],
+  test: KanjiTest | null,
+): Question[] {
+  if (!test) return [...list];
+  const rounds = new Set(test.rounds);
+  return list.filter((q) => rounds.has(q.round));
 }
 
 /** 1つずつの一覧で探す（漢字・読み・例文・意味。ひらがなでも読みが見つかる） */

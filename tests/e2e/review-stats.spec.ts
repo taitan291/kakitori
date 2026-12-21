@@ -94,6 +94,15 @@ test("統計のまとめ: 夜ごとと回ごと。回を押すとその回で出
   await expect(page.getByTestId("stats-nights")).toContainText("0/1");
   const row = page.getByTestId("group-row").filter({ hasText: "第49回" });
   await expect(row).toContainText(/0\/\d+/);
+  // 大カテゴリは最後に解いた問題のテスト。ほかのテストにすると、その回が並ぶ
+  const scope = page.getByTestId("stats-scope");
+  await expect(
+    scope.getByRole("radio", { name: "2026年 2年 前期期末" }),
+  ).toBeChecked();
+  await scope.getByRole("radio", { name: "2026年 2年 後期中間" }).click();
+  await expect(page.getByTestId("group-row").first()).toContainText("第52回");
+  await expect(page.getByTestId("stats-answered")).toHaveText("0");
+  await scope.getByRole("radio", { name: "2026年 2年 前期期末" }).click();
   await row.click();
   await expect(page.getByTestId("progress")).toHaveText(/^1 \/ \d+$/);
 });
