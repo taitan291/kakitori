@@ -24,6 +24,10 @@
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
   import { slideOnChange } from "../../components/motion";
+  import {
+    fitAboveKeyboard,
+    keepInputFocus,
+  } from "../../components/soft-keyboard";
   import TestPrompt from "./TestPrompt.svelte";
   import CorrectAnswer from "./CorrectAnswer.svelte";
   import OwnAnswer from "./OwnAnswer.svelte";
@@ -58,6 +62,7 @@
       .filter((w) => w !== undefined),
   );
   let input: HTMLInputElement | undefined = $state();
+  let promptBox: HTMLElement | undefined = $state();
   // 1問ずつ採点する回: 答え合わせをした問題は、その場で採点の画面にする
   const each = $derived(vocabQuiz.each);
   const revealed = $derived(vocabQuiz.revealedAt(index));
@@ -72,12 +77,21 @@
   // キーボードのときは、問題が変わるたびに入力欄にカーソルを置く
   $effect(() => {
     void index;
+    if (promptBox) promptBox.scrollTop = 0;
     if (method === "type" && !showAnswer)
       void tick().then(() => input?.focus());
   });
 
+  /** 入力欄のキー: Enter で進む、↑↓ で前・次の問題（←→ は文字の間の移動に使う） */
   function onInputKey(e: KeyboardEvent) {
-    if (e.key !== "Enter" || e.isComposing) return;
+    if (e.isComposing) return;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      vocabQuiz.goTo(index + (e.key === "ArrowUp" ? -1 : 1));
+      return;
+    }
+    if (e.key !== "Enter") return;
     e.preventDefault();
     if (each) vocabQuiz.reveal(index);
     else if (isLast) void toGrading();
@@ -158,10 +172,11 @@
   </GradingFrame>
 {:else if quiz && word}
   <div
-    class="mx-auto flex h-dvh max-w-5xl flex-col gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    use:fitAboveKeyboard
+    class="group mx-auto flex h-dvh max-w-5xl flex-col gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] data-keyboard:gap-2 data-keyboard:pb-2"
   >
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div class="min-w-64 flex-1">
+      <div class="min-w-64 flex-1 group-data-keyboard:min-w-32">
         <QuizTop
           onquit={() => (confirmQuit = true)}
           current={index + 1}
@@ -199,12 +214,19 @@
       {/if}
     </div>
 
-    <div class="animate-fade" use:slideOnChange={index}>
+    <!-- 画面のキーボードが出て狭いときは、指示文などを隠し、それでも入らなければ中でスクロールする -->
+    <div
+      bind:this={promptBox}
+      class="animate-fade group-data-keyboard:min-h-0 group-data-keyboard:overflow-x-hidden group-data-keyboard:overflow-y-auto"
+      use:slideOnChange={index}
+    >
       <TestPrompt {word} {kind} choices={choiceWords} {method} />
     </div>
 
     {#if method === "type"}
-      <div class="flex min-h-0 flex-1 flex-col gap-2">
+      <div
+        class="flex min-h-0 flex-1 flex-col gap-2 group-data-keyboard:flex-[1_0_auto]"
+      >
         <input
           bind:this={input}
           value={vocabQuiz.typed[index] ?? ""}
@@ -218,9 +240,9 @@
           enterkeyhint={isLast || each ? "done" : "next"}
           placeholder={kind === "tmean" ? "意味を日本語で入力" : "英単語を入力"}
           aria-label="{index + 1}問目の答え"
-          class="min-h-16 rounded-xl border-2 border-stone-900 bg-white px-4 text-3xl"
+          class="min-h-16 rounded-xl border-2 border-stone-900 bg-white px-4 text-3xl group-data-keyboard:min-h-14"
         />
-        <p class="text-sm text-stone-500">
+        <p class="text-sm text-stone-500 group-data-keyboard:hidden">
           {#if each}
             Enter で答え合わせ。{kind === "tmean"
               ? "訳と同じ言葉なら、自動で○が付きます。"
@@ -230,6 +252,7 @@
               ? "訳と同じ言葉なら、採点に進むと自動で○が付きます。"
               : "打った答えは、採点に進むと自動で○×が付きます。"}
           {/if}
+          {#if index > 0}↑ キーで前の問題に戻れます。{/if}
         </p>
       </div>
     {:else}
@@ -252,21 +275,23 @@
       </div>
     {/if}
 
-    <QuizNav
-      onprev={() => vocabQuiz.goTo(index - 1)}
-      prevDisabled={index === 0}
-      ondontknow={() => vocabQuiz.giveUp(index)}
-      main={each
-        ? { label: "答え合わせ", onclick: () => vocabQuiz.reveal(index) }
-        : isLast
-          ? { label: "採点へ進む", onclick: () => toGrading() }
-          : {
-              label: "次",
-              aria: "次の問題",
-              arrow: true,
-              onclick: () => vocabQuiz.goTo(index + 1),
-            }}
-    />
+    <div use:keepInputFocus>
+      <QuizNav
+        onprev={() => vocabQuiz.goTo(index - 1)}
+        prevDisabled={index === 0}
+        ondontknow={() => vocabQuiz.giveUp(index)}
+        main={each
+          ? { label: "答え合わせ", onclick: () => vocabQuiz.reveal(index) }
+          : isLast
+            ? { label: "採点へ進む", onclick: () => toGrading() }
+            : {
+                label: "次",
+                aria: "次の問題",
+                arrow: true,
+                onclick: () => vocabQuiz.goTo(index + 1),
+              }}
+      />
+    </div>
     {#if vocabQuiz.saveError}
       <p class="text-sm text-red-700" role="alert">
         保存できませんでした: {vocabQuiz.saveError}
