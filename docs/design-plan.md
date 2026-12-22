@@ -354,7 +354,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 ## 6. ブランチと確かめ方
 
-- `main` へのpushで本番（`kanji.taitan.uk`）にデプロイされる。作業は `develop` から切ったブランチで行い、`develop` 向けの PR でマージする。`main` へは、まとめて `develop` → `main` の PR を merge commit で入れる（squash しない）。詳しくは [CONTRIBUTING.md](../CONTRIBUTING.md)。
+- `main` へのpushで本番（`kakitori.taitan.uk`）にデプロイされる。作業は `develop` から切ったブランチで行い、`develop` 向けの PR でマージする。`main` へは、まとめて `develop` → `main` の PR を merge commit で入れる（squash しない）。詳しくは [CONTRIBUTING.md](../CONTRIBUTING.md)。
 - PR ごとに Cloudflare Pages のプレビューURLができる（ログインもかかる）ので、マージ前に iPad で確認できる。
 - コミットメッセージは `feat:`、`fix:`、`refactor:`、`test:`、`docs:`、`chore:` で始める。
 - CI（GitHub Actions）で、整形確認・ESLint・型チェック・単体テスト・ビルド・E2E（iPad・iPhone・PC）を通す。
