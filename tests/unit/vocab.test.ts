@@ -55,6 +55,7 @@ import {
 import { candidateWords, pickWords } from "../../src/screens/vocab/start";
 import {
   autoGrade,
+  isCapitalSlip,
   buildPaper,
   examCounts,
   expectedAnswer,
@@ -280,6 +281,18 @@ describe("テスト用の問題", () => {
     expect(autoGrade(w(10), "tmean", "勉強")).toBe(true);
     expect(autoGrade(w(4), "tmean", "楽しい")).toBeNull();
     expect(autoGrade(w(4), "tmean", " ")).toBe(false);
+  });
+
+  it("先頭の大文字を小文字で打っただけの答えは△（ほかの違いは×のまま）", () => {
+    expect(isCapitalSlip(w(30), "tfill", " science ")).toBe(true);
+    expect(isCapitalSlip(w(30), "tchoose", "science")).toBe(true);
+    expect(isCapitalSlip(w(30), "tfill", "Science")).toBe(false);
+    expect(isCapitalSlip(w(30), "tfill", "sciense")).toBe(false);
+    expect(isCapitalSlip(w(30), "tfill", "sCience")).toBe(false);
+    expect(isCapitalSlip(w(30), "tfill", "")).toBe(false);
+    // 大文字にしすぎた答えは△にしない
+    expect(isCapitalSlip(w(10), "tfill", "Studied")).toBe(false);
+    expect(isCapitalSlip(w(30), "tmean", "science")).toBe(false);
   });
 
   it("テスト用は例文に語がある単語だけ。モードは小テスト・テスト（4択）・テスト（書く）・練習に分け、前の形も名前を持つ", () => {

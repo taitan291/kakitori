@@ -4,9 +4,13 @@ import { registerSW } from "virtual:pwa-register";
 class PwaState {
   needRefresh = $state(false);
   offlineReady = $state(false);
+  #registered = false;
   #update: ((reload?: boolean) => Promise<void>) | null = null;
 
+  /** 最初の画面を出したあとで呼ぶ（事前キャッシュの通信が、最初の画面の読み込みと重ならないように） */
   register() {
+    if (this.#registered) return;
+    this.#registered = true;
     if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
     this.#update = registerSW({
       onNeedRefresh: () => (this.needRefresh = true),
