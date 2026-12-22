@@ -16,6 +16,7 @@
    * step のときは、1問ずつ採点する回の答え合わせ（解答の途中）。まだ答えていない先の問題には進めず、
    * 全問に ○× が付いたら「結果を見る」で確定する。
    * peek のときは、まとめて採点する回の解答中に「分からない」を押した問題の答えを見せる（○× はもう×で決まり）。
+   * 先頭の大文字のミス（quiz.isTriangleAt）は × の代わりに △ と見せる。数え方は×と同じ。
    * 「分からない」を押した問題は、どの場合も ○× を付け直せない。
    */
   interface Props {
@@ -51,6 +52,8 @@
   const current = $derived(shown?.grades[index] ?? null);
   // 「分からない」を押した問題（×で決まり、付け直せない）
   const locked = $derived(quiz.gaveUpAt(index));
+  // × の代わりに △ と見せる問題か
+  const triangle = $derived(quiz.isTriangleAt(index));
   // step のとき、行ける一番先の問題（まだ ○× のない最初の問題）
   const reach = $derived.by(() => {
     if (!step || peek || !shown) return total - 1;
@@ -140,6 +143,7 @@
       </div>
       <nav class="flex flex-wrap gap-1" aria-label="問題の一覧">
         {#each shown.grades as g, i (i)}
+          {@const tri = g === false && quiz.isTriangleAt(i)}
           <button
             use:popOnChange={g}
             class="size-9 press rounded-full border text-sm disabled:opacity-40 {i ===
@@ -147,17 +151,21 @@
               ? 'ring-2 ring-stone-900'
               : ''} {g === true
               ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
-              : g === false
-                ? 'border-red-600 bg-red-50 text-red-700'
-                : 'border-stone-300 bg-white'}"
+              : tri
+                ? 'border-amber-600 bg-amber-50 text-amber-800'
+                : g === false
+                  ? 'border-red-600 bg-red-50 text-red-700'
+                  : 'border-stone-300 bg-white'}"
             aria-label="{i + 1}問目{g === true
               ? '（○）'
-              : g === false
-                ? '（×）'
-                : ''}"
+              : tri
+                ? '（△）'
+                : g === false
+                  ? '（×）'
+                  : ''}"
             disabled={i > reach}
             onclick={() => quiz.goTo(i)}
-            >{g === true ? "○" : g === false ? "×" : i + 1}</button
+            >{g === true ? "○" : tri ? "△" : g === false ? "×" : i + 1}</button
           >
         {/each}
       </nav>
@@ -194,11 +202,15 @@
           <button
             class="min-h-14 min-w-24 press rounded-2xl border-2 text-3xl font-bold {current ===
             false
-              ? 'border-red-700 bg-red-600 text-white'
-              : 'border-red-600 bg-white text-red-700'}"
+              ? triangle
+                ? 'border-amber-800 bg-amber-700 text-white'
+                : 'border-red-700 bg-red-600 text-white'
+              : triangle
+                ? 'border-amber-700 bg-white text-amber-800'
+                : 'border-red-600 bg-white text-red-700'}"
             aria-pressed={current === false}
-            aria-label="不正解（×）"
-            onclick={() => mark(false)}>×</button
+            aria-label={triangle ? "不正解（△）" : "不正解（×）"}
+            onclick={() => mark(false)}>{triangle ? "△" : "×"}</button
           >
         </div>
       {/if}

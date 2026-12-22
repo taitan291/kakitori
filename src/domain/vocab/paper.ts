@@ -171,3 +171,14 @@ export function autoGrade(
     return normalizeTyped(v) === normalizeTyped(expectedAnswer(w, kind));
   return gradeMeaning(w, v);
 }
+
+/**
+ * 先頭の大文字を小文字で打っただけの答えか（2026-12-22 ユーザー要望で×の代わりに△と見せる）。
+ * 見た目だけの区別で、採点・記録は autoGrade のとおり×
+ */
+export function isCapitalSlip(w: Word, kind: TestKind, typed: string): boolean {
+  if (kind === "tmean") return false;
+  const answer = normalizeTyped(expectedAnswer(w, kind));
+  const slipped = answer.charAt(0).toLowerCase() + answer.slice(1);
+  return slipped !== answer && normalizeTyped(typed) === slipped;
+}
