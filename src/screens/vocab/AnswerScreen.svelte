@@ -23,6 +23,7 @@
   import ToolBar from "../../components/ToolBar.svelte";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
+  import { slideOnChange } from "../../components/motion";
   import TestPrompt from "./TestPrompt.svelte";
   import CorrectAnswer from "./CorrectAnswer.svelte";
   import OwnAnswer from "./OwnAnswer.svelte";
@@ -175,7 +176,7 @@
       >
         {#each [["ink", "手書き"], ["type", "キーボード"]] as const as [m, label] (m)}
           <button
-            class="min-h-10 rounded-lg px-3 text-base {method === m
+            class="min-h-10 press rounded-lg px-3 text-base {method === m
               ? 'bg-stone-900 font-bold text-white'
               : 'text-stone-700'}"
             aria-pressed={method === m}
@@ -198,7 +199,9 @@
       {/if}
     </div>
 
-    <TestPrompt {word} {kind} choices={choiceWords} {method} />
+    <div class="animate-fade" use:slideOnChange={index}>
+      <TestPrompt {word} {kind} choices={choiceWords} {method} />
+    </div>
 
     {#if method === "type"}
       <div class="flex min-h-0 flex-1 flex-col gap-2">

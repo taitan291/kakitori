@@ -55,8 +55,15 @@ class Router {
     parseRoute(typeof location === "undefined" ? "" : location.hash),
   );
 
+  /** 直前の移動で、ブラウザが自分で画面を動かしたか（スワイプで戻るなど） */
+  movedByBrowser = false;
+
   constructor() {
     if (typeof window !== "undefined") {
+      // popstate は hashchange より先に届く
+      window.addEventListener("popstate", (e) => {
+        this.movedByBrowser = e.hasUAVisualTransition ?? false;
+      });
       window.addEventListener(
         "hashchange",
         () => (this.current = parseRoute(location.hash)),
@@ -65,6 +72,7 @@ class Router {
   }
 
   go(route: Route, replace = false) {
+    this.movedByBrowser = false;
     const hash = routeHash(route);
     if (replace) history.replaceState(null, "", hash);
     else location.hash = hash;

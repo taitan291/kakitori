@@ -12,11 +12,11 @@
 
 {#if open}
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+    class="fixed inset-0 z-50 flex animate-fade items-center justify-center bg-black/40 p-4"
     role="presentation"
   >
     <div
-      class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+      class="w-full max-w-md animate-pop-in rounded-2xl bg-white p-5 shadow-xl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"

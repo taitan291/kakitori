@@ -154,6 +154,8 @@ test("小テスト形式: 範囲から A 3・B 3・C 4 の10問を作り、1問�
 
   await page.getByRole("button", { name: "ホーム", exact: true }).click();
   await page.getByRole("link", { name: "統計" }).click();
+  // 10問はランダムなので、1つのテストの範囲だけだと A・B・C がそろわないことがある
+  await page.getByRole("radio", { name: "すべて", exact: true }).click();
   await page.getByText(/^くわしく/).click();
   for (const name of ["A 空欄（書く）", "B 和訳（書く）", "C 意味（書く）"])
     await expect(page.getByRole("cell", { name })).toBeVisible();

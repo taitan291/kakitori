@@ -109,8 +109,11 @@
         <ul
           class="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
         >
-          {#each wrongWords as w (w.n)}
-            <li class="flex items-baseline gap-3 p-3">
+          {#each wrongWords as w, i (w.n)}
+            <li
+              class="flex animate-rise items-baseline gap-3 p-3"
+              style:animation-delay="{Math.min(i, 10) * 30}ms"
+            >
               <span class="w-12 shrink-0 text-right text-sm text-stone-500"
                 >{w.n}</span
               >
