@@ -64,11 +64,12 @@ export default defineConfig({
             },
           },
           {
-            // 問題データ（漢字・英単語・テストの一覧）は「まずネット、だめならキャッシュ」
+            // 問題データ（漢字・英単語・テストの一覧）は、取れたら必ずキャッシュを新しくする。
+            // 画面はこのキャッシュを先に読む（src/state/fetch-data.ts。名前をそろえる）
             urlPattern: ({ url }) =>
-              url.pathname === "/data/questions.json" ||
-              url.pathname === "/data/vocab.json" ||
-              url.pathname === "/data/tests.json",
+              /^\/data\/(questions|tests|vocab-words|vocab-sentences)\.json$/.test(
+                url.pathname,
+              ),
             handler: "NetworkFirst",
             options: {
               cacheName: "questions",

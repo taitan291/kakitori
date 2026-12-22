@@ -68,7 +68,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   └── coset/coset.csv、<テストID>.json
 │
 ├── public/
-│   ├── data/                     ← ビルドで作る（git に入れない）。questions.json・vocab.json・tests.json。ログインで守る
+│   ├── data/                     ← ビルドで作る（git に入れない）。questions.json・vocab.json・vocab-words.json・vocab-sentences.json・tests.json。ログインで守る
 │   ├── icons/                    ← PWA のアイコン
 │   ├── _headers                  ← sw.js・index.html などをキャッシュさせない
 │   └── robots.txt                ← 全部拒否
@@ -83,10 +83,11 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │       └── login-page.ts         ← ログイン画面のHTML文字列（SPAとは独立）
 │
 ├── scripts/
-│   ├── fetch-questions.ts        ← kakitori-data（または見本）から public/data/ の3つを作る
+│   ├── fetch-questions.ts        ← kakitori-data（または見本）から public/data/ のデータを作る
 │   ├── vite-assets.ts            ← フォントを使う文字だけに減らし、アイコンの SVG を SVGO で小さくする（Vite のプラグイン）
 │   ├── validate-questions.ts     ← 問題データの検査（ビルドで実行）
 │   ├── lib/data-layout.ts        ← kanji/・coset/ の並びの読み方（上の2つで共通）
+│   ├── lib/strip-comments.ts     ← ソースからコメントを除く（vite-assets.ts が使う）
 │   ├── lib/unicode-range.ts      ← CSS の unicode-range の読み書き（vite-assets.ts が使う）
 │   └── types/subset-font.d.ts    ← subset-font の型
 │
@@ -271,7 +272,8 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | `handwritten-quiz.svelte.ts`（`kanji/quiz`・`vocab/quiz` が継ぐ） | `quiz-session` の状態を持ち、手書きの自動保存と、起動時の再開・破棄を扱う |
 | `vocab/study.svelte.ts` | 4択とフラッシュカードの回。1問答えるたびに記録する |
 | `launcher.svelte.ts` | 新しい回を始める。途中の回があれば破棄してよいかを聞く |
-| `fetch-data.ts`、`test-index.ts` | `/data/` の読み込み（ログイン切れの 401 ならログイン画面へ）、テストの一覧 |
+| `fetch-data.ts`、`test-index.ts` | `/data/` の読み込み（保存したものを先に返し、裏で新しくする。ログイン切れの 401 ならログイン画面へ）、テストの一覧 |
+| `data-updates.ts` | あとから届いた新しい問題データを、トップかホームに戻るまで待って反映する |
 | `export.ts` | JSONの書き出し（共有シートかダウンロード） |
 | `router.svelte.ts` | `location.hash` と今の画面を対応させる |
 
@@ -297,8 +299,14 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 #### PWA と Service Worker
 
 - `vite-plugin-pwa` でアプリ本体（HTML、JS、CSS、アイコン）を事前にキャッシュする。
-- 問題データ（`questions.json`・`vocab.json`・`tests.json`）は「まずネット、だめならキャッシュ」の方式でキャッシュし、問題の追加がすぐ反映されるようにする。同梱のフォントは使った分だけキャッシュする（フォントはビルドでこのサイトに出る文字だけに減らしてあり、問題データが変わるとファイル名も変わる）。
+- 問題データ（`questions.json`・`vocab-words.json`・`vocab-sentences.json`・`tests.json`）は、取れるたびに Service Worker がキャッシュを新しくする。画面は**前に保存したものですぐ出し、裏で新しいものを取って、変わっていれば反映する**（`fetch-data.ts`、2026-12-22〜。電波の悪い所で起動が待たされないように）。問題が解答の途中で入れかわらないように、反映はトップかホームにいるときだけ行い、ほかの画面では戻るまで待つ。ログイン切れでログイン画面へ移るのも同じ。同梱のフォントは使った分だけキャッシュする（フォントはビルドでこのサイトに出る文字だけに減らしてあり、問題データが変わるとファイル名も変わる）。
 - **`/login`・`/logout`・`/data/` はページとして扱わない**（`navigateFallbackDenylist` に入れる）。ログイン画面への転送の応答をキャッシュしてしまうと、オフラインで開けなくなるためです。
+- 初回の起動を軽くするため（2026-12-22 ユーザー要望）、次のようにしている。
+  - `index.html` が、開いた画面の問題データをプログラムの読み込みと同時に取り始める。
+  - トップとホーム以外の画面（`screens/rest.ts`）は別のファイルに分け、最初の画面を出したあとで読む。
+  - 英単語の例文は `vocab-sentences.json` に分け、英単語のホームを出したあとで読む。例文を使う画面は、届くまで「読み込み中…」を出す。
+  - 起動してすぐ出る文字は、小さいフォントのファイル（`first-…`）に分ける（`vite-assets.ts` の `FIRST_SCREENS`）。
+  - Service Worker の登録（事前キャッシュ）は、最初の画面を出したあとで行う。
 - 新しい版が出たら、出題中は更新せず、ホーム画面に「更新があります」と出して押したら再読み込みする。
 
 ### 4.3 境界の守り方
