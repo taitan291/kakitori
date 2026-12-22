@@ -516,7 +516,9 @@ describe("画面の URL", async () => {
     expect(parseRoute("#/setup")).toBe("setup");
     expect(parseRoute("#/en")).toBe("en");
     expect(parseRoute("#/en/list")).toBe("en/list");
-    expect(parseRoute("#/en/nothing")).toBe("top");
+    expect(parseRoute("#/en/nothing")).toBe("notfound");
+    expect(parseRoute("#/nothing")).toBe("notfound");
+    expect(parseRoute("#/notfound")).toBe("notfound");
     expect(parseRoute("#/top")).toBe("top");
     expect(routeHash("home")).toBe("#/kanji");
     expect(routeHash("top")).toBe("#/");
