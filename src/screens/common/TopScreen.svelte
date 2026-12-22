@@ -14,7 +14,7 @@
   <nav class="grid gap-4 sm:grid-cols-2" aria-label="勉強するもの">
     <a
       href="#/kanji"
-      class="flex min-h-40 press flex-col items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white p-6"
+      class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white p-6"
     >
       <span class="font-serif text-6xl font-bold" aria-hidden="true">漢</span>
       <span class="text-2xl font-bold">漢字</span>
@@ -22,7 +22,7 @@
     </a>
     <a
       href="#/en"
-      class="flex min-h-40 press flex-col items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white p-6"
+      class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white p-6"
     >
       <span class="text-6xl font-bold" aria-hidden="true">Aa</span>
       <span class="text-2xl font-bold">英単語</span>

@@ -16,7 +16,7 @@
     role="presentation"
   >
     <div
-      class="w-full max-w-md animate-pop-in rounded-2xl bg-white p-5 shadow-xl"
+      class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"

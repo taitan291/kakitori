@@ -5,7 +5,7 @@
 ## ブランチと PR
 
 - PR は **`develop` ブランチ向け**に出してください。`main` 向けの PR は受け付けません。
-- `main` は本番（https://kanji.taitan.uk ）に自動でデプロイされます。`develop` にたまった変更を、まとめて `develop` → `main` に入れます。
+- `main` は本番（https://kakitori.taitan.uk ）に自動でデプロイされます。`develop` にたまった変更を、まとめて `develop` → `main` に入れます。
 - 作業用のブランチは `develop` から切ってください。
 
 ## AI の利用

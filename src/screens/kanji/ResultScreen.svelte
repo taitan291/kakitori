@@ -61,13 +61,10 @@
         <ul
           class="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white"
         >
-          {#each wrong as id, i (id)}
+          {#each wrong as id (id)}
             {@const q = questions.get(id)}
             {#if q}
-              <li
-                class="flex animate-rise items-center gap-4 p-3"
-                style:animation-delay="{Math.min(i, 10) * 30}ms"
-              >
+              <li class="flex items-center gap-4 p-3">
                 <span class="min-w-20 font-serif text-2xl font-bold"
                   >{q.kanji}</span
                 >

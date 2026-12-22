@@ -161,7 +161,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 
 ### 3.1 構成についての補足
 
-- **問題データは `public/data/` に置き、実行時に `fetch` する。** JavaScriptに埋め込まない理由は、問題を足したときにアプリ本体を作り直さずに済むことと、Service Worker で別にキャッシュの更新を管理しやすいことです。ミドルウェアで守られます。データはビルドのときに非公開の `kakitori-data` から取ってきます（README の「問題データの取り込み」）。
+- **問題データは `public/data/` に置き、実行時に `fetch` する。** JavaScriptに埋め込まない理由は、問題を足したときにアプリ本体を作り直さずに済むことと、Service Worker で別にキャッシュの更新を管理しやすいことです。ミドルウェアで守られます。データはビルドのときに非公開の `kakitori-data` から取ってきます（取ってくる順番は `scripts/fetch-questions.ts` の先頭）。
 - **英単語のデータと記録は、英単語の画面を開いたときに読み込む**（漢字だけ使うときは読まない）。英単語の記録は、JSONの書き出しのため起動時にも読む。
 - **ログイン画面は SPA の外に置く。** ログイン前はアプリ本体のJavaScriptも守られていて読み込めないため、`functions/lib/login-page.ts` が小さなHTMLを直接返します。
 - **仕様書と設計書はリポジトリの `docs/` が正。** コードと同じ PR で更新します。
@@ -362,7 +362,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 ## 6. ブランチと確かめ方
 
-- `main` へのpushで本番（`kanji.taitan.uk`）にデプロイされる。作業は `develop` から切ったブランチで行い、`develop` 向けの PR でマージする。`main` へは、まとめて `develop` → `main` の PR を merge commit で入れる（squash しない）。詳しくは [CONTRIBUTING.md](../CONTRIBUTING.md)。
+- `main` へのpushで本番（`kakitori.taitan.uk`）にデプロイされる。作業は `develop` から切ったブランチで行い、`develop` 向けの PR でマージする。`main` へは、まとめて `develop` → `main` の PR を merge commit で入れる（squash しない）。詳しくは [CONTRIBUTING.md](../CONTRIBUTING.md)。
 - PR ごとに Cloudflare Pages のプレビューURLができる（ログインもかかる）ので、マージ前に iPad で確認できる。
 - コミットメッセージは `feat:`、`fix:`、`refactor:`、`test:`、`docs:`、`chore:` で始める。
 - CI（GitHub Actions）で、整形確認・ESLint・型チェック・単体テスト・ビルド・E2E（iPad・iPhone・PC）を通す。

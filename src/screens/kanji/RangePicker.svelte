@@ -185,7 +185,7 @@
       {@const on = range.rounds.includes(r)}
       <button
         type="button"
-        class="min-h-11 press rounded-lg border px-1 whitespace-nowrap {on
+        class="min-h-11 rounded-lg border px-1 whitespace-nowrap {on
           ? 'border-stone-900 bg-stone-900 text-white'
           : 'border-stone-300 bg-white'}"
         aria-pressed={on}

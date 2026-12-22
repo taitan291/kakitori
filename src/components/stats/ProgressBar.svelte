@@ -15,8 +15,6 @@
   role="img"
   aria-label="覚えた {progress.known}、復習中 {progress.review}、まだ {progress.fresh}"
 >
-  <div class="flex w-full origin-left animate-grow-x">
-    <div class="bg-emerald-600" style:width={pct(progress.known)}></div>
-    <div class="bg-amber-500" style:width={pct(progress.review)}></div>
-  </div>
+  <div class="bg-emerald-600" style:width={pct(progress.known)}></div>
+  <div class="bg-amber-500" style:width={pct(progress.review)}></div>
 </div>
