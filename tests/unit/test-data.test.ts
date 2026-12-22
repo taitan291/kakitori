@@ -23,7 +23,8 @@ import {
   type CocetTest,
   type KanjiTest,
 } from "../../src/domain/tests";
-import { statsByTest } from "../../src/domain/vocab/stats";
+import { vocabSections } from "../../src/domain/vocab/stats";
+import { tallyMap, triedIds } from "../../src/domain/progress";
 import type { VocabAttempt } from "../../src/domain/vocab/records";
 import { loadSampleData } from "./helpers";
 
@@ -257,14 +258,33 @@ describe("テストの一覧（tests.json）", () => {
       correct,
       answeredAt: "2026-12-02T00:00:00Z",
     });
-    const [s] = statsByTest(
-      [a(1, true), a(1, false), a(3, true), a(9, true)],
+    const attempts = [a(1, true), a(1, false), a(3, true), a(9, true)];
+    const words = [1, 2, 3, 9].map((n) => ({ n })) as unknown as Parameters<
+      typeof vocabSections
+    >[0];
+    const sections = vocabSections(
+      words,
       [test],
+      triedIds(attempts),
+      new Map(),
+      tallyMap(attempts),
     );
-    expect(s).toMatchObject({ total: 3, correct: 2, tried: 2, size: 3 });
-    expect(s?.quizzes.map((q) => [q.quiz.name, q.total, q.tried])).toEqual([
-      ["1", 2, 1],
-      ["2", 1, 1],
+    // 大カテゴリは定期テスト、小カテゴリは小テスト。テストにない単語は最後
+    expect(
+      sections.map((s) => [s.title, s.answered.total, s.progress.known]),
+    ).toEqual([
+      ["2026年 2年 後期中間", 3, 2],
+      ["テストにない単語", 1, 1],
+    ]);
+    expect(
+      sections[0]!.rows.map((r) => [
+        r.label,
+        r.answered.total,
+        r.progress.known,
+      ]),
+    ).toEqual([
+      ["第1回", 2, 1],
+      ["第2回", 1, 1],
     ]);
   });
 });

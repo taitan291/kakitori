@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
   import { btn } from "../../components/buttons";
+  import { flipOnChange, slideOnChange } from "../../components/motion";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
   import { MODE_INFO } from "../../domain/vocab/modes";
@@ -136,12 +137,17 @@
       sub={MODE_INFO[mode].title}
     />
 
-    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+    <!-- まわりの余白まで広げて、はずむ動きが端で切れないようにする -->
+    <div
+      class="-mx-3 -my-1.5 flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-3 py-1.5"
+      use:slideOnChange={st.index}
+    >
       {#if mode === "flash"}
         <button
           class="{card} min-h-56 text-left"
           aria-label="カードをめくる"
           disabled={st.answered}
+          use:flipOnChange={{ card: st.index, flipped: st.flipped }}
           onclick={() => st.flip()}
         >
           {#if st.flipped}
@@ -166,7 +172,7 @@
         {#if st.answered}
           <p
             bind:this={feedback}
-            class="rounded-xl bg-red-50 p-3 text-lg font-bold text-red-800"
+            class="animate-rise rounded-xl bg-red-50 p-3 text-lg font-bold text-red-800"
             role="status"
             data-testid="feedback"
           >
@@ -207,7 +213,7 @@
         {#if st.answered}
           <p
             bind:this={feedback}
-            class="rounded-xl p-3 text-lg font-bold {st.typedOk
+            class="animate-rise rounded-xl p-3 text-lg font-bold {st.typedOk
               ? 'bg-emerald-50 text-emerald-800'
               : 'bg-red-50 text-red-800'}"
             role="status"
@@ -256,14 +262,15 @@
           {/if}
         </div>
         <div class="grid gap-2" role="group" aria-label="選択肢">
-          {#each st.choices as c, k (c.n)}
+          <!-- 問題ごとに作り直す（同じ語が次の選択肢にもあると、前の正解の色が残って見えるため） -->
+          {#each st.choices as c, k (`${st.index}-${c.n}`)}
             {@const right = c.n === w.n}
             <button
-              class="flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 py-2 text-left text-lg {st.answered
+              class="flex min-h-14 press items-center gap-3 rounded-xl border-2 px-4 py-2 text-left text-lg {st.answered
                 ? right
-                  ? 'border-emerald-600 bg-emerald-50'
+                  ? 'animate-correct border-emerald-600 bg-emerald-50'
                   : st.picked === k
-                    ? 'border-red-600 bg-red-50'
+                    ? 'animate-shake border-red-600 bg-red-50'
                     : 'border-stone-200 bg-white opacity-60'
                 : 'border-stone-300 bg-white'}"
               disabled={st.answered}
@@ -283,7 +290,7 @@
           {@const ok = st.choices[st.picked ?? -1]?.n === w.n}
           <p
             bind:this={feedback}
-            class="rounded-xl p-3 text-lg font-bold {ok
+            class="animate-rise rounded-xl p-3 text-lg font-bold {ok
               ? 'bg-emerald-50 text-emerald-800'
               : 'bg-red-50 text-red-800'}"
             role="status"
@@ -296,7 +303,7 @@
                 >{/if}{/if}
           </p>
           {#if mode === "ej" || mode === "je"}
-            <div class={card}>
+            <div class="{card} animate-rise">
               {#if mode === "je"}<p class="text-2xl font-bold" lang="en">
                   {w.en}
                 </p>{/if}

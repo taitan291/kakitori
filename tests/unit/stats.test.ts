@@ -9,7 +9,7 @@ import {
   weakKanji,
   weakQuestions,
 } from "../../src/domain/kanji/stats";
-import { triedIds } from "../../src/domain/progress";
+import { tallyMap, triedIds } from "../../src/domain/progress";
 import { computeReview } from "../../src/domain/review";
 import { att, loadFixtureQuestions } from "./helpers";
 
@@ -101,6 +101,7 @@ describe("統計", () => {
       [{ id: "2026-2-2M", year: 2026, grade: 2, term: "2M", rounds: [49] }],
       tried,
       review,
+      tallyMap(a),
     );
     expect(sections.map((s) => s.title)).toEqual([
       "2026年 2年 後期中間",
@@ -110,6 +111,13 @@ describe("統計", () => {
     expect(sections[0]!.rows[0]!.progress.total).toBe(
       list.filter((q) => q.round === 49).length,
     );
+    // 第49回の正答率（49-1: ○×、49-2: ××）と、テスト全体の数
+    expect(sections[0]!.rows[0]!.answered).toMatchObject({
+      total: 4,
+      correct: 1,
+    });
+    expect(sections[0]!.answered.total).toBe(4);
+    expect(sections[1]!.answered.total).toBe(2);
   });
 
   it("1つずつの一覧で探す（ひらがなでも読みが見つかる）", () => {

@@ -14,6 +14,8 @@ const sizes = {
 
 test.describe("画面写真", () => {
   test.skip(({ isMobile }) => isMobile, "大きさは各テストで指定する");
+  // 動きの途中を撮らない
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   for (const [name, viewport] of Object.entries(sizes)) {
     test(name, async ({ page }) => {

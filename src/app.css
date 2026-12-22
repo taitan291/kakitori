@@ -35,3 +35,96 @@ body {
     system-ui, "Segoe UI", "Lucida Grande", "Noto Sans", "DejaVu Sans",
     sans-serif;
 }
+
+/* 画面の動き（仕様書 3.5）。変わったときに動かすものは components/motion.ts。
+   動かすのは transform と opacity を中心にし、手書きの欄は動かさない */
+@theme {
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade: fade 0.16s ease-out backwards;
+  --animate-rise: rise 0.24s var(--ease-out-soft) backwards;
+  --animate-pop-in: pop-in 0.22s var(--ease-out-soft) backwards;
+  --animate-correct: correct 0.32s ease-out backwards;
+  --animate-shake: shake 0.32s ease-out backwards;
+  --animate-grow-x: grow-x 0.5s var(--ease-out-soft) backwards;
+  --animate-grow-y: grow-y 0.5s var(--ease-out-soft) backwards;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+  /* 4択の正解 */
+  @keyframes correct {
+    0% {
+      transform: scale(0.97);
+    }
+    50% {
+      transform: scale(1.02);
+    }
+  }
+  /* 4択の不正解 */
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-5px);
+    }
+    40%,
+    80% {
+      transform: translateX(5px);
+    }
+  }
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
+
+/* 押すと少し縮むボタン。色の変わり目もなめらかにする */
+@utility press {
+  transition:
+    scale 0.12s ease-out,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
+  }
+}
+
+/* 画面が横から入る間に、横のスクロールバーを出さない */
+body {
+  overflow-x: clip;
+}
+
+/* たたんだ所を開いたとき */
+details[open] > :not(summary) {
+  animation: var(--animate-rise);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

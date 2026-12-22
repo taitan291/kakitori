@@ -249,7 +249,9 @@
           onclick={() => (opened = opened === w.n ? null : w.n)}>例文</button
         >
         {#if opened === w.n}
-          <div class="mt-1 flex items-start gap-1 rounded-xl bg-stone-50 p-3">
+          <div
+            class="mt-1 flex animate-rise items-start gap-1 rounded-xl bg-stone-50 p-3"
+          >
             <Sentence
               word={w}
               show={hidden && hide === "en" ? "blank" : "mark"}

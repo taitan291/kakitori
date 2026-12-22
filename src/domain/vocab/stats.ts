@@ -1,21 +1,22 @@
 import {
   cocetTestWords,
+  compareTests,
   formatWordList,
   testLabel,
-  type CocetQuiz,
   type CocetTest,
-  type TestPicks,
 } from "../tests";
 import {
   chunk,
-  progressOf,
+  groupRow,
+  groupSection,
   statusOf,
+  type GroupRow,
   type GroupSection,
   type StatItem,
+  type TallyMap,
 } from "../progress";
 import {
   pickWeak,
-  rate,
   tally,
   tallyByQuestion,
   type QuestionTally,
@@ -35,15 +36,6 @@ export interface WordStats extends QuestionTally {
 
 export type { Tally };
 
-export interface BlockStats extends Tally {
-  from: number;
-  to: number;
-  /** 解いたことのある単語の数 */
-  tried: number;
-  /** その区切りにある単語の数 */
-  size: number;
-}
-
 export interface ModeStats extends Tally {
   mode: VocabMode;
 }
@@ -61,53 +53,6 @@ export function statsByWord(
       word: byId.get(s.questionId),
     }))
     .sort((a, b) => a.n - b.n || a.questionId.localeCompare(b.questionId));
-}
-
-/** 100語ごとなどの区切りの集計。単語の無い区切りは出さない */
-export function statsByBlock(
-  attempts: readonly VocabAttempt[],
-  words: readonly Word[],
-  blockSize = 100,
-): BlockStats[] {
-  const blockOf = (n: number) => Math.floor((n - 1) / blockSize);
-  const blocks = new Map<number, BlockStats>();
-  const ensure = (b: number) => {
-    let s = blocks.get(b);
-    if (!s) {
-      s = {
-        from: b * blockSize + 1,
-        to: (b + 1) * blockSize,
-        tried: 0,
-        size: 0,
-        total: 0,
-        correct: 0,
-        rate: 0,
-      };
-      blocks.set(b, s);
-    }
-    return s;
-  };
-  for (const w of words) ensure(blockOf(w.n)).size++;
-  const tried = new Set<string>();
-  for (const a of attempts) {
-    const n = Number(a.questionId);
-    if (!Number.isInteger(n) || n < 1) continue;
-    const s = ensure(blockOf(n));
-    s.total++;
-    if (a.correct) s.correct++;
-    if (!tried.has(a.questionId)) {
-      tried.add(a.questionId);
-      s.tried++;
-    }
-  }
-  const last = words.reduce((m, w) => Math.max(m, w.n), 0);
-  return [...blocks.values()]
-    .map((s) => ({
-      ...s,
-      to: Math.max(s.from, Math.min(s.to, last)),
-      rate: rate(s.correct, s.total),
-    }))
-    .sort((a, b) => a.from - b.from);
 }
 
 /** モードごとの集計（解答のあるモードだけ、決まった順） */
@@ -163,47 +108,6 @@ export function wordsSummary(
   return vocabOverall(attempts.filter((a) => ids.has(a.questionId)));
 }
 
-export interface GroupStats extends Tally {
-  /** 解いたことのある単語の数 */
-  tried: number;
-  /** その中の単語の数 */
-  size: number;
-}
-
-/** 単語の番号の集まりについての集計（テスト・小テストごとの統計に使う） */
-export function statsForWords(
-  attempts: readonly VocabAttempt[],
-  words: readonly number[],
-): GroupStats {
-  const ids = new Set(words.map(String));
-  const hit = attempts.filter((a) => ids.has(a.questionId));
-  return {
-    ...tally(hit),
-    tried: new Set(hit.map((a) => a.questionId)).size,
-    size: ids.size,
-  };
-}
-
-export interface TestStats extends GroupStats {
-  test: CocetTest;
-  quizzes: (GroupStats & { quiz: CocetQuiz })[];
-}
-
-/** COCET のテストごと、小テストごとの集計（仕様書 13.6・9.6） */
-export function statsByTest(
-  attempts: readonly VocabAttempt[],
-  tests: readonly CocetTest[],
-): TestStats[] {
-  return tests.map((test) => ({
-    test,
-    ...statsForWords(attempts, cocetTestWords(test, null)),
-    quizzes: test.quizzes.map((q) => ({
-      quiz: q,
-      ...statsForWords(attempts, q.words),
-    })),
-  }));
-}
-
 /** 統計の1行（英単語）。範囲のすべての単語について作る */
 export interface VocabItem extends StatItem {
   n: number;
@@ -244,60 +148,82 @@ export function weakVocab(
 }
 
 /**
- * 小テストごとの「覚えた」の行。テストから選んでいるときは、選んだ小テストをテストごとに区切る。
- * 番号で選んでいるときは、範囲を25語（200語より多ければ100語）ずつに区切る
+ * 統計の区切り（2026-12-21〜）。大カテゴリは定期テスト、小カテゴリは小テスト（日付と番号の範囲を添える）。
+ * 古いテストが先。words の中でテストにない単語は「テストにない単語」に100語ずつ。
+ * テストが1つもなければ、words を25語（200語より多ければ100語）ずつに区切る
  */
 export function vocabSections(
   words: readonly Word[],
   tests: readonly CocetTest[],
-  picks: TestPicks | null,
   tried: ReadonlySet<string>,
   review: ReadonlyMap<WordId, unknown>,
+  tallies: TallyMap,
 ): GroupSection[] {
   const inRange = new Set(words.map((w) => w.n));
-  const row = (key: string, label: string, ns: number[], sub?: string) => {
-    const ids = ns.filter((n) => inRange.has(n)).map(String);
-    return {
+  const row = (
+    key: string,
+    label: string,
+    ns: readonly number[],
+    sub?: string,
+  ) =>
+    groupRow(
       key,
       label,
-      ...(sub ? { sub } : {}),
-      ids,
-      progress: progressOf(ids, tried, review),
-    };
-  };
-  if (tests.length > 0 && picks) {
-    return tests.map((t) => {
-      const on = picks[t.id];
-      return {
-        key: t.id,
-        title: testLabel(t),
-        rows: t.quizzes
-          .filter((q) => !on || on.includes(q.name))
-          .map((q) =>
-            row(
-              `${t.id}/${q.name}`,
-              `第${q.name}回`,
-              q.words,
-              [shortDate(q.date), formatWordList(q.words)]
-                .filter(Boolean)
-                .join("・"),
-            ),
-          ),
-      };
+      ns.filter((n) => inRange.has(n)).map(String),
+      tried,
+      review,
+      tallies,
+      sub,
+    );
+  const section = (key: string, title: string | null, rows: GroupRow[]) =>
+    groupSection(key, title, rows, tried, review, tallies);
+  const chunkRows = (ns: number[], size: number) =>
+    chunk(ns, size).map((part) => {
+      const label = `${part[0]}〜${part[part.length - 1]}`;
+      return row(label, label, part);
     });
+  if (tests.length === 0) {
+    const ns = words.map((w) => w.n);
+    return [section("range", null, chunkRows(ns, ns.length > 200 ? 100 : 25))];
   }
-  const ns = words.map((w) => w.n);
-  const size = ns.length > 200 ? 100 : 25;
-  return [
-    {
-      key: "range",
-      title: null,
-      rows: chunk(ns, size).map((part) => {
-        const label = `${part[0]}〜${part[part.length - 1]}`;
-        return row(label, label, part);
-      }),
-    },
-  ];
+  const inTests = new Set<number>();
+  const out: GroupSection[] = [];
+  for (const t of [...tests].sort((a, b) => compareTests(b, a))) {
+    const rows = t.quizzes
+      .map((q) => {
+        for (const n of q.words) inTests.add(n);
+        return row(
+          `${t.id}/${q.name}`,
+          `第${q.name}回`,
+          q.words,
+          [shortDate(q.date), formatWordList(q.words)]
+            .filter(Boolean)
+            .join("・"),
+        );
+      })
+      .filter((r) => r.ids.length > 0);
+    if (rows.length) out.push(section(t.id, testLabel(t), rows));
+  }
+  const rest = words.map((w) => w.n).filter((n) => !inTests.has(n));
+  if (rest.length)
+    out.push(section("other", "テストにない単語", chunkRows(rest, 100)));
+  return out;
+}
+
+/**
+ * 統計の大カテゴリの単語（番号順）。test が null なら「すべて」: どれかのテストにある単語と、
+ * テストにないが解いたことのある単語
+ */
+export function wordsInScope(
+  words: readonly Word[],
+  tests: readonly CocetTest[],
+  test: CocetTest | null,
+  tried: ReadonlySet<string>,
+): Word[] {
+  const ns = new Set(
+    (test ? [test] : tests).flatMap((t) => cocetTestWords(t, null)),
+  );
+  return words.filter((w) => ns.has(w.n) || (!test && tried.has(String(w.n))));
 }
 
 /** "2026-12-08" → "12/8"（日付がなければ空） */

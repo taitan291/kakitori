@@ -6,6 +6,7 @@
   /**
    * 出題中の上のバー（漢字・英単語・練習で共通。2026-12-08 ユーザー要望「統一感」）。
    * 左から ✕（やめる）・「1 / 10」・進みぐあいの棒・何の問題か。
+   * 画面のキーボードが出ている間（soft-keyboard.ts）は、棒と何の問題かを隠して1行に収める。
    */
   interface Props {
     /** ✕ を押したとき */
@@ -49,16 +50,16 @@
       data-testid="progress">{current} / {total}</span
     >
     <div
-      class="h-2 min-w-8 flex-1 overflow-hidden rounded-full bg-stone-200"
+      class="h-2 min-w-8 flex-1 overflow-hidden rounded-full bg-stone-200 group-data-keyboard:hidden"
       aria-hidden="true"
     >
       <div
-        class="h-full bg-stone-900 transition-[width]"
+        class="h-full bg-stone-900 transition-[width] duration-300 ease-out-soft"
         style:width="{ratio * 100}%"
       ></div>
     </div>
     {#if sub}<span
-        class="max-w-[45%] shrink-0 truncate text-sm text-stone-500"
+        class="max-w-[45%] shrink-0 truncate text-sm text-stone-500 group-data-keyboard:hidden"
         data-testid="quiz-sub">{sub}</span
       >{/if}
   </div>
