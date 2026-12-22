@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "./domain/format";
   import { onMount, untrack } from "svelte";
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
@@ -32,7 +33,7 @@
     restStarted = true;
     import("./screens/rest").then(
       (m) => (rest = m),
-      (e: unknown) => (restError = e instanceof Error ? e.message : String(e)),
+      (e: unknown) => (restError = errorText(e)),
     );
   }
 
@@ -56,7 +57,7 @@
       // 英単語の記録も読んでおく（JSONの書き出しに入れるため。データ本体は英単語の画面で読む）
       void vocabHistory.load().catch(() => {});
     } catch (e) {
-      startupError = e instanceof Error ? e.message : String(e);
+      startupError = errorText(e);
     }
   });
 
@@ -76,7 +77,7 @@
         if (vocabQuiz.pending && r !== "en" && isVocabRoute(r))
           router.go("en", true);
       } catch (e) {
-        vocabError = e instanceof Error ? e.message : String(e);
+        vocabError = errorText(e);
       }
     })();
   }

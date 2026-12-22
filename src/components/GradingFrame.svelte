@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../domain/format";
   import type { Snippet } from "svelte";
   import type {
     BaseDraft,
@@ -83,7 +84,7 @@
     try {
       if (await (step ? quiz.confirmEach() : quiz.confirm())) onconfirmed();
     } catch (e) {
-      error = `保存できませんでした: ${e instanceof Error ? e.message : String(e)}`;
+      error = `保存できませんでした: ${errorText(e)}`;
     } finally {
       saving = false;
     }

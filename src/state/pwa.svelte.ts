@@ -3,7 +3,6 @@ import { registerSW } from "virtual:pwa-register";
 /** Service Worker の登録と「更新があります」（設計計画書 4.2） */
 class PwaState {
   needRefresh = $state(false);
-  offlineReady = $state(false);
   #registered = false;
   #update: ((reload?: boolean) => Promise<void>) | null = null;
 
@@ -14,7 +13,6 @@ class PwaState {
     if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
     this.#update = registerSW({
       onNeedRefresh: () => (this.needRefresh = true),
-      onOfflineReady: () => (this.offlineReady = true),
       onRegisteredSW: (_url, reg) => {
         // 開いたままでも1時間ごとに新しい版を確かめる
         if (reg) setInterval(() => void reg.update(), 60 * 60 * 1000);

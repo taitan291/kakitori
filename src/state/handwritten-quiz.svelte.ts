@@ -1,3 +1,4 @@
+import { errorText } from "../domain/format";
 import {
   allGraded,
   blankIndices,
@@ -46,7 +47,6 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   inks = $state.raw<Op[][]>([]);
   /** 起動時に見つかった、または中断した採点前の回（再開 / 破棄を聞く） */
   pending = $state.raw<D | null>(null);
-  saving = $state(false);
   saveError = $state("");
 
   #timer: ReturnType<typeof setTimeout> | null = null;
@@ -265,7 +265,6 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   async saveNow() {
     this.cancelTimer();
     if (!this.quiz || this.quiz.phase === "confirmed") return;
-    this.saving = true;
     try {
       const d = this.snapshot();
       await this.#store.save({
@@ -274,9 +273,7 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
       });
       this.saveError = "";
     } catch (e) {
-      this.saveError = e instanceof Error ? e.message : String(e);
-    } finally {
-      this.saving = false;
+      this.saveError = errorText(e);
     }
   }
 }

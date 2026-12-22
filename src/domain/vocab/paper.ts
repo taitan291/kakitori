@@ -36,7 +36,7 @@ export const EXAM_SIZE =
 const EXAM_EXTRA_CHOICES = 2;
 const MIN_CHOICES = 3;
 /** A だけのテストの、1問ごとの語群の語数（2026-12-02 ユーザー要望で 4→3） */
-export const SINGLE_CHOICES = 3;
+const SINGLE_CHOICES = 3;
 
 /** n 問を A・B・C に分ける。10問なら 3・3・4。少ないときは同じ割合で、C を多めに */
 export function examCounts(n: number): Record<TestKind, number> {

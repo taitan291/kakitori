@@ -1,7 +1,7 @@
 import { getStroke } from "perfect-freehand";
 import { visibleOps, type Op, type Point, type StrokeOp } from "./strokes";
 
-export const INK_COLOR = "#111111";
+const INK_COLOR = "#111111";
 
 /**
  * canvas の画素数を、表示の大きさ（CSS px）と画素密度に合わせる。
@@ -104,7 +104,7 @@ function drawUniform(ctx: CanvasRenderingContext2D, op: StrokeOp) {
 }
 
 /** 1本の線を描く。ペンは筆の太さが変わる線、消しゴムは一定の太さ */
-export function drawStroke(
+function drawStroke(
   ctx: CanvasRenderingContext2D,
   op: StrokeOp,
   complete = true,
@@ -116,7 +116,7 @@ export function drawStroke(
 }
 
 /** 書いている途中の線の、新しく増えた区間だけを描く（消しゴム用。全体を描き直さないので速い） */
-export function drawSegment(
+function drawSegment(
   ctx: CanvasRenderingContext2D,
   op: StrokeOp,
   from: number,

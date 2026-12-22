@@ -27,7 +27,7 @@ export const isVocabMode = (v: unknown): v is VocabMode =>
   typeof v === "string" && (VOCAB_MODES as readonly string[]).includes(v);
 
 /** テストの1問の形（参考の小テストの A・B・C） */
-export const TEST_KINDS = ["tchoose", "tfill", "tmean"] as const;
+const TEST_KINDS = ["tchoose", "tfill", "tmean"] as const;
 export type TestKind = (typeof TEST_KINDS)[number];
 export const isTestKind = (v: unknown): v is TestKind =>
   typeof v === "string" && (TEST_KINDS as readonly string[]).includes(v);

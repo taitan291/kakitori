@@ -1,5 +1,5 @@
 /** 小さなハッシュルーター（設計計画書 2章）。#/setup などを画面の名前に対応させる */
-export const ROUTES = [
+const ROUTES = [
   // トップ（漢字か英単語かを選ぶ）。#/
   "top",
   // 漢字のホーム。#/kanji

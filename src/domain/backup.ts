@@ -9,7 +9,7 @@ import {
 import { isObj, isStr } from "./guards";
 
 export const BACKUP_FORMAT = "kanji-study-backup";
-export const BACKUP_SCHEMA_VERSION = 1;
+const BACKUP_SCHEMA_VERSION = 1;
 
 /**
  * 書き出すファイルの中身（仕様書 7.3）。漢字と英単語は別のファイルにする（2026-12-03〜）。

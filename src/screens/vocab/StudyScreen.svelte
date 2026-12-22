@@ -9,14 +9,13 @@
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
 
-  /** 4択・フラッシュカードのモード（岩英語と同じ動き。仕様書 13.3）。前の形のタイピング・穴埋めもここで動く */
+  /** 4択・フラッシュカードのモード（岩英語と同じ動き。仕様書 13.3） */
   const w = $derived(st.current);
   const mode = $derived(st.mode);
   const total = $derived(st.queue.length);
   const done = $derived(st.index + (st.answered ? 1 : 0));
   /** 4択で「分からない」を押した */
   const gaveUp = $derived(st.answered && st.picked === null);
-  let input: HTMLInputElement | undefined = $state();
   let feedback: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -24,12 +23,6 @@
     if (!st.session) router.go("en", true);
   });
 
-  // タイピング・穴埋めは、問題が変わるたびに入力欄にカーソルを置く
-  $effect(() => {
-    void st.index;
-    if ((mode === "type" || mode === "fill") && !st.answered)
-      void tick().then(() => input?.focus());
-  });
   $effect(() => {
     if (st.answered)
       void tick().then(() => feedback?.scrollIntoView?.({ block: "nearest" }));
@@ -94,14 +87,6 @@
           e.preventDefault();
           void flash(true);
         }
-      }
-    } else if (mode === "type" || mode === "fill") {
-      if (k === "Enter") {
-        if (onBtn) return;
-        e.preventDefault();
-        if (e.repeat) return;
-        if (st.answered) next();
-        else void st.check();
       }
     } else if (!st.answered) {
       if (k >= "1" && k <= "4") {
@@ -172,63 +157,6 @@
           >
             分からない（まだ覚えていない）
           </p>
-        {/if}
-      {:else if mode === "type" || mode === "fill"}
-        <div class={card}>
-          {#if mode === "type"}
-            <p class={label}>日本語の意味</p>
-            <p class="text-2xl font-bold"><Meaning ja={w.ja} /></p>
-          {:else}
-            <p class={label}>空欄に入る英単語を入力</p>
-            <Sentence word={w} show={st.answered ? "mark" : "blank"} />
-            <p class="mt-2 text-sm">
-              <span class={label}>意味 </span><Meaning ja={w.ja} />
-            </p>
-          {/if}
-        </div>
-        <input
-          bind:this={input}
-          bind:value={st.typed}
-          type="text"
-          lang="en"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          enterkeyhint="done"
-          placeholder="英単語を入力"
-          aria-label="英単語"
-          readonly={st.answered}
-          class="min-h-14 rounded-xl border-2 px-4 text-2xl {st.answered
-            ? st.typedOk
-              ? 'border-emerald-600 bg-emerald-50'
-              : 'border-red-600 bg-red-50'
-            : 'border-stone-900 bg-white'}"
-        />
-        {#if st.answered}
-          <p
-            bind:this={feedback}
-            class="rounded-xl p-3 text-lg font-bold {st.typedOk
-              ? 'bg-emerald-50 text-emerald-800'
-              : 'bg-red-50 text-red-800'}"
-            role="status"
-            data-testid="feedback"
-          >
-            {#if st.typedOk}正解！{:else}不正解 正解は <span lang="en"
-                >{st.expected()}</span
-              >{/if}
-          </p>
-          {#if mode === "fill" && !st.typedOk && st.typed
-              .trim()
-              .toLowerCase() === w.en.toLowerCase() && st
-              .expected()
-              .toLowerCase() !== w.en.toLowerCase()}
-            <p class="text-sm text-stone-600">
-              原形ではなく、文中の形で入力します。
-            </p>
-          {/if}
-          {#if mode === "type"}
-            <Sentence word={w} class={card} />
-          {/if}
         {/if}
       {:else}
         {@const meanChoices = mode === "ej" || mode === "smc"}
@@ -331,11 +259,6 @@
       <QuizNav
         ondontknow={() => st.flashDontKnow()}
         main={{ label: "めくる", onclick: () => st.flip() }}
-      />
-    {:else if mode === "type" || mode === "fill"}
-      <QuizNav
-        ondontknow={() => st.giveUp()}
-        main={{ label: "答える", onclick: () => st.check() }}
       />
     {:else}
       <QuizNav

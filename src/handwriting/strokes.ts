@@ -34,11 +34,6 @@ export function addOp(ops: readonly Op[], op: Op): Op[] {
   return [...ops, op];
 }
 
-/** 直前の操作（ペン、消しゴム、全部消す）を1つ取り消す */
-export function undo(ops: readonly Op[]): Op[] {
-  return ops.slice(0, -1);
-}
-
 /** 全部消す。何も見えていないときは操作を増やさない */
 export function clearAll(ops: readonly Op[]): Op[] {
   return visibleOps(ops).length === 0 ? [...ops] : [...ops, { type: "clear" }];

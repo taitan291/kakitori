@@ -25,8 +25,6 @@ export interface Word {
 /** 英単語の問題ID。番号の文字列（例: "12"） */
 export type WordId = string;
 
-export const wordId = (w: Pick<Word, "n">): WordId => String(w.n);
-
 export interface ParseWordsResult {
   words: Word[];
   errors: string[];
@@ -219,19 +217,6 @@ export function sentenceParts(w: Word): SentencePart[] {
   return parts;
 }
 
-/** 同じ訳を持つ単語のつづり（タイピングでどれを打っても正解にする） */
-export function spellingsByMeaning(
-  words: readonly Word[],
-): Map<string, string[]> {
-  const m = new Map<string, string[]>();
-  for (const w of words) {
-    const list = m.get(w.ja) ?? [];
-    list.push(normalizeTyped(w.en));
-    m.set(w.ja, list);
-  }
-  return m;
-}
-
 /**
  * 4択の選択肢（岩英語と同じ考え方）。正解と、訳もつづりも違う3語。
  * 範囲の中で品詞が同じものを優先し、足りなければ範囲の外の近い番号から選ぶ。
@@ -272,18 +257,4 @@ export function makeChoices(
     );
   }
   return shuffle([w, ...out], rng);
-}
-
-/**
- * 打った答えが合っているか（タイピングと、書き取りをキーボードで答えたとき）。
- * 同じ訳を持つ単語のどれかと一致すれば正解。spellings は spellingsByMeaning の結果
- */
-export function isTypedCorrect(
-  w: Word,
-  typed: string,
-  spellings: ReadonlyMap<string, readonly string[]>,
-): boolean {
-  const v = normalizeTyped(typed);
-  if (!v) return false;
-  return (spellings.get(w.ja) ?? [normalizeTyped(w.en)]).includes(v);
 }

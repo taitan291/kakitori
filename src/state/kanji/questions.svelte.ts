@@ -1,3 +1,4 @@
+import { errorText } from "../../domain/format";
 import { parseQuestions } from "../../domain/kanji/questions";
 import type { KanjiTest } from "../../domain/tests";
 import type { Question, QuestionId } from "../../domain/types";
@@ -62,7 +63,7 @@ class QuestionsState {
       this.status = "ready";
     } catch (e) {
       if (e instanceof LoginRedirect) return;
-      this.errorMessage = e instanceof Error ? e.message : String(e);
+      this.errorMessage = errorText(e);
       this.status = "error";
     }
   }

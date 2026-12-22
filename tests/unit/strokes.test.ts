@@ -8,7 +8,6 @@ import {
   normalizePoint,
   redoStep,
   sanitizeOps,
-  undo,
   undoStep,
   visibleOps,
   type Op,
@@ -32,11 +31,11 @@ describe("strokes", () => {
     ops = addOp(ops, pen());
     ops = addOp(ops, eraser);
     expect(visibleOps(ops)).toHaveLength(2);
-    ops = undo(ops);
+    ops = undoStep(ops, []).ops;
     expect(ops).toEqual([pen()]);
     expect(canUndo(ops)).toBe(true);
     expect(canUndo([])).toBe(false);
-    expect(undo([])).toEqual([]);
+    expect(undoStep([], []).ops).toEqual([]);
   });
 
   it("全部消すも1つ戻すで元に戻せる", () => {
@@ -44,7 +43,7 @@ describe("strokes", () => {
     ops = clearAll(ops);
     expect(visibleOps(ops)).toEqual([]);
     expect(hasInk(ops)).toBe(false);
-    ops = undo(ops);
+    ops = undoStep(ops, []).ops;
     expect(visibleOps(ops)).toHaveLength(2);
   });
 

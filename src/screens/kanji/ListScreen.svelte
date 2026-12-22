@@ -4,6 +4,7 @@
   import TestBadge from "./TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import FuruText from "./FuruText.svelte";
+  import RoundOptions from "./RoundOptions.svelte";
   import { btn, pressed } from "../../components/buttons";
   import {
     NO_LIST_FILTER,
@@ -97,15 +98,7 @@
         aria-label="回で絞り込む"
       >
         <option value={null}>すべての回</option>
-        {#if roundGroups.length > 1}
-          {#each roundGroups as g (g.test?.id ?? "")}
-            <optgroup label={g.test ? testLabel(g.test) : "その他の回"}>
-              {#each g.rounds as r (r)}<option value={r}>第{r}回</option>{/each}
-            </optgroup>
-          {/each}
-        {:else}
-          {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
-        {/if}
+        <RoundOptions groups={roundGroups} />
       </select>
       <input
         type="search"

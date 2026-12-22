@@ -1,3 +1,4 @@
+import { errorText } from "../../domain/format";
 import {
   cocetTestWords,
   pickedTests,
@@ -7,12 +8,7 @@ import {
   type TestPicks,
 } from "../../domain/tests";
 import { sanitizeVocabRange } from "../../domain/vocab/records";
-import {
-  joinSentences,
-  parseWords,
-  spellingsByMeaning,
-  type Word,
-} from "../../domain/vocab/words";
+import { joinSentences, parseWords, type Word } from "../../domain/vocab/words";
 import { fetchData, LoginRedirect } from "../fetch-data";
 import { loadTestIndex } from "../test-index";
 import { vocabSettings } from "./settings.svelte";
@@ -35,8 +31,6 @@ class VocabWordsState {
   list = $state.raw<Word[]>([]);
   errorMessage = $state("");
   byN = $derived(new Map(this.list.map((w) => [w.n, w])));
-  /** 同じ訳を持つ単語のつづり（タイピングの正解） */
-  spellings = $derived(spellingsByMeaning(this.list));
   max = $derived(this.list.reduce((m, w) => Math.max(m, w.n), 0));
   /** COCET のテスト（新しい順。仕様書 9.6） */
   tests = $state.raw<CocetTest[]>([]);
@@ -65,7 +59,7 @@ class VocabWordsState {
       void this.loadSentences();
     } catch (e) {
       if (e instanceof LoginRedirect) return;
-      this.errorMessage = e instanceof Error ? e.message : String(e);
+      this.errorMessage = errorText(e);
       this.status = "error";
     }
   }
@@ -87,8 +81,7 @@ class VocabWordsState {
         return true;
       } catch (e) {
         this.#loadingSentences = null;
-        if (!(e instanceof LoginRedirect))
-          this.sentencesError = e instanceof Error ? e.message : String(e);
+        if (!(e instanceof LoginRedirect)) this.sentencesError = errorText(e);
         return false;
       }
     })();

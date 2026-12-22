@@ -18,7 +18,7 @@ import {
 } from "../../src/handwriting/crop";
 import type { Op } from "../../src/handwriting/strokes";
 import { normalizePoint } from "../../src/handwriting/strokes";
-import { sanitizeVocabDraft } from "../../src/storage/vocab/drafts-repo";
+import { sanitizeVocabDraft } from "../../src/storage/vocab/draft";
 import { loadSampleData } from "./helpers";
 
 const words = parseWords(loadSampleData().vocab).words;

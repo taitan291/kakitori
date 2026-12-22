@@ -53,7 +53,7 @@ export const meaningItems = (ja: string): string[] =>
   senses(ja).flatMap((s) => s.items);
 
 /** 日本語の比べ方: 全角半角・空白・～・終わりの「する・な・に・の・だ・である」をそろえる */
-export const coreJa = (s: string): string =>
+const coreJa = (s: string): string =>
   s
     .normalize("NFKC")
     .replace(/[\s~〜～…。.]/g, "")
@@ -66,7 +66,7 @@ const isHira = (ch: string | undefined) => !!ch && HIRA.test(ch);
  * 1つの訳の言い方。かっこを除いたものと、「計画（プロジェクト）」「等級（成績）をつける」の
  * かっこの中を使ったもの（プロジェクト・成績をつける）。「（鐘などを）」のような説明のかっこは使わない
  */
-export function itemVariants(item: string): string[] {
+function itemVariants(item: string): string[] {
   const s = item.normalize("NFKC");
   const base = s.replace(/\([^)]*\)|\[[^\]]*\]|〔[^〕]*〕|《[^》]*》/g, "");
   const out = [base];
@@ -82,7 +82,7 @@ export function itemVariants(item: string): string[] {
  * 例文の和訳から探すための、訳の語幹。前の「～に」「～を」と、送りがなを除く。
  * ひらがなだけの訳は、4文字以上なら最後の1文字だけ除く（うらやむ → うらや、むしろ → むしろ）
  */
-export function meaningStem(v: string): string {
+function meaningStem(v: string): string {
   let s = coreJa(v);
   if (/[^\p{Script=Hiragana}]/u.test(s)) {
     s = s.replace(/^\p{Script=Hiragana}+(?=[^\p{Script=Hiragana}])/u, "");

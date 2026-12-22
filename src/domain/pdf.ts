@@ -11,7 +11,7 @@ export interface PdfImagePage {
 }
 
 /** A4 の幅（ポイント） */
-export const A4_WIDTH_PT = 595.28;
+const A4_WIDTH_PT = 595.28;
 
 export function makeImagePdf(
   pages: readonly PdfImagePage[],

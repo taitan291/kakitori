@@ -12,8 +12,7 @@
   import SheetPaper from "./SheetPaper.svelte";
   import { gradingRect } from "../../handwriting/crop";
   import { sheetAnswerText } from "../../domain/vocab/sheet";
-  import { downloadBytes, sheetPdf } from "./sheet-render";
-  import { sheetFileName } from "./sheet-make";
+  import { SheetDownload } from "./sheet-download.svelte";
 
   /**
    * 英単語のテストの自己採点（仕様書 13.4）: 正しい答え、自分の答え（手書きかキーボード）、例文と和訳。
@@ -24,11 +23,7 @@
     vocabWords.get(vocabQuiz.quiz?.questionIds[index] ?? ""),
   );
   const kind = $derived(vocabQuiz.kindAt(index));
-  const choiceWords = $derived(
-    (vocabQuiz.choices[index] ?? [])
-      .map((n) => vocabWords.get(n))
-      .filter((w) => w !== undefined),
-  );
+  const choiceWords = $derived(vocabQuiz.choiceWordsAt(index));
   let box = $state({ w: 0, h: 0 });
   // 紙の小テスト（仕様書 13.4.1）: 答えの場所を広げて紙面ごと見せる（はみ出した字も入れる）
   const sheet = $derived(vocabQuiz.sheet);
@@ -46,9 +41,7 @@
       : 0,
   );
   let whole = $state(false);
-  let pdfBusy = $state(false);
-  let menuOpen = $state(false);
-  let pdfError = $state("");
+  const pdf = new SheetDownload();
   const sheetAnswers = $derived(
     (vocabQuiz.quiz?.questionIds ?? []).map((id, i) => {
       const w = vocabWords.get(id);
@@ -56,26 +49,6 @@
     }),
   );
 
-  async function download(withInk: boolean) {
-    if (!sheet || pdfBusy) return;
-    pdfBusy = true;
-    pdfError = "";
-    menuOpen = false;
-    try {
-      const bytes = await sheetPdf(sheet, {
-        answers: sheetAnswers,
-        ...(withInk ? { ink: vocabQuiz.pageInk } : {}),
-      });
-      downloadBytes(
-        bytes,
-        sheetFileName(withInk ? "written-answers" : "answers"),
-      );
-    } catch (e) {
-      pdfError = `PDF を作れませんでした: ${e instanceof Error ? e.message : String(e)}`;
-    } finally {
-      pdfBusy = false;
-    }
-  }
   const inkWidth = $derived(
     Math.max(200, Math.min(box.w, (box.h * 0.9) / ENGLISH_ASPECT, 900)),
   );
@@ -137,7 +110,7 @@
         <button class={btn.small} onclick={() => (whole = !whole)}
           >{whole ? "この問題だけ見る" : "紙面全体（赤で解答）"}</button
         >
-        <details class="relative" bind:open={menuOpen}>
+        <details class="relative" bind:open={pdf.menuOpen}>
           <summary
             class="{btn.small} cursor-pointer list-none [&::-webkit-details-marker]:hidden"
             >PDF</summary
@@ -147,18 +120,24 @@
           >
             <button
               class={btn.small}
-              disabled={pdfBusy}
-              onclick={() => download(false)}>解答のPDF</button
+              disabled={pdf.busy}
+              onclick={() =>
+                pdf.save(sheet, "answers", { answers: sheetAnswers })}
+              >解答のPDF</button
             >
             <button
               class={btn.small}
-              disabled={pdfBusy}
-              onclick={() => download(true)}>書き込み＋解答のPDF</button
+              disabled={pdf.busy}
+              onclick={() =>
+                pdf.save(sheet, "written-answers", {
+                  answers: sheetAnswers,
+                  ink: vocabQuiz.pageInk,
+                })}>書き込み＋解答のPDF</button
             >
           </div>
         </details>
-        {#if pdfError}<span class="text-sm text-red-700" role="alert"
-            >{pdfError}</span
+        {#if pdf.error}<span class="text-sm text-red-700" role="alert"
+            >{pdf.error}</span
           >{/if}
       </div>
     {/if}

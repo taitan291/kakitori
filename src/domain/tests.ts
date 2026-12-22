@@ -60,7 +60,7 @@ export function parseTestId(id: string): TestInfo | null {
 }
 
 /** 定期テストの略号の読み方。ここにないものはそのまま表示する */
-export const TERM_NAMES: Record<string, string> = {
+const TERM_NAMES: Record<string, string> = {
   "1M": "前期中間",
   "1E": "前期期末",
   "2M": "後期中間",
@@ -70,7 +70,7 @@ export const TERM_NAMES: Record<string, string> = {
 /** 1年の中での定期テストの順番 */
 const TERM_ORDER = ["前期中間", "前期期末", "後期中間", "後期期末"];
 
-export function termName(term: string): string {
+function termName(term: string): string {
   return TERM_NAMES[term] ?? term;
 }
 

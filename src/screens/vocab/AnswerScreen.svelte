@@ -1,21 +1,10 @@
 <script lang="ts">
-  import { formatBlanks } from "../../domain/format";
-  import Dialog from "../../components/Dialog.svelte";
+  import QuizDialogs from "../../components/QuizDialogs.svelte";
   import GradingFrame from "../../components/GradingFrame.svelte";
-  import { btn } from "../../components/buttons";
-  import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
+  import { handleInkKey } from "../../components/keys";
   import HandwritingCanvas from "../../handwriting/HandwritingCanvas.svelte";
   import { ENGLISH_ASPECT } from "../../handwriting/guides";
-  import {
-    ERASER_WIDTH,
-    PEN_WIDTHS,
-    canUndo,
-    clearAll,
-    redoStep,
-    undoStep,
-    type Op,
-    type Tool,
-  } from "../../handwriting/strokes";
+  import { InkEditor } from "../../state/ink-editor.svelte";
   import { tick } from "svelte";
   import { router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
@@ -39,10 +28,7 @@
    */
   const PEN_SCALE = 0.5;
 
-  let tool = $state<Tool>("pen");
-  let blankList = $state<number[]>([]);
-  let confirmBlank = $state(false);
-  let confirmQuit = $state(false);
+  let dialogs: QuizDialogs | undefined = $state();
 
   const quiz = $derived(vocabQuiz.quiz);
   const index = $derived(quiz?.index ?? 0);
@@ -51,16 +37,16 @@
     quiz ? vocabWords.get(quiz.questionIds[index] ?? "") : undefined,
   );
   const ops = $derived(vocabQuiz.inks[index] ?? []);
-  let redoStacks = $state.raw<Record<number, Op[]>>({});
-  const redo = $derived(redoStacks[index] ?? []);
+  const ink = new InkEditor({
+    ops: () => ops,
+    save: (next) => vocabQuiz.setInk(index, next),
+    key: () => index,
+    scale: PEN_SCALE,
+  });
   const isLast = $derived(index === total - 1);
   const method = $derived(vocabQuiz.methods[index] ?? "ink");
   const kind = $derived(vocabQuiz.kindAt(index));
-  const choiceWords = $derived(
-    (vocabQuiz.choices[index] ?? [])
-      .map((n) => vocabWords.get(n))
-      .filter((w) => w !== undefined),
-  );
+  const choiceWords = $derived(vocabQuiz.choiceWordsAt(index));
   let input: HTMLInputElement | undefined = $state();
   let promptBox: HTMLElement | undefined = $state();
   // 1問ずつ採点する回: 答え合わせをした問題は、その場で採点の画面にする
@@ -94,53 +80,21 @@
     if (e.key !== "Enter") return;
     e.preventDefault();
     if (each) vocabQuiz.reveal(index);
-    else if (isLast) void toGrading();
+    else if (isLast) void dialogs?.toGrading();
     else vocabQuiz.goTo(index + 1);
-  }
-
-  function setInk(next: Op[], nextRedo: Op[] = []) {
-    vocabQuiz.setInk(index, next);
-    redoStacks = { ...redoStacks, [index]: nextRedo };
-  }
-  function undoInk() {
-    const h = undoStep(ops, redo);
-    setInk(h.ops, h.redo);
-  }
-  function redoInk() {
-    const h = redoStep(ops, redo);
-    setInk(h.ops, h.redo);
   }
 
   $effect(() => {
     if (vocabQuiz.route !== "en/write") router.go(vocabQuiz.route, true);
   });
 
-  async function toGrading(force = false) {
-    const blanks = vocabQuiz.blanks();
-    if (blanks.length && !force) {
-      blankList = blanks;
-      confirmBlank = true;
-      return;
-    }
-    confirmBlank = false;
-    await vocabQuiz.finish();
-    router.go("en/grade");
-  }
-
   function onKey(e: KeyboardEvent) {
     // 答え合わせ中のキーは GradingFrame が受ける
     if (showAnswer) return;
-    if (shouldIgnoreKey(e, { allowModifiers: true })) return;
-    const shortcut = inkShortcut(e);
-    if (shortcut) {
-      e.preventDefault();
-      if (shortcut === "undo") undoInk();
-      else redoInk();
-    } else if (e.ctrlKey || e.metaKey || e.altKey) {
-      return;
-    } else if (e.key === "ArrowRight") vocabQuiz.goTo(index + 1);
+    if (handleInkKey(e, ink)) return;
+    if (e.key === "ArrowRight") vocabQuiz.goTo(index + 1);
     else if (e.key === "ArrowLeft") vocabQuiz.goTo(index - 1);
-    else if (e.key === "e") tool = tool === "pen" ? "eraser" : "pen";
+    else if (e.key === "e") ink.toggleTool();
     else if (e.key === "Enter" && each) {
       // 1問ずつ採点: Enter で答え合わせ
       e.preventDefault();
@@ -156,8 +110,8 @@
     quiz={vocabQuiz}
     step={each}
     peek={!each}
-    onfinish={() => toGrading()}
-    onquit={() => (confirmQuit = true)}
+    onfinish={() => dialogs?.toGrading()}
+    onquit={() => dialogs?.askQuit()}
     onconfirmed={() => router.go("en/result")}
     class="mx-auto max-w-5xl"
   >
@@ -178,7 +132,7 @@
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div class="min-w-64 flex-1 group-data-keyboard:min-w-32">
         <QuizTop
-          onquit={() => (confirmQuit = true)}
+          onquit={() => dialogs?.askQuit()}
           current={index + 1}
           {total}
           sub="No.{word.n}"
@@ -201,15 +155,7 @@
       </div>
       {#if method === "ink"}
         <div class="min-w-72 flex-1">
-          <ToolBar
-            {tool}
-            canUndo={canUndo(ops)}
-            canRedo={redo.length > 0}
-            onTool={(t) => (tool = t)}
-            onUndo={undoInk}
-            onRedo={redoInk}
-            onClear={() => setInk(clearAll(ops))}
-          />
+          <ToolBar {ink} />
         </div>
       {/if}
     </div>
@@ -255,16 +201,14 @@
       <div class="min-h-0 flex-1">
         {#key index}
           <HandwritingCanvas
-            {ops}
-            {tool}
+            ops={ink.ops}
+            tool={ink.tool}
             aspect={ENGLISH_ASPECT}
             align="top"
             guide={kind === "tmean" ? null : "english"}
-            width={(tool === "pen"
-              ? PEN_WIDTHS[settings.value.penWidth]
-              : ERASER_WIDTH) * PEN_SCALE}
+            width={ink.width}
             penOnly={settings.value.penOnly}
-            onchange={(o) => setInk(o)}
+            onchange={ink.write}
             label="{index + 1}問目の手書き欄"
           />
         {/key}
@@ -279,7 +223,7 @@
         main={each
           ? { label: "答え合わせ", onclick: () => vocabQuiz.reveal(index) }
           : isLast
-            ? { label: "採点へ進む", onclick: () => toGrading() }
+            ? { label: "採点へ進む", onclick: () => dialogs?.toGrading() }
             : {
                 label: "次",
                 aria: "次の問題",
@@ -296,43 +240,9 @@
   </div>
 {/if}
 
-<Dialog open={confirmBlank} title="書いていない問題があります">
-  {formatBlanks(blankList, total)}このまま採点に進みますか？
-  {#snippet actions()}
-    <button
-      class={btn.secondary}
-      onclick={() => {
-        confirmBlank = false;
-        vocabQuiz.goTo(blankList[0] ?? 0);
-      }}>戻って書く</button
-    >
-    <button class={btn.primary} onclick={() => toGrading(true)}
-      >採点へ進む</button
-    >
-  {/snippet}
-</Dialog>
-
-<Dialog open={confirmQuit} title="中断しますか？">
-  書いた内容は保存してあり、続きから再開できます。破棄すると統計に残りません。
-  {#snippet actions()}
-    <button class={btn.secondary} onclick={() => (confirmQuit = false)}
-      >続ける</button
-    >
-    <button
-      class={btn.danger}
-      onclick={async () => {
-        confirmQuit = false;
-        await vocabQuiz.discard();
-        router.go("en");
-      }}>破棄する</button
-    >
-    <button
-      class={btn.primary}
-      onclick={async () => {
-        confirmQuit = false;
-        await vocabQuiz.suspend();
-        router.go("en");
-      }}>あとで再開</button
-    >
-  {/snippet}
-</Dialog>
+<QuizDialogs
+  bind:this={dialogs}
+  quiz={vocabQuiz}
+  home="en"
+  grading="en/grade"
+/>
