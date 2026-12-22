@@ -89,7 +89,7 @@ npm run pages:dev                # http://localhost:8788
 
 ### 問題データの取り込み（`npm run fetch:data`）
 
-`npm run dev` と `npm run build` の最初に自動で動き、`kakitori-data` の `kanji/` と `coset/` をまとめて、`public/data/` に `questions.json`・`vocab.json`・`tests.json`（git には入らない）を作ります。
+`npm run dev` と `npm run build` の最初に自動で動き、`kakitori-data` の `kanji/` と `coset/` をまとめて、`public/data/` に `questions.json`・`vocab.json`（分けた `vocab-words.json`・`vocab-sentences.json` も）・`tests.json`（git には入らない）を作ります。
 
 | 条件                                | 使うデータ                                            |
 | ----------------------------------- | ----------------------------------------------------- |

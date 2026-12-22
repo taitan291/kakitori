@@ -31,6 +31,10 @@ export type Route = (typeof ROUTES)[number];
 /** 英単語の画面か */
 export const isVocabRoute = (r: Route) => r === "en" || r.startsWith("en/");
 
+/** トップか、漢字・英単語のホームか */
+export const isHomeRoute = (r: Route) =>
+  r === "top" || r === "home" || r === "en";
+
 export function parseRoute(hash: string): Route {
   const parts = hash
     .replace(/^#\/?/, "")
