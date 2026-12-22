@@ -23,7 +23,6 @@
   import ToolBar from "../../components/ToolBar.svelte";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
-  import { slideOnChange } from "../../components/motion";
   import {
     fitAboveKeyboard,
     keepInputFocus,
@@ -191,7 +190,7 @@
       >
         {#each [["ink", "手書き"], ["type", "キーボード"]] as const as [m, label] (m)}
           <button
-            class="min-h-10 press rounded-lg px-3 text-base {method === m
+            class="min-h-10 rounded-lg px-3 text-base {method === m
               ? 'bg-stone-900 font-bold text-white'
               : 'text-stone-700'}"
             aria-pressed={method === m}
@@ -217,8 +216,7 @@
     <!-- 画面のキーボードが出て狭いときは、指示文などを隠し、それでも入らなければ中でスクロールする -->
     <div
       bind:this={promptBox}
-      class="animate-fade group-data-keyboard:min-h-0 group-data-keyboard:overflow-x-hidden group-data-keyboard:overflow-y-auto"
-      use:slideOnChange={index}
+      class="group-data-keyboard:min-h-0 group-data-keyboard:overflow-x-hidden group-data-keyboard:overflow-y-auto"
     >
       <TestPrompt {word} {kind} choices={choiceWords} {method} />
     </div>

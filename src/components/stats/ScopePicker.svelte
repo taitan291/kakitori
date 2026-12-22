@@ -22,7 +22,7 @@
     <button
       role="radio"
       aria-checked={value === k}
-      class="min-h-11 press rounded-full border px-4 text-sm {value === k
+      class="min-h-11 rounded-full border px-4 text-sm {value === k
         ? 'border-stone-900 bg-stone-900 text-white'
         : 'border-stone-300 bg-white text-stone-700'}"
       onclick={() => onchange(k)}>{label}</button
