@@ -72,6 +72,8 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   protected abstract resetExtras(): void;
   /** i 問目を自動で判定できれば ○(true) / ×(false)、できなければ null（英単語のキーボードの答え） */
   protected abstract autoGradeAt(index: number): boolean | null;
+  /** i 問目が、×の代わりに△と見せる答えか（数え方は×と同じ。英単語の先頭の大文字のミス） */
+  abstract isTriangleAt(index: number): boolean;
   /** 確定のあとも回を残して結果画面で使うか（漢字は残す、英単語は結果を別に持つ） */
   protected readonly keepConfirmed: boolean = false;
 

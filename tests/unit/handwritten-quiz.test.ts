@@ -192,6 +192,40 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     }
   });
 
+  it("先頭の大文字のミスは△と見せ、記録は×と同じ。「分からない」は×のまま", async () => {
+    vocabWords.list = parseWords(loadSampleData().vocab).words;
+    await vocabHistory.load();
+    await vocabQuiz.start(
+      {
+        mode: "tfill",
+        numbers: [30, 30, 30],
+        kinds: ["tfill", "tfill", "tfill"],
+        choices: [[], [], []],
+      },
+      { from: 30, to: 30 },
+      false,
+    );
+    vocabQuiz.setMethod(0, "type");
+    vocabQuiz.setTyped(0, "science");
+    vocabQuiz.setTyped(1, "sciense");
+    vocabQuiz.setTyped(2, "science");
+    vocabQuiz.giveUp(2);
+    await vocabQuiz.finish();
+    expect(vocabQuiz.quiz?.grades).toEqual([false, false, false]);
+    expect([0, 1, 2].map((i) => vocabQuiz.isTriangleAt(i))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(await vocabQuiz.confirm()).toBe(true);
+    expect(vocabHistory.attempts.slice(-3).map((a) => a.correct)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(vocabResult.value?.wrong).toEqual([30, 30, 30]);
+  });
+
   it("紙面の小テストは、1問ずつ採点の設定でも最後にまとめて採点する", async () => {
     vocabWords.list = parseWords(loadSampleData().vocab).words;
     settings.update({ gradeEach: true });

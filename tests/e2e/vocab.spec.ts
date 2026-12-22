@@ -569,6 +569,27 @@ test("1問ずつ採点: キーボードの答えは答え合わせで自動で�
   await expect(page.getByTestId("score")).toHaveText(/1\s*\/\s*2/);
 });
 
+test("先頭の大文字を小文字で打つと△になり、結果は×と同じに数える", async ({
+  page,
+}) => {
+  // 30 science。例文は Science で始まる
+  await setRange(page, 30, 30);
+  await page.getByLabel(/書いて答えるテストを1問ずつ採点する/).check();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  await page.getByLabel("1問目の答え").fill("science");
+  await page.getByLabel("1問目の答え").press("Enter");
+  await expect(page.getByTestId("correct-word")).toHaveText("Science");
+  await expect(page.getByRole("button", { name: "1問目（△）" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "不正解（△）" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/先頭が大文字でないので△です/)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("score")).toHaveText(/0\s*\/\s*1/);
+  await expect(page.getByTestId("result-marks")).toContainText("× 1");
+});
+
 test("C 意味（書く）: 例文の中の意味だけが正解。ほかの訳は×で、和訳のその場所を強調する", async ({
   page,
 }) => {
