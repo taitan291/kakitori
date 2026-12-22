@@ -54,7 +54,11 @@
           )}px"
           data-testid="correct-kanji"
         >
-          <span class="[writing-mode:vertical-rl]">{question.kanji}</span>
+          {#key question.id}
+            <span class="animate-pop-in [writing-mode:vertical-rl]"
+              >{question.kanji}</span
+            >
+          {/key}
         </p>
       </div>
       <div class="flex flex-col items-center">

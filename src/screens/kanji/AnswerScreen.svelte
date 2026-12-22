@@ -24,6 +24,7 @@
   import ToolBar from "../../components/ToolBar.svelte";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
+  import { slideOnChange } from "../../components/motion";
 
   let tool = $state<Tool>("pen");
   let blankList = $state<number[]>([]);
@@ -135,7 +136,10 @@
       />
     {/snippet}
     {#snippet text()}
-      <div class="flex h-full flex-col gap-2 rounded-2xl bg-white p-4">
+      <div
+        class="flex h-full animate-fade flex-col gap-2 rounded-2xl bg-white p-4"
+        use:slideOnChange={index}
+      >
         <FuruText
           furu={question.furu}
           yomi={question.yomi}

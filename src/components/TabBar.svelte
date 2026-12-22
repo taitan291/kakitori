@@ -13,7 +13,7 @@
     <button
       role="tab"
       aria-selected={value === k}
-      class="min-h-11 rounded-lg border px-4 {value === k
+      class="min-h-11 press rounded-lg border px-4 {value === k
         ? 'border-stone-900 bg-stone-900 text-white'
         : 'border-stone-300 bg-white'}"
       onclick={() => onchange(k)}>{label}</button

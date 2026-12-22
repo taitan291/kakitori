@@ -5,6 +5,7 @@
     HandwrittenQuiz,
   } from "../state/handwritten-quiz.svelte";
   import { btn } from "./buttons";
+  import { popOnChange } from "./motion";
   import { shouldIgnoreKey } from "./keys";
 
   /**
@@ -136,7 +137,8 @@
       <nav class="flex flex-wrap gap-1" aria-label="問題の一覧">
         {#each shown.grades as g, i (i)}
           <button
-            class="size-9 rounded-full border text-sm disabled:opacity-40 {i ===
+            use:popOnChange={g}
+            class="size-9 press rounded-full border text-sm disabled:opacity-40 {i ===
             index
               ? 'ring-2 ring-stone-900'
               : ''} {g === true
@@ -169,7 +171,7 @@
       >
       {#if locked}
         <p
-          class="flex min-h-14 items-center gap-2 rounded-2xl border-2 border-red-600 bg-red-50 px-4 text-lg font-bold text-red-700"
+          class="flex min-h-14 animate-pop-in items-center gap-2 rounded-2xl border-2 border-red-600 bg-red-50 px-4 text-lg font-bold text-red-700"
           data-testid="gave-up"
         >
           <span class="text-3xl" aria-hidden="true">×</span>分からない
@@ -177,7 +179,7 @@
       {:else}
         <div class="flex gap-3">
           <button
-            class="min-h-14 min-w-24 rounded-2xl border-2 text-3xl font-bold {current ===
+            class="min-h-14 min-w-24 press rounded-2xl border-2 text-3xl font-bold {current ===
             true
               ? 'border-emerald-700 bg-emerald-600 text-white'
               : 'border-emerald-600 bg-white text-emerald-700'}"
@@ -186,7 +188,7 @@
             onclick={() => mark(true)}>○</button
           >
           <button
-            class="min-h-14 min-w-24 rounded-2xl border-2 text-3xl font-bold {current ===
+            class="min-h-14 min-w-24 press rounded-2xl border-2 text-3xl font-bold {current ===
             false
               ? 'border-red-700 bg-red-600 text-white'
               : 'border-red-600 bg-white text-red-700'}"

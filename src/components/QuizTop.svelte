@@ -53,7 +53,7 @@
       aria-hidden="true"
     >
       <div
-        class="h-full bg-stone-900 transition-[width]"
+        class="h-full bg-stone-900 transition-[width] duration-300 ease-out-soft"
         style:width="{ratio * 100}%"
       ></div>
     </div>

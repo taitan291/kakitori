@@ -34,38 +34,42 @@
     markJa={kind === "tmean"}
     class="mb-3 border-b border-stone-200 pb-3"
   />
-  <p class="text-xs text-stone-500">正しい答え</p>
-  {#if kind === "tmean" && context}
-    <p class="text-3xl font-bold" data-testid="correct-word">{context}</p>
-    <p class="mt-1 text-xs text-stone-500">
-      この文での意味だけが正解です。ほかの訳は×
-    </p>
-    <p class="mt-1 text-stone-600" data-testid="all-meanings">
-      <span class="mr-2" lang="en">{word.en}</span><Meaning ja={word.ja} />
-    </p>
-  {:else if kind === "tmean"}
-    <p class="text-3xl font-bold" data-testid="correct-word">
-      <Meaning ja={word.ja} />
-    </p>
-    <p class="mt-1 text-lg text-stone-600" lang="en">{word.en}</p>
-  {:else}
-    <p
-      class="text-5xl font-bold break-all"
-      lang="en"
-      data-testid="correct-word"
-    >
-      {answer}
-    </p>
-    <p class="mt-1 text-stone-600">
-      {#if normalizeAnswer(answer) !== normalizeAnswer(word.en)}<span
-          class="mr-3"
-          lang="en">原形 {word.en}</span
-        >{/if}<Meaning ja={word.ja} />
-    </p>
-    {#if kind === "tchoose" && choices.length}
-      <p class="mt-1 text-sm text-stone-500" lang="en">
-        語群: {choices.map((c) => c.en).join(" / ")}
-      </p>
-    {/if}
-  {/if}
+  {#key word.n}
+    <div class="animate-rise">
+      <p class="text-xs text-stone-500">正しい答え</p>
+      {#if kind === "tmean" && context}
+        <p class="text-3xl font-bold" data-testid="correct-word">{context}</p>
+        <p class="mt-1 text-xs text-stone-500">
+          この文での意味だけが正解です。ほかの訳は×
+        </p>
+        <p class="mt-1 text-stone-600" data-testid="all-meanings">
+          <span class="mr-2" lang="en">{word.en}</span><Meaning ja={word.ja} />
+        </p>
+      {:else if kind === "tmean"}
+        <p class="text-3xl font-bold" data-testid="correct-word">
+          <Meaning ja={word.ja} />
+        </p>
+        <p class="mt-1 text-lg text-stone-600" lang="en">{word.en}</p>
+      {:else}
+        <p
+          class="text-5xl font-bold break-all"
+          lang="en"
+          data-testid="correct-word"
+        >
+          {answer}
+        </p>
+        <p class="mt-1 text-stone-600">
+          {#if normalizeAnswer(answer) !== normalizeAnswer(word.en)}<span
+              class="mr-3"
+              lang="en">原形 {word.en}</span
+            >{/if}<Meaning ja={word.ja} />
+        </p>
+        {#if kind === "tchoose" && choices.length}
+          <p class="mt-1 text-sm text-stone-500" lang="en">
+            語群: {choices.map((c) => c.en).join(" / ")}
+          </p>
+        {/if}
+      {/if}
+    </div>
+  {/key}
 </div>
