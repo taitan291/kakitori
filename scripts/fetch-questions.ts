@@ -7,22 +7,31 @@
  *   - coset/coset.csv             … COCET の一覧
  *   - coset/<テストID>.json       … そのテストに出る COCET の小テストと番号
  * これを scripts/lib/data-layout.ts でまとめ、public/data/ の questions.json・vocab.json・tests.json を作る。
+ * サイトは英単語を、vocab.json を2つに分けた vocab-words.json（単語・訳）と vocab-sentences.json（例文）で読む。
+ * 分ける前の vocab.json も、更新する前の版を開いている端末のために残す。
  * 見本は example/ にある（同じ並び。自作の漢字・英単語）。
  *
  * 取ってくる先（上から順に試す）:
  *   1. KANJI_DATA_DIR  … 手元に clone した kakitori-data のフォルダー
  *   2. KANJI_DATA_TAKEN … GitHub のトークン（kakitori-data の Contents を読めるもの）
- *   3. すでに public/data/ に3つともある … そのまま使う（手元で一度取ったもの）
+ *   3. すでに public/data/ に全部ある … そのまま使う（手元で一度取ったもの）
  *   4. どれもない … 見本（example/）を使う
  *
  * Cloudflare Pages の本番ビルド（main）で本物が取れないときは、見本のまま公開しないよう失敗させる。
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { splitSentences } from "../src/domain/vocab/words.ts";
 import { buildData, isDataPath, readDataDir } from "./lib/data-layout.ts";
 
 const OUT_DIR = "public/data";
-const OUTPUTS = ["questions.json", "vocab.json", "tests.json"];
+const OUTPUTS = [
+  "questions.json",
+  "vocab.json",
+  "vocab-words.json",
+  "vocab-sentences.json",
+  "tests.json",
+];
 let repo = process.env.KANJI_DATA_REPO ?? "taitan291/kakitori-data";
 /** リポジトリの名前を変える前の名前（変えたあとは GitHub が新しい名前へ転送する） */
 const OLD_REPO = "taitan291/kanji-study-dict";
@@ -120,6 +129,12 @@ if (files) {
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(join(OUT_DIR, "questions.json"), JSON.stringify(questions));
   writeFileSync(join(OUT_DIR, "vocab.json"), JSON.stringify(vocab));
+  const { heads, sentences } = splitSentences(vocab);
+  writeFileSync(join(OUT_DIR, "vocab-words.json"), JSON.stringify(heads));
+  writeFileSync(
+    join(OUT_DIR, "vocab-sentences.json"),
+    JSON.stringify(sentences),
+  );
   writeFileSync(join(OUT_DIR, "tests.json"), JSON.stringify(index));
   const nq = Object.values(questions).reduce(
     (n, r) => n + Object.keys(r).length,

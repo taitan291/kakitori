@@ -15,9 +15,45 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>漢字と英単語の書き取り</title>
+    <script>
+      // 最初の画面の問題データを、プログラムの読み込みを待たずに取り始める（src/state/fetch-data.ts が受け取る）
+      (() => {
+        const page = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+        const names = !page
+          ? []
+          : page === "en"
+            ? ["vocab-words", "tests"]
+            : ["questions", "tests"];
+        window.__early = {};
+        for (const name of names) {
+          const path = `/data/${name}.json`;
+          const res = fetch(path, {
+            credentials: "same-origin",
+            cache: "no-cache",
+          });
+          res.catch(() => {});
+          window.__early[path] = res;
+        }
+      })();
+    </script>
+    <style>
+      /* プログラムが届くまでの表示。すぐ届くときはちらつかないように、少し待ってから出す */
+      .boot {
+        padding: 45vh 0 0;
+        text-align: center;
+        font-family: system-ui, sans-serif;
+        color: #78716c;
+        animation: boot 0.2s 0.4s backwards;
+      }
+      @keyframes boot {
+        from {
+          opacity: 0;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><p class="boot">読み込み中…</p></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

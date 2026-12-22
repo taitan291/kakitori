@@ -6,7 +6,11 @@ import {
   type QuizState,
 } from "../../domain/quiz-session";
 import type { TestKind, TestMode } from "../../domain/vocab/modes";
-import { autoGrade, type VocabPaper } from "../../domain/vocab/paper";
+import {
+  autoGrade,
+  isCapitalSlip,
+  type VocabPaper,
+} from "../../domain/vocab/paper";
 import type { VocabRange } from "../../domain/vocab/records";
 import type { SheetLayout } from "../../domain/vocab/sheet";
 import { hasInkInRect } from "../../handwriting/crop";
@@ -157,6 +161,13 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     if (this.methods[i] !== "type") return null;
     const w = vocabWords.get(this.quiz?.questionIds[i] ?? "");
     return w ? autoGrade(w, this.kindAt(i), this.typed[i] ?? "") : false;
+  }
+
+  /** キーボードの答えが、先頭の大文字を小文字で打っただけか */
+  isTriangleAt(i: number): boolean {
+    if (this.methods[i] !== "type" || this.gaveUpAt(i)) return false;
+    const w = vocabWords.get(this.quiz?.questionIds[i] ?? "");
+    return w ? isCapitalSlip(w, this.kindAt(i), this.typed[i] ?? "") : false;
   }
 
   protected async commit(r: ConfirmResult) {

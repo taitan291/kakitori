@@ -60,6 +60,8 @@
   let fromText = $state(String(initial.from));
   let toText = $state(String(initial.to));
   let notice = $state("");
+  /** 例文が届くのを待ってから始めるところ */
+  let starting = $state(false);
 
   const parsed = $derived(parseRangeInput(fromText, toText, vocabWords.max));
   const range = $derived(parsed.ok ? parsed.range : initial);
@@ -150,6 +152,20 @@
 
   async function start(mode: VocabMode) {
     notice = "";
+    // 例文はホームを出したあとで読んでいるので、まだなら待つ
+    if (!vocabWords.sentencesReady) {
+      if (starting) return;
+      starting = true;
+      const loaded = await vocabWords.loadSentences();
+      starting = false;
+      // 待つ間に別の画面へ移っていたら始めない
+      if (router.current !== "en") return;
+      if (!loaded) {
+        notice =
+          "例文を読み込めませんでした。電波のある所で、もう一度押してください。";
+        return;
+      }
+    }
     const r = sessionRange;
     if (!ok || !r) return;
     const review = target === "review" ? vocabHistory.review : null;
@@ -377,7 +393,7 @@
             ></span
           >
         </label>
-        {#if withSentence < words.length}
+        {#if vocabWords.sentencesReady && withSentence < words.length}
           <p class="text-sm text-stone-500">
             小テストとテストは、例文のある {withSentence} 語から出ます。
           </p>
@@ -387,6 +403,9 @@
   </section>
 
   {#if notice}<p class="text-red-700" role="alert">{notice}</p>{/if}
+  {#if starting}<p class="text-stone-500" role="status">
+      例文を読み込み中…
+    </p>{/if}
 
   <!-- モードのボタン: 記号（A・B・C かアイコン）・形・答え方の札を分けて大きく出す（2026-12-03 ユーザー要望「ひと目でわかるように」） -->
   {#snippet modeMark(m: VocabMode, cls: string)}
