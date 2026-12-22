@@ -587,3 +587,106 @@ test("C 意味（書く）: 例文の中の意味だけが正解。ほかの訳�
   await expect(page.getByTestId("all-meanings")).toContainText("幸せな");
   await expect(page.getByRole("button", { name: "1問目（×）" })).toBeVisible();
 });
+
+test("キーボード入力中に ↑ で前の問題へ戻り、↓ で次へ進む。打った答えは残る", async ({
+  page,
+}) => {
+  await setRange(page, 1, 3);
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  await page.getByLabel("1問目の答え").fill("first");
+  await page.keyboard.press("ArrowUp"); // 1問目では動かない
+  await expect(page.getByTestId("progress")).toHaveText("1 / 3");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("2問目の答え")).toBeFocused();
+  await page.keyboard.type("second");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("progress")).toHaveText("1 / 3");
+  await expect(page.getByLabel("1問目の答え")).toBeFocused();
+  await expect(page.getByLabel("1問目の答え")).toHaveValue("first");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByLabel("2問目の答え")).toBeFocused();
+  await expect(page.getByLabel("2問目の答え")).toHaveValue("second");
+
+  // 日本語の変換中の ↑ は変換候補を選ぶのに使うので、問題は変わらない
+  await page.getByLabel("2問目の答え").evaluate((el) =>
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "ArrowUp",
+        isComposing: true,
+        bubbles: true,
+      }),
+    ),
+  );
+  await expect(page.getByTestId("progress")).toHaveText("2 / 3");
+});
+
+test("1問ずつ採点: 入力中に ↑ を続けて押すと、答え合わせをした問題をさかのぼれる", async ({
+  page,
+}) => {
+  await setRange(page, 1, 3);
+  await page.getByLabel(/書いて答えるテストを1問ずつ採点する/).check();
+  await page.getByRole("button", { name: /^B 和訳（書く）/ }).click();
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  for (const i of [1, 2]) {
+    await page.getByLabel(`${i}問目の答え`).fill("zzz");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: `${i}問目（×）` }),
+    ).toBeVisible();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByLabel("3問目の答え")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("progress")).toHaveText("2 / 3");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("progress")).toHaveText("1 / 3");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByLabel("3問目の答え")).toBeFocused();
+});
+
+test("画面のキーボードが出ている間も「前」がキーボードの上に見え、押すと前の問題へ戻って続けて打てる", async ({
+  page,
+}) => {
+  await setRange(page, 1, 3);
+  await page.getByRole("button", { name: /^A 空欄（書く）/ }).click();
+  await page.getByRole("button", { name: "キーボード", exact: true }).click();
+  await page.getByLabel("1問目の答え").fill("first");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("2問目の答え")).toBeFocused();
+
+  // 自動テストの Chromium には画面のキーボードがないので、見えている高さだけを縮める
+  const visible = 400;
+  const setHeight = (h: number | null) =>
+    page.evaluate((h) => {
+      const vv = window.visualViewport!;
+      if (h === null) delete (vv as { height?: number }).height;
+      else
+        Object.defineProperty(vv, "height", {
+          configurable: true,
+          get: () => h,
+        });
+      vv.dispatchEvent(new Event("resize"));
+    }, h);
+  const bottomOf = async (name: string) => {
+    const b = (await page
+      .getByRole("button", { name, exact: true })
+      .boundingBox())!;
+    return b.y + b.height;
+  };
+  expect(await bottomOf("前の問題")).toBeGreaterThan(visible);
+  await setHeight(visible);
+  await expect.poll(() => bottomOf("前の問題")).toBeLessThanOrEqual(visible);
+  const input = (await page.getByLabel("2問目の答え").boundingBox())!;
+  expect(input.y).toBeGreaterThanOrEqual(0);
+  expect(input.y + input.height).toBeLessThan(await bottomOf("前の問題"));
+
+  await page.getByRole("button", { name: "前の問題", exact: true }).click();
+  await expect(page.getByLabel("1問目の答え")).toBeFocused();
+  await expect(page.getByLabel("1問目の答え")).toHaveValue("first");
+
+  // キーボードを閉じると元の高さに戻る
+  await setHeight(null);
+  await expect.poll(() => bottomOf("次の問題")).toBeGreaterThan(visible);
+});

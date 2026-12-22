@@ -30,22 +30,22 @@
   );
 </script>
 
-<div class="rounded-2xl bg-white p-4">
+<div class="rounded-2xl bg-white p-4 group-data-keyboard:py-2">
   <p class="text-sm text-stone-600">
     <span
       class="mr-1 inline-block rounded border border-stone-400 px-1.5 text-xs font-bold text-stone-700"
       data-testid="test-kind">{MODE_INFO[kind].short}</span
-    >{instruction}
+    ><span class="group-data-keyboard:hidden">{instruction}</span>
   </p>
   <Sentence
     {word}
     show={kind === "tmean" ? "bold" : "blank"}
     withJa={kind === "tfill"}
-    class="mt-2 text-xl [&_p:first-child]:text-2xl"
+    class="mt-2 text-xl group-data-keyboard:mt-1 group-data-keyboard:text-lg [&_p:first-child]:text-2xl group-data-keyboard:[&_p:first-child]:text-xl"
   />
   {#if kind === "tchoose" && choices.length}
     <ul
-      class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 rounded-lg border-2 border-dotted border-stone-500 px-4 py-2 text-lg font-bold"
+      class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 rounded-lg border-2 border-dotted border-stone-500 px-4 py-2 text-lg font-bold group-data-keyboard:mt-2 group-data-keyboard:py-1"
       lang="en"
       aria-label="語群"
       data-testid="word-box"

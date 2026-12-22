@@ -12,7 +12,7 @@
    * 自己採点の枠（漢字・英単語で共通。仕様書 4.1、13.4）。
    * 上に何問目かと○×の一覧、下に 前へ・○・×・次へ・採点を確定。
    * 真ん中（正しい答えと自分の手書き）は各画面が children で渡す。
-   * キー: o / 1 = ○、x / 2 = ×、← → で前後。Enter は ○× を付けた問題で次へ・確定（enter() を参照）。
+   * キー: o / 1 = ○、x / 2 = ×、← → で前後（step・peek では ↑ ↓ も）。Enter は ○× を付けた問題で次へ・確定（enter() を参照）。
    * step のときは、1問ずつ採点する回の答え合わせ（解答の途中）。まだ答えていない先の問題には進めず、
    * 全問に ○× が付いたら「結果を見る」で確定する。
    * peek のときは、まとめて採点する回の解答中に「分からない」を押した問題の答えを見せる（○× はもう×で決まり）。
@@ -93,7 +93,11 @@
     else if (e.key === "x" || e.key === "2") mark(false);
     else if (e.key === "ArrowRight") quiz.goTo(index + 1);
     else if (e.key === "ArrowLeft") quiz.goTo(index - 1);
-    else if (e.key === "Enter") {
+    // 解答の途中では、入力欄と同じ ↑↓ でも前後へ（続けて押して戻れるように）
+    else if ((step || peek) && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      quiz.goTo(index + (e.key === "ArrowUp" ? -1 : 1));
+    } else if (e.key === "Enter") {
       // ボタンにフォーカスがあっても、Enter は「進む」にする（2026-12-08 ユーザー要望）
       e.preventDefault();
       enter();
