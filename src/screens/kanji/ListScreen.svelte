@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "../../components/Icon.svelte";
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "./TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
@@ -195,9 +196,12 @@
                   {/if}
                   <span class="text-sm text-stone-600">{q.yomi}</span>
                 </span>
-                <span class="text-stone-400" aria-hidden="true"
-                  >{open ? "▲" : "▼"}</span
-                >
+                <Icon
+                  name="next"
+                  class="size-5 text-stone-400 {open
+                    ? '-rotate-90'
+                    : 'rotate-90'}"
+                />
               </button>
               {#if open}
                 <div

@@ -5,6 +5,7 @@
   import { questions as data } from "../../state/kanji/questions.svelte";
   import type { Question, QuestionRef, RangeSpec } from "../../domain/types";
   import { btn } from "../../components/buttons";
+  import Icon from "../../components/Icon.svelte";
 
   /** 出題範囲の指定（仕様書 9.4）。回の選択と「始まり〜終わり」を足し合わせられる */
   let {
@@ -90,10 +91,10 @@
     "min-h-11 rounded-lg border border-stone-300 bg-white px-2 text-base";
 </script>
 
-<div class="space-y-5">
+<div class="space-y-4">
   <fieldset>
-    <legend class="mb-2 font-bold">回を選ぶ</legend>
-    <label class="mb-2 flex min-h-11 w-fit items-center gap-2">
+    <legend class="sr-only">回を選ぶ</legend>
+    <label class="flex min-h-11 w-fit items-center gap-2">
       <input
         type="checkbox"
         class="size-5"
@@ -104,15 +105,12 @@
       すべての回
     </label>
     {#if grouped}
-      <div class="space-y-3">
+      <div class="space-y-4">
         {#each groups as g (g.test?.id ?? "")}
           {@const gAll = g.rounds.every((r) => range.rounds.includes(r))}
           {@const gSome = g.rounds.some((r) => range.rounds.includes(r))}
-          <div
-            class="rounded-xl border border-stone-200 p-3"
-            data-testid="round-group"
-          >
-            <label class="mb-2 flex min-h-11 w-fit items-center gap-2">
+          <div class="border-t border-stone-200 pt-2" data-testid="round-group">
+            <label class="mb-1 flex min-h-11 w-fit items-center gap-2">
               <input
                 type="checkbox"
                 class="size-5"
@@ -133,9 +131,15 @@
     {/if}
   </fieldset>
 
-  <fieldset>
-    <legend class="mb-2 font-bold">始まりと終わりを指定</legend>
-    <div class="flex flex-wrap items-center gap-2">
+  <!-- 使うことの少ない「何回の何番から」は、たたんでおく。足した範囲があれば開いて見せる -->
+  <details class="border-t border-stone-200 pt-2" open={range.spans.length > 0}>
+    <summary class="flex min-h-11 cursor-pointer items-center gap-1"
+      ><Icon
+        name="next"
+        class="chev size-5 text-stone-400"
+      />始まりと終わりを指定</summary
+    >
+    <div class="flex flex-wrap items-center gap-2 pt-1">
       <select class={select} bind:value={fromRound} aria-label="始まりの回">
         {@render roundOptions()}
       </select>
@@ -172,22 +176,22 @@
         {/each}
       </ul>
     {/if}
-  </fieldset>
+  </details>
 </div>
 
 {#snippet roundButtons(list: readonly number[])}
-  <div class="flex flex-wrap gap-2">
+  <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
     {#each list as r (r)}
       {@const on = range.rounds.includes(r)}
       <button
         type="button"
-        class="min-h-11 press rounded-lg border px-3 {on
+        class="min-h-11 press rounded-lg border px-1 whitespace-nowrap {on
           ? 'border-stone-900 bg-stone-900 text-white'
           : 'border-stone-300 bg-white'}"
         aria-pressed={on}
         onclick={() => toggleRound(r)}
       >
-        第{r}回 <span class="text-sm opacity-70">({countIn(r)}問)</span>
+        第{r}回 <span class="text-xs opacity-70">{countIn(r)}問</span>
       </button>
     {/each}
   </div>
@@ -204,3 +208,12 @@
     {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
   {/if}
 {/snippet}
+
+<style>
+  details[open] > summary :global(.chev) {
+    transform: rotate(90deg);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

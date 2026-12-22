@@ -70,35 +70,35 @@
     <TestBadge />
   </ScreenHeader>
 
-  <section class={card}>
-    <p class="mb-1">
-      復習リスト: <strong
-        >{questions.selectedTests
-          ? reviewQuestions.length
-          : allEntries.length}</strong
-      > 件
-    </p>
-    {#if breakdown.length > 1}
-      <p
-        class="text-sm break-keep text-stone-500"
-        data-testid="review-remaining"
-      >
-        外れるまで {formatRemaining(breakdown)}
-      </p>
-      <p class="mt-2 text-sm text-stone-500">
-        別々の回で {breakdown.length} 回続けて正解すると、リストから外れます。
-      </p>
-    {:else}
-      <p class="mt-2 text-sm text-stone-500">
-        次に正解すると、リストから外れます。
-      </p>
-    {/if}
-    <a href="#/practice" class="mt-3 inline-block underline"
-      >採点せずに、見ながら書いて練習する</a
-    >
-  </section>
-
   {#if allEntries.length}
+    <section class={card}>
+      <p class="mb-1">
+        復習リスト: <strong
+          >{questions.selectedTests
+            ? reviewQuestions.length
+            : allEntries.length}</strong
+        > 件
+      </p>
+      {#if breakdown.length > 1}
+        <p
+          class="text-sm break-keep text-stone-500"
+          data-testid="review-remaining"
+        >
+          外れるまで {formatRemaining(breakdown)}
+        </p>
+        <p class="mt-2 text-sm text-stone-500">
+          別々の回で {breakdown.length} 回続けて正解すると、リストから外れます。
+        </p>
+      {:else}
+        <p class="mt-2 text-sm text-stone-500">
+          次に正解すると、リストから外れます。
+        </p>
+      {/if}
+      <a href="#/practice" class="mt-3 inline-block underline"
+        >採点せずに、見ながら書いて練習する</a
+      >
+    </section>
+
     <section class={card}>
       <h2 class="mb-3 text-lg font-bold">復習する範囲</h2>
       <RangePicker
@@ -130,8 +130,9 @@
       >
     </StartBar>
   {:else}
-    <p class="pb-4 text-stone-600">
+    <p class="text-stone-600">
       復習する問題はありません。×が付いた問題がここに入ります。
     </p>
+    <a href="#/practice" class={btn.secondary}>練習する</a>
   {/if}
 </div>

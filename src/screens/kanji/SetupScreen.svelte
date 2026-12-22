@@ -98,7 +98,12 @@
 
   <section class={card}>
     <h2 class="mb-3 text-lg font-bold">出し方</h2>
-    {#snippet toggle(on: boolean, label: string, flip: () => void)}
+    {#snippet toggle(
+      on: boolean,
+      label: string,
+      flip: () => void,
+      count?: number,
+    )}
       <button
         type="button"
         role="switch"
@@ -117,7 +122,11 @@
               : 'left-1'}"
           ></span></span
         >
-        <span>{label}</span>
+        <span
+          >{label}{#if count !== undefined}<span
+              class="ml-2 text-sm text-stone-500">{count} 問</span
+            >{/if}</span
+        >
       </button>
     {/snippet}
     <div class="space-y-1">
@@ -125,27 +134,23 @@
         prioritizeWrong,
         "間違えた問題を優先",
         () => (prioritizeWrong = !prioritizeWrong),
+        priority.wrong.length,
       )}
       {@render toggle(
         prioritizeUnanswered,
         "まだ解いていない問題を優先",
         () => (prioritizeUnanswered = !prioritizeUnanswered),
+        priority.unanswered.length,
       )}
     </div>
-    <p class="mt-2 text-sm text-stone-500" data-testid="priority-count">
-      範囲の中で、最後に間違えた問題 {priority.wrong.length} 問・まだ解いていない問題
-      {priority.unanswered.length} 問。{anyPriority
-        ? "オンにした問題から先に選び、足りない分は残りから選びます。"
-        : "オフのときは範囲の中から均等に選びます。"}
-    </p>
     <div class="mt-4 border-t border-stone-200 pt-3">
       {@render toggle(settings.value.gradeEach, "1問ずつ採点する", () =>
         settings.update({ gradeEach: !settings.value.gradeEach }),
       )}
       <p class="mt-1 text-sm text-stone-500">
         {settings.value.gradeEach
-          ? "1問書くたびに「答え合わせ」で正しい漢字を見て、その場で○×を付けます。"
-          : "全部書いてから、最後にまとめて採点します。"}
+          ? "1問書くたびに正しい漢字を見て、○×を付けます。"
+          : "全部書いてからまとめて採点します。"}
       </p>
     </div>
   </section>

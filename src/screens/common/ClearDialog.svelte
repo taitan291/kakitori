@@ -82,7 +82,7 @@
     {/each}
   </fieldset>
   <p class="mb-3 font-bold text-red-700">
-    元には戻せません（書き出したJSONを読み込めば戻せます）。
+    書き出したJSONがなければ、元に戻せません。
   </p>
   <div class="mb-3 flex items-center gap-3">
     <button class={btn.secondary} onclick={doExport}>先にJSONを書き出す</button>

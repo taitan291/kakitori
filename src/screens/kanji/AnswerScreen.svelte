@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatBlanks } from "../../domain/format";
   import Dialog from "../../components/Dialog.svelte";
   import GradingFrame from "../../components/GradingFrame.svelte";
   import FuruText from "./FuruText.svelte";
@@ -146,7 +147,7 @@
           vertical
           class="min-h-0 flex-1 text-2xl md:text-3xl [@media(max-height:500px)]:text-lg"
         />
-        <p class="text-sm text-stone-500">太字の部分を漢字で書きましょう</p>
+        <p class="text-sm text-stone-500">太字を漢字で書く</p>
       </div>
     {/snippet}
     {#snippet canvas()}
@@ -184,7 +185,7 @@
 {/if}
 
 <Dialog open={confirmBlank} title="書いていない問題があります">
-  {blankList.map((i) => `${i + 1}問目`).join("、")} が未記入です。このまま採点に進みますか？
+  {formatBlanks(blankList, total)}このまま採点に進みますか？
   {#snippet actions()}
     <button
       class={btn.secondary}
@@ -200,7 +201,7 @@
 </Dialog>
 
 <Dialog open={confirmQuit} title="中断しますか？">
-  書いた内容は保存されているので、あとで続きから再開できます。破棄すると統計には記録されません。
+  書いた内容は保存してあり、続きから再開できます。破棄すると統計に残りません。
   {#snippet actions()}
     <button class={btn.secondary} onclick={() => (confirmQuit = false)}
       >続ける</button

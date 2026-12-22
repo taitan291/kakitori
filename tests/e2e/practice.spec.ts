@@ -5,9 +5,8 @@ test("間違えた問題を、漢字を見たり隠したりしながら練習�
   page,
 }) => {
   await page.goto("/#/practice");
-  await expect(page.getByText("練習する問題はありません")).toBeVisible();
-  // まだ間違えていなくても、すべての問題なら練習できる
-  await page.getByLabel("練習する問題").selectOption("all");
+  // まだ間違えていなければ、すべての問題から始まる
+  await expect(page.getByLabel("練習する問題")).toHaveValue("all");
   await expect(page.getByTestId("practice-kanji")).toBeVisible();
 
   await answerOne(page, false, "setup", 49);
@@ -56,7 +55,7 @@ test("採点後に、間違えた問題を練習してから解き直せる", as
   await page.getByRole("button", { name: "不正解（×）" }).click();
   await page.getByRole("button", { name: "採点を確定" }).click();
 
-  await page.getByRole("button", { name: "× を練習してから" }).click();
+  await page.getByRole("button", { name: "× を練習してからもう一度" }).click();
   await expect(page.getByTestId("practice-plan")).toBeVisible();
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
   await expect(page.getByTestId("practice-kanji")).toBeVisible();
@@ -74,7 +73,7 @@ test("練習する範囲を回で絞れる", async ({ page }) => {
   await answerOne(page, false, "setup", 50);
   await page.goto("/#/practice");
   await expect(page.getByTestId("progress")).toHaveText("1 / 2");
-  await page.getByTestId("practice-range").locator("summary").click();
+  await page.getByTestId("practice-range").locator("> summary").click();
   const range = page.getByTestId("practice-range");
   await range.getByLabel("すべての回").uncheck(); // 0問になっても範囲の欄は開いたまま
   await expect(page.getByText("練習する問題はありません")).toBeVisible();

@@ -28,7 +28,7 @@
     type Op,
     type Tool,
   } from "../../handwriting/strokes";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import { history } from "../../state/kanji/history.svelte";
   import { launcher } from "../../state/launcher.svelte";
   import { practicePlan } from "../../state/kanji/practice-plan.svelte";
@@ -46,7 +46,6 @@
    * 採点も記録もしないので、復習リストや統計は変わらない。手書きも保存しない。
    * 結果画面・復習画面から来たとき（practicePlan がある）は、予定の問題だけを練習し、最後にその回を始める。
    */
-  let source = $state<PracticeSource>("review");
   let shuffled = $state(false);
   let seed = $state(0);
   let hidden = $state(false);
@@ -65,6 +64,10 @@
   );
   const allList = $derived(
     practiceQuestions(questions.list, history.review, stats, "all"),
+  );
+  // 初めは復習リスト。空なら、すぐ練習できるように「すべての問題」にする
+  let source = $state<PracticeSource>(
+    untrack(() => (reviewList.length ? "review" : "all")),
   );
   // 結果画面から来たときの予定（画面を開いたときのものを使い、離れたら消す）
   const plan = practicePlan.current;
@@ -266,7 +269,7 @@
               class="flex min-h-0 flex-1 animate-fade items-center justify-center rounded-lg bg-stone-100 px-3 text-stone-400 [writing-mode:vertical-rl]"
               data-testid="practice-kanji-hidden"
             >
-              かくしています
+              隠しています
             </p>
           {:else}
             <p
@@ -327,7 +330,7 @@
     </ScreenHeader>
     {@render sourcePicker()}
     <p class="text-stone-600">
-      練習する問題はありません。上で「すべての問題」を選ぶと、まだ間違えていない問題も練習できます。
+      練習する問題はありません。「すべての問題」を選ぶと、まだ間違えていない問題も練習できます。
     </p>
   </div>
 {/if}

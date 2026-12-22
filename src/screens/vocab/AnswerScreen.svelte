@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatBlanks } from "../../domain/format";
   import Dialog from "../../components/Dialog.svelte";
   import GradingFrame from "../../components/GradingFrame.svelte";
   import { btn } from "../../components/buttons";
@@ -243,16 +244,13 @@
           class="min-h-16 rounded-xl border-2 border-stone-900 bg-white px-4 text-3xl group-data-keyboard:min-h-14"
         />
         <p class="text-sm text-stone-500 group-data-keyboard:hidden">
-          {#if each}
-            Enter で答え合わせ。{kind === "tmean"
-              ? "訳と同じ言葉なら、自動で○が付きます。"
-              : "打った答えは、自動で○×が付きます。"}
-          {:else}
-            Enter で次の問題へ。{kind === "tmean"
-              ? "訳と同じ言葉なら、採点に進むと自動で○が付きます。"
-              : "打った答えは、採点に進むと自動で○×が付きます。"}
-          {/if}
-          {#if index > 0}↑ キーで前の問題に戻れます。{/if}
+          Enter で{each
+            ? "答え合わせ"
+            : isLast
+              ? "採点"
+              : "次の問題"}{#if index > 0}、↑ で前の問題{/if}。{kind === "tmean"
+            ? "訳と同じ言葉なら自動で○になります。"
+            : "○×は自動で付きます。"}
         </p>
       </div>
     {:else}
@@ -301,7 +299,7 @@
 {/if}
 
 <Dialog open={confirmBlank} title="書いていない問題があります">
-  {blankList.map((i) => `${i + 1}問目`).join("、")} が未記入です。このまま採点に進みますか？
+  {formatBlanks(blankList, total)}このまま採点に進みますか？
   {#snippet actions()}
     <button
       class={btn.secondary}
@@ -317,7 +315,7 @@
 </Dialog>
 
 <Dialog open={confirmQuit} title="中断しますか？">
-  書いた内容は保存されているので、あとで続きから再開できます。破棄すると統計には記録されません。
+  書いた内容は保存してあり、続きから再開できます。破棄すると統計に残りません。
   {#snippet actions()}
     <button class={btn.secondary} onclick={() => (confirmQuit = false)}
       >続ける</button
