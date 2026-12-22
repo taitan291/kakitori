@@ -51,6 +51,11 @@ class KanjiQuiz extends HandwrittenQuiz<Draft> {
   protected autoGradeAt() {
     return null;
   }
+
+  /** 漢字に△はない */
+  isTriangleAt(): boolean {
+    return false;
+  }
 }
 
 export const kanjiQuiz = new KanjiQuiz();
