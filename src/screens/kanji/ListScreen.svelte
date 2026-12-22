@@ -202,9 +202,7 @@
               {#if open}
                 <div
                   id="detail-{q.id}"
-                  class="space-y-2 border-t border-stone-100 px-3 pt-2 pb-3 {showAll
-                    ? ''
-                    : 'animate-rise'}"
+                  class="space-y-2 border-t border-stone-100 px-3 pt-2 pb-3"
                   data-testid="kanji-detail"
                 >
                   <div>

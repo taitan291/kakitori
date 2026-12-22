@@ -415,7 +415,7 @@
   {#snippet modeTile(m: VocabMode)}
     {@const info = MODE_INFO[m]}
     <button
-      class="flex min-h-32 press flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-stone-300 bg-white p-2 text-center disabled:opacity-40"
+      class="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-stone-300 bg-white p-2 text-center disabled:opacity-40"
       disabled={!ok}
       aria-label="{info.title}。{info.description}"
       title={info.description}
@@ -435,7 +435,7 @@
     {#each QUIZ_MODES as m (m)}
       {@const info = MODE_INFO[m]}
       <button
-        class="flex w-full press items-center gap-4 rounded-2xl border-2 border-stone-900 bg-stone-900 p-4 text-left text-white disabled:opacity-40"
+        class="flex w-full items-center gap-4 rounded-2xl border-2 border-stone-900 bg-stone-900 p-4 text-left text-white disabled:opacity-40"
         disabled={!ok}
         aria-label="{info.title}。{info.description}"
         title={info.description}

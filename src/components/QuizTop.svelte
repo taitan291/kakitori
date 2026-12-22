@@ -54,7 +54,7 @@
       aria-hidden="true"
     >
       <div
-        class="h-full bg-stone-900 transition-[width] duration-300 ease-out-soft"
+        class="h-full bg-stone-900 transition-[width]"
         style:width="{ratio * 100}%"
       ></div>
     </div>

@@ -26,7 +26,7 @@
         >
           <span class="text-xs text-stone-500">{n.correct}/{n.total}</span>
           <div
-            class="flex w-full max-w-12 origin-bottom animate-grow-y flex-col justify-end overflow-hidden rounded-t-md bg-red-200"
+            class="flex w-full max-w-12 flex-col justify-end overflow-hidden rounded-t-md bg-red-200"
             style:height="{(n.total / max) * 100}%"
           >
             <div

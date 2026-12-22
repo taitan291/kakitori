@@ -38,7 +38,6 @@
   import ToolBar from "../../components/ToolBar.svelte";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
-  import { slideOnChange } from "../../components/motion";
 
   /**
    * 練習。例文と正しい漢字を見ながら書く。漢字は隠したり出したりできる。
@@ -245,10 +244,7 @@
       />
     {/snippet}
     {#snippet text()}
-      <div
-        class="flex h-full gap-3 rounded-2xl bg-white p-4"
-        use:slideOnChange={index}
-      >
+      <div class="flex h-full gap-3 rounded-2xl bg-white p-4">
         <div class="flex min-w-0 flex-1 flex-col gap-2">
           <FuruText
             furu={question.furu}
@@ -263,14 +259,14 @@
         >
           {#if hidden}
             <p
-              class="flex min-h-0 flex-1 animate-fade items-center justify-center rounded-lg bg-stone-100 px-3 text-stone-400 [writing-mode:vertical-rl]"
+              class="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-stone-100 px-3 text-stone-400 [writing-mode:vertical-rl]"
               data-testid="practice-kanji-hidden"
             >
               かくしています
             </p>
           {:else}
             <p
-              class="min-h-0 flex-1 animate-fade font-serif text-5xl leading-tight font-bold [writing-mode:vertical-rl] md:text-6xl [@media(max-height:500px)]:text-3xl"
+              class="min-h-0 flex-1 font-serif text-5xl leading-tight font-bold [writing-mode:vertical-rl] md:text-6xl [@media(max-height:500px)]:text-3xl"
               data-testid="practice-kanji"
             >
               {question.kanji}

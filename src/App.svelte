@@ -2,7 +2,6 @@
   import { onMount, untrack } from "svelte";
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
-  import { enterScreen } from "./components/motion";
   import LoadGate from "./components/LoadGate.svelte";
   import NotFoundScreen from "./screens/common/NotFoundScreen.svelte";
   import SettingsScreen from "./screens/common/SettingsScreen.svelte";
@@ -101,17 +100,6 @@
   const vocabReady = $derived(
     vocabWords.status === "ready" && vocabHistory.loaded,
   );
-
-  // 画面を移ったら、新しい画面を入れる動きを付ける（iPhone の端からのスワイプのように、ブラウザが動かしたときは付けない）
-  let shownRoute = router.current;
-  $effect(() => {
-    const to = router.current;
-    if (to === shownRoute) return;
-    const from = shownRoute;
-    shownRoute = to;
-    const app = document.getElementById("app");
-    if (app && !router.movedByBrowser) enterScreen(app, from, to);
-  });
 
   // 「途中の回があります」の確認は、出した画面の上だけで聞く。別の画面へ移ったら閉じる
   $effect(() => {
