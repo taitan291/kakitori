@@ -8,9 +8,6 @@ import App from "./App.svelte";
 const target = document.getElementById("app");
 if (!target) throw new Error("#app がありません");
 
-// iPhone・iPad の Safari は、これがないと押している間の見た目（:active）が出ない
-document.addEventListener("touchstart", () => {}, { passive: true });
-
 // index.html の「読み込み中…」を消してから出す
 target.replaceChildren();
 export default mount(App, { target });
