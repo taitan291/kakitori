@@ -20,7 +20,7 @@
 | データ保存先 | ブラウザ内のみ（localStorage と IndexedDB） |
 | 引き継ぎ | 統計データをJSONで書き出し・読み込み（漢字と英単語は別のファイル。読み込み時は統合） |
 | 想定端末 | iPad（Safari、Apple Pencil）、スマホ（iPhoneのSafariなど）、PCのブラウザ。縦向き・横向きのどちらでも使える（第3.4） |
-| URL | `https://kanji.taitan.uk`（独自ドメインのサブドメイン。第10.3） |
+| URL | `https://kakitori.taitan.uk`（独自ドメインのサブドメイン。第10.3） |
 
 ---
 
@@ -579,8 +579,8 @@ kakitori-data/
 
 ### 10.3 デプロイ
 
-- 公開URLは `https://kanji.taitan.uk`（決定）。Cloudflare Pages の「カスタムドメイン」に `kanji.taitan.uk` を追加する。`taitan.uk` のDNSがCloudflareで管理されていれば、CNAMEは自動で作られる。
-- Pages が最初に用意する `*.pages.dev` のURLにも同じログインがかかるが、普段は `kanji.taitan.uk` を使う。
+- 公開URLは `https://kakitori.taitan.uk`（決定）。Cloudflare Pages の「カスタムドメイン」に `kakitori.taitan.uk` を追加する。`taitan.uk` のDNSがCloudflareで管理されていれば、CNAMEは自動で作られる。
+- Pages が最初に用意する `*.pages.dev` のURLにも同じログインがかかるが、普段は `kakitori.taitan.uk` を使う。
 - Cloudflare Pages と `taitan291/kakitori` を連携し、`main` ブランチへの push で本番に自動デプロイする。ほかのブランチはプレビューのURLに出る。作業は `develop` 向けの PR で進め、まとめて `develop` → `main` に入れる。
 - 問題データ（`kakitori-data`）の `main` に push すると、その GitHub Actions が Deploy Hook を呼んでサイトを作り直す。
 - Cloudflareのビルド環境にNixはないため、ビルドは `npm run build` でNixなしで通るようにしておく（Nixは手元の開発環境用）。

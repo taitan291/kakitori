@@ -45,15 +45,15 @@
 1. Pages プロジェクト → **設定** → **ビルド** → **デプロイフック** → **追加**（名前は `kakitori-data`、ブランチは `main`）
 2. 表示された URL を、GitHub の `taitan291/kakitori-data` → Settings → Secrets and variables → Actions に `CF_DEPLOY_HOOK_URL` という名前で追加する
 
-## 3. 独自ドメイン `kanji.taitan.uk`
+## 3. 独自ドメイン `kakitori.taitan.uk`
 
-1. Pages プロジェクト → **カスタムドメイン** → **カスタムドメインを設定** → `kanji.taitan.uk`
+1. Pages プロジェクト → **カスタムドメイン** → **カスタムドメインを設定** → `kakitori.taitan.uk`
 2. `taitan.uk` の DNS が Cloudflare にあれば、CNAME は自動で作られます。
 
 ## 4. 確認
 
-- `https://kanji.taitan.uk/` を開くとログイン画面に転送される
-- `https://kanji.taitan.uk/data/questions.json` をログインなしで開くと 401
+- `https://kakitori.taitan.uk/` を開くとログイン画面に転送される
+- `https://kakitori.taitan.uk/data/questions.json` をログインなしで開くと 401
 - `*.pages.dev` の URL と、PR ごとのプレビュー URL でもログインが出る
 - ビルドのログに「kakitori-data@main から ◯ 個のファイルを取得しました」と出る（「見本（example/）を使います」ではない）
 
