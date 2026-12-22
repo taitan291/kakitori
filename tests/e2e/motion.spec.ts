@@ -33,10 +33,32 @@ test("次の問題へ移ってすぐ書いても、書いた線が残る。手�
 }) => {
   await startTwo(page);
   await page.waitForTimeout(300);
-  const before = await page.locator("canvas").boundingBox();
+  // 押してから動き終わるまで、手書きの欄の場所を毎フレーム記録する。
+  // 欄は問題ごとに作り直され、最初の1フレームは大きさが決まっていない（枠だけの 4px）ので除く
+  const places = await page.evaluate(async () => {
+    const place = () => {
+      const r = document.querySelector("canvas")!.getBoundingClientRect();
+      return r.width > 10 ? [r.x, r.y, r.width, r.height].join() : null;
+    };
+    const seen = [place()];
+    document
+      .querySelector<HTMLButtonElement>('button[aria-label="次の問題"]')!
+      .click();
+    const end = performance.now() + 400;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      seen.push(place());
+    }
+    return [...new Set(seen.filter((p) => p !== null))];
+  });
+  expect(places).toHaveLength(1);
+  await page.getByRole("button", { name: "前の問題" }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 2");
   await page.getByRole("button", { name: "次の問題" }).click();
   await expect(page.getByTestId("progress")).toHaveText("2 / 2");
-  expect(await page.locator("canvas").boundingBox()).toEqual(before);
+  await expect
+    .poll(async () => (await page.locator("canvas").boundingBox())!.width)
+    .toBeGreaterThan(10);
   await drawOn(page);
   expect(await inkPixels(page)).toBeGreaterThan(0);
 });
