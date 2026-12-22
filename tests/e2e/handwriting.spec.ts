@@ -48,8 +48,10 @@ test.describe("試し書き", () => {
 });
 
 test("ペン入力のみのときは指の入力を無視する", async ({ page }) => {
-  await page.goto("/#/trial");
+  // 試し書きは、設定の「ペン入力のみ」に従う
+  await page.goto("/#/settings");
   await page.getByLabel("ペン入力のみ").check();
+  await page.getByRole("link", { name: "試し書きする" }).click();
   const draw = (pointerType: string) =>
     page.locator("canvas").evaluate((c, pointerType) => {
       const r = c.getBoundingClientRect();

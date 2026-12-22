@@ -14,7 +14,7 @@
   <nav class="grid gap-4 sm:grid-cols-2" aria-label="勉強するもの">
     <a
       href="#/kanji"
-      class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-stone-900 bg-white p-6 shadow-[4px_4px_0_#1c1917] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+      class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white p-6"
     >
       <span class="font-serif text-6xl font-bold" aria-hidden="true">漢</span>
       <span class="text-2xl font-bold">漢字</span>
@@ -22,11 +22,11 @@
     </a>
     <a
       href="#/en"
-      class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-stone-900 bg-white p-6 shadow-[4px_4px_0_#1c1917] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+      class="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-stone-300 bg-white p-6"
     >
       <span class="text-6xl font-bold" aria-hidden="true">Aa</span>
       <span class="text-2xl font-bold">英単語</span>
-      <span class="text-sm text-stone-500">COCET英単語のテストと練習</span>
+      <span class="text-sm text-stone-500">COCET の小テスト・テスト・練習</span>
     </a>
   </nav>
 </div>

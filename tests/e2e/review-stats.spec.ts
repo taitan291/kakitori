@@ -10,12 +10,12 @@ test("× で復習リストに入り、3回続けて ○ で外れる。統計�
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("1");
   await expect(page.getByTestId("review-remaining")).toHaveText(
-    "外れるまで あと3回 0件 ／ あと2回 1件 ／ あと1回 0件",
+    "外れるまで あと2回 1件",
   );
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("1");
   await expect(page.getByTestId("review-remaining")).toHaveText(
-    "外れるまで あと3回 0件 ／ あと2回 0件 ／ あと1回 1件",
+    "外れるまで あと1回 1件",
   );
   await answerOne(page, true, "review");
   await expect(page.getByTestId("review-count")).toHaveText("0");

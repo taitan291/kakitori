@@ -23,7 +23,12 @@ test.describe("データ管理", () => {
       /^kanji-backup-\d{4}-\d{2}-\d{2}\.json$/,
     );
     const file = await download.path();
-    await expect(page.getByTestId("last-export")).toContainText("英単語 まだ");
+    await expect(page.getByTestId("data-kanji")).not.toContainText(
+      "書き出し: まだ",
+    );
+    await expect(page.getByTestId("data-vocab")).toContainText(
+      "書き出し: まだ",
+    );
 
     // 英単語は別のファイル（漢字の記録は入らない）
     const [vocabDownload] = await Promise.all([
@@ -56,7 +61,7 @@ test.describe("データ管理", () => {
     await expect(clearBtn).toBeDisabled();
     await page.getByLabel("確認の入力").fill("クリア");
     await clearBtn.click();
-    await expect(page.getByText("解答記録 漢字 0 件")).toBeVisible();
+    await expect(page.getByTestId("data-kanji")).toContainText("解答 0 件");
 
     // 読み込み
     await page.getByRole("button", { name: "JSONを読み込む（統合）" }).click();
@@ -66,7 +71,7 @@ test.describe("データ管理", () => {
     );
     await expect(page.getByTestId("import-vocab")).toHaveCount(0);
     await page.getByRole("button", { name: "統合する" }).click();
-    await expect(page.getByText("解答記録 漢字 1 件")).toBeVisible();
+    await expect(page.getByTestId("data-kanji")).toContainText("解答 1 件");
 
     // 同じファイルをもう一度: 増えない
     await page.getByRole("button", { name: "JSONを読み込む（統合）" }).click();
@@ -143,7 +148,7 @@ test.describe("データ管理", () => {
     );
     await expect(page.getByTestId("import-vocab")).toContainText("追加 0 件");
     await page.getByRole("button", { name: "統合する" }).click();
-    await expect(page.getByText("解答記録 漢字 1 件")).toBeVisible();
+    await expect(page.getByTestId("data-kanji")).toContainText("解答 1 件");
   });
 
   test("違う形式のファイルは読み込まない", async ({ page }) => {

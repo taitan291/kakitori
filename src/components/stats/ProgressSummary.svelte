@@ -35,11 +35,9 @@
     <StatusDot status="fresh" count={progress.fresh} />
   </p>
   <p class="text-sm text-stone-500">
-    これまで <span data-testid="stats-answered">{answered.total}</span>
-    回解答・正答率
-    <span data-testid="stats-rate"
-      >{answered.total ? formatRate(answered.rate) : "—"}</span
-    >
+    解答 <span data-testid="stats-answered">{answered.total}</span>
+    回{#if answered.total}・正答率
+      <span data-testid="stats-rate">{formatRate(answered.rate)}</span>{/if}
   </p>
   {#if actions}
     <div class="flex flex-col gap-2 pt-1">

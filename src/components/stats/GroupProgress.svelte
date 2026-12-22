@@ -30,10 +30,9 @@
       >
         <span>{s.title}</span>
         <span class="shrink-0 text-xs font-normal"
-          >{s.progress.known}/{s.progress.total} 覚えた・正答率 {s.answered
-            .total
-            ? formatRate(s.answered.rate)
-            : "—"}</span
+          >{s.progress.known}/{s.progress.total} 覚えた{s.answered.total
+            ? `・正答率 ${formatRate(s.answered.rate)}`
+            : ""}</span
         >
       </h3>
     {/if}
@@ -55,11 +54,10 @@
             >
             <span
               class="w-14 shrink-0 text-right text-sm leading-tight text-stone-600"
-              >{r.progress.known}/{r.progress.total}<span
-                class="block text-xs text-stone-500"
-                data-testid="group-rate"
-                >{r.answered.total ? formatRate(r.answered.rate) : "—"}</span
-              ></span
+              >{r.progress.known}/{r.progress.total}{#if r.answered.total}<span
+                  class="block text-xs text-stone-500"
+                  data-testid="group-rate">{formatRate(r.answered.rate)}</span
+                >{/if}</span
             >
           </button>
         </li>

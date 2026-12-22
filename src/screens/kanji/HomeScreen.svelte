@@ -107,7 +107,7 @@
           role="alert"
           data-testid="kanji-tests-none"
         >
-          テストを1つ以上選んでください。選ぶまで、出題・復習・練習・漢字一覧・統計には進めません。
+          テストを1つ以上選んでください。
         </p>
       {/if}
       {#if questions.selectedTests}
