@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   allRoundsRange,
   compactRange,
-  describeRange,
   resolveRange,
   restoreRange,
   sanitizeRange,
@@ -67,7 +66,7 @@ describe("出題範囲", () => {
 
   it("説明と検査", () => {
     expect(
-      describeRange({
+      compactRange({
         spans: [
           { from: { round: 49, number: 5 }, to: { round: 50, number: 3 } },
         ],

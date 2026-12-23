@@ -25,3 +25,21 @@ export function inkShortcut(e: KeyboardEvent): "undo" | "redo" | null {
   if (k === "z") return "undo";
   return null;
 }
+
+/**
+ * 手書きの画面のキーの共通部分: 無視するキーと、1つ戻す・やり直す。
+ * true なら、もうほかに何もしない
+ */
+export function handleInkKey(
+  e: KeyboardEvent,
+  ink: { undo: () => void; redo: () => void },
+): boolean {
+  if (shouldIgnoreKey(e, { allowModifiers: true })) return true;
+  const shortcut = inkShortcut(e);
+  if (shortcut) {
+    e.preventDefault();
+    ink[shortcut]();
+    return true;
+  }
+  return e.ctrlKey || e.metaKey || e.altKey;
+}

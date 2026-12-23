@@ -6,6 +6,7 @@ import {
 } from "../domain/backup";
 import { localDate, toLocalIso } from "../domain/time";
 import { setLastExportAt } from "../storage/meta";
+import { downloadFile } from "./download";
 import { history } from "./kanji/history.svelte";
 import { vocabHistory } from "./vocab/history.svelte";
 
@@ -22,17 +23,6 @@ function backupFile(kind: BackupKind, now: Date): File {
     backupFileName(kind, localDate(now)),
     { type: "application/json" },
   );
-}
-
-function download(file: File) {
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /**
@@ -72,7 +62,7 @@ export async function exportBackup(
   for (const [i, f] of files.entries()) {
     // 続けてダウンロードすると、ブラウザが2つ目を止めることがあるので少し空ける
     if (i > 0) await new Promise((r) => setTimeout(r, 300));
-    download(f);
+    downloadFile(f, f.name);
   }
   done();
   return "downloaded";

@@ -29,11 +29,10 @@
   import { vocabHistory } from "../../state/vocab/history.svelte";
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
-  import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
   import { ALL_TESTS, statsScope } from "../../state/stats-scope.svelte";
   import Meaning from "./Meaning.svelte";
-  import { makeSheet } from "./sheet-make";
+  import { launchPaper } from "./start";
 
   /**
    * 英単語の統計（仕様書 13.6）。漢字の統計と同じ形。大カテゴリは定期テスト、小カテゴリは小テスト
@@ -116,8 +115,7 @@
       vocabWords.list,
       Math.random,
     );
-    const sheet = await makeSheet(paper, selection.label);
-    await launcher.launchVocab(paper, rangeOf(ws), review, sheet);
+    await launchPaper(paper, rangeOf(ws), review, selection.label);
   }
 
   /** 選んだ単語をカードで覚える */

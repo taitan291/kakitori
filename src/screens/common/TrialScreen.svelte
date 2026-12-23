@@ -1,16 +1,7 @@
 <script lang="ts">
   import HandwritingCanvas from "../../handwriting/HandwritingCanvas.svelte";
-  import {
-    ERASER_WIDTH,
-    PEN_WIDTHS,
-    canUndo,
-    clearAll,
-    redoStep,
-    undoStep,
-    type InkHistory,
-    type Op,
-    type Tool,
-  } from "../../handwriting/strokes";
+  import type { Op } from "../../handwriting/strokes";
+  import { InkEditor } from "../../state/ink-editor.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
   import Icon from "../../components/Icon.svelte";
   import { settings } from "../../state/settings.svelte";
@@ -18,9 +9,7 @@
 
   /** 試し書き。設定のペンの太さと「ペン入力のみ」で書く（記録しない） */
   let ops = $state.raw<Op[]>([]);
-  let redo = $state.raw<Op[]>([]);
-  const apply = (h: InkHistory) => ({ ops, redo } = h);
-  let tool = $state<Tool>("pen");
+  const ink = new InkEditor({ ops: () => ops, save: (next) => (ops = next) });
 </script>
 
 <div class="flex h-dvh flex-col gap-2 p-3">
@@ -30,24 +19,14 @@
     >
     <h1 class="text-lg font-bold">試し書き</h1>
   </div>
-  <ToolBar
-    {tool}
-    canUndo={canUndo(ops)}
-    canRedo={redo.length > 0}
-    onTool={(t) => (tool = t)}
-    onUndo={() => apply(undoStep(ops, redo))}
-    onRedo={() => apply(redoStep(ops, redo))}
-    onClear={() => apply({ ops: clearAll(ops), redo: [] })}
-  />
+  <ToolBar {ink} />
   <div class="min-h-0 flex-1">
     <HandwritingCanvas
-      {ops}
-      {tool}
-      width={tool === "pen"
-        ? PEN_WIDTHS[settings.value.penWidth]
-        : ERASER_WIDTH}
+      ops={ink.ops}
+      tool={ink.tool}
+      width={ink.width}
       penOnly={settings.value.penOnly}
-      onchange={(o) => apply({ ops: o, redo: [] })}
+      onchange={ink.write}
     />
   </div>
 </div>

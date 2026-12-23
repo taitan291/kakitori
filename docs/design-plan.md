@@ -119,17 +119,19 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │
 │   ├── storage/                  ← ブラウザの保存先（IndexedDB と localStorage）
 │   │   ├── local.ts              ← localStorage の読み書き（保存できなくても動かす）
+│   │   ├── history-db.ts         ← 記録の IndexedDB（漢字・英単語で共通の読み書き）
 │   │   ├── draft.ts              ← 採点前の回の形と検査（共通）
 │   │   ├── settings.ts           ← 端末の設定（ペンの太さ・ペンのみ＝共通、漢字の最後の出題範囲など）
 │   │   ├── meta.ts、persist.ts   ← 最後に書き出した日時、navigator.storage.persist()
-│   │   ├── kanji/                ← IndexedDB kanji-study: db、attempts-repo、drafts-repo
-│   │   └── vocab/                ← IndexedDB kanji-study-vocab: db、repo、drafts-repo
+│   │   ├── kanji/                ← IndexedDB kanji-study: db
+│   │   └── vocab/                ← IndexedDB kanji-study-vocab: db、draft（採点前の回の形と検査）
 │   │
 │   ├── state/                    ← 画面と保存・ロジックをつなぐ状態（Svelte の runes）
 │   │   ├── router.svelte.ts      ← ハッシュルーター
 │   │   ├── handwritten-quiz.svelte.ts ← 手書きの回の共通部分（自動保存・中断・再開・破棄・採点・確定）
 │   │   ├── launcher.svelte.ts    ← 新しい回を始める窓口（途中の回の破棄を聞く。漢字・英単語で共通）
-│   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、pwa.svelte.ts、ids.ts
+│   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、download.ts、pwa.svelte.ts、ids.ts
+│   │   ├── ink-editor.svelte.ts  ← 手書きの道具と、1つ戻す・やり直す・全部消す（書く画面で共通）
 │   │   ├── speech.ts             ← 英語の読み上げ（Web Speech API。en-US の声を選ぶ）
 │   │   ├── kanji/                ← questions、history、quiz（kanjiQuiz）、practice-plan
 │   │   └── vocab/                ← words、history、settings、quiz（vocabQuiz）、study（手書き以外の回）、result
@@ -140,13 +142,15 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │   │                            GradingScreen、ResultScreen、ListScreen、StatsScreen ＋ 漢字だけの部品
 │   │   └── vocab/                ← HomeScreen、StudyScreen、AnswerScreen、SheetScreen（紙の小テスト）、
 │   │                                GradingScreen、ResultScreen、ListScreen、StatsScreen ＋ 英単語だけの部品
-│   │                                （start.ts: 回の始め方、sheet-make.ts・sheet-render.ts: 紙面を作る・描く）
+│   │                                （start.ts: 回の始め方、sheet-make.ts・sheet-render.ts・
+│   │                                sheet-download.svelte.ts: 紙面を作る・描く・PDF にする）
 │   │
 │   └── components/               ← 漢字・英単語で共通の部品
 │       ├── ScreenHeader.svelte   ← 見出し（戻る・題・設定）
 │       ├── PendingBanner.svelte、UpdateBanner.svelte ← 途中の回の再開 / 破棄、新しい版の案内
 │       ├── GradingFrame.svelte   ← 自己採点の枠（○×の一覧・前へ/次へ・○×・確定）
-│       ├── StatCard.svelte、TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte、Icon.svelte
+│       ├── QuizDialogs.svelte    ← 解く画面の「書いていない問題があります」「中断しますか？」
+│       ├── TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte、Icon.svelte
 │       ├── SpeakButton.svelte    ← 読み上げのボタン（🔊）
 │       ├── buttons.ts、keys.ts   ← ボタンとカードの見た目、キー操作の共通の判定
 │       └── layout/               ← 縦横で並びを変える枠（解答・採点）
@@ -242,9 +246,9 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 | モジュール | 責任 |
 | --- | --- |
-| `kanji/db.ts`、`vocab/db.ts` | IndexedDB の名前（`kanji-study`・`kanji-study-vocab`）、版、ストアの定義。版を上げるときの変換もここに集める |
-| `kanji/attempts-repo.ts`、`vocab/repo.ts` | `attempts`、`sessions` の追加・全件読み込み・一括追加（統合用）・全削除 |
-| `draft.ts`、`kanji/drafts-repo.ts`、`vocab/drafts-repo.ts` | 未完了の回を1件だけ保存・読み込み・削除。英単語は答え方・打った答え・問題の形・語群・紙面も持つ（仕様書 13.4） |
+| `history-db.ts` | 記録の IndexedDB（漢字・英単語で同じ形）。版とストアの定義、`attempts`・`sessions` の追加・全件読み込み・全削除、採点の確定、未完了の回（1件だけ）の保存・読み込み・削除。版を上げるときの変換もここに集める |
+| `kanji/db.ts`、`vocab/db.ts` | 上を使った、漢字（`kanji-study`）と英単語（`kanji-study-vocab`）のデータベース |
+| `draft.ts`、`vocab/draft.ts` | 未完了の回の形と、読んだときの検査。英単語は答え方・打った答え・問題の形・語群・紙面も持つ（仕様書 13.4） |
 | `local.ts` | localStorage の読み書き。読めない・保存できないときも例外を出さずに動かす |
 | `settings.ts` | 端末の設定。読めない・壊れているときは初期値に戻す |
 | `meta.ts` | 最後にJSONを書き出した日時（漢字・英単語で別） |

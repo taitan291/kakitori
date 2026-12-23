@@ -6,6 +6,7 @@
   import type { Question, QuestionRef, RangeSpec } from "../../domain/types";
   import { btn } from "../../components/buttons";
   import Icon from "../../components/Icon.svelte";
+  import RoundOptions from "./RoundOptions.svelte";
 
   /** 出題範囲の指定（仕様書 9.4）。回の選択と「始まり〜終わり」を足し合わせられる */
   let {
@@ -141,7 +142,7 @@
     >
     <div class="flex flex-wrap items-center gap-2 pt-1">
       <select class={select} bind:value={fromRound} aria-label="始まりの回">
-        {@render roundOptions()}
+        <RoundOptions {groups} />
       </select>
       <select class={select} bind:value={fromNumber} aria-label="始まりの番号">
         {#each numbersOf(fromRound) as n (n)}<option value={n}>{n}番</option
@@ -149,7 +150,7 @@
       </select>
       <span>〜</span>
       <select class={select} bind:value={toRound} aria-label="終わりの回">
-        {@render roundOptions()}
+        <RoundOptions {groups} />
       </select>
       <select class={select} bind:value={toNumber} aria-label="終わりの番号">
         {#each numbersOf(toRound) as n (n)}<option value={n}>{n}番</option
@@ -195,18 +196,6 @@
       </button>
     {/each}
   </div>
-{/snippet}
-
-{#snippet roundOptions()}
-  {#if grouped}
-    {#each groups as g (g.test?.id ?? "")}
-      <optgroup label={g.test ? testLabel(g.test) : "その他の回"}>
-        {#each g.rounds as r (r)}<option value={r}>第{r}回</option>{/each}
-      </optgroup>
-    {/each}
-  {:else}
-    {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
-  {/if}
 {/snippet}
 
 <style>

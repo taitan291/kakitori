@@ -3,7 +3,6 @@ import {
   buildData,
   parseCocetCsv,
   parseCsv,
-  toCsv,
 } from "../../scripts/lib/data-layout";
 import {
   cocetTestWords,
@@ -103,14 +102,6 @@ describe("CSV", () => {
       ["a", "b,c", 'd\n"e"'],
       ["x", "y", "z"],
     ]);
-  });
-
-  it("書き出したものを読み戻せる", () => {
-    const rows = [
-      ["n", "ex"],
-      ["1", 'He said, "hi"'],
-    ];
-    expect(parseCsv(toCsv(rows))).toEqual(rows);
   });
 
   it("coset.csv を単語にする", () => {

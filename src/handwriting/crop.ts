@@ -9,7 +9,7 @@ export interface Rect {
 }
 
 /** 線が四角（まわりに margin の余白をつけたもの）にかかっているか */
-export function touchesRect(op: StrokeOp, r: Rect, margin = 0): boolean {
+function touchesRect(op: StrokeOp, r: Rect, margin = 0): boolean {
   const pad = margin + op.width / 2;
   return op.points.some(
     (p) =>
@@ -45,7 +45,7 @@ export function hasInkInRect(ops: readonly Op[], r: Rect): boolean {
 }
 
 /** 四角をまわりに広げる（採点画面で少し余白をつけて見せる） */
-export function expandRect(r: Rect, dx: number, dy = dx): Rect {
+function expandRect(r: Rect, dx: number, dy = dx): Rect {
   return { x: r.x - dx, y: r.y - dy, w: r.w + dx * 2, h: r.h + dy * 2 };
 }
 
@@ -62,9 +62,9 @@ export function clampRect(r: Rect, height: number): Rect {
 }
 
 /** 採点画面で答えのまわりにつける余白（紙の幅を 1 とする割合） */
-export const GRADE_PAD = { x: 0.06, y: 0.03 };
+const GRADE_PAD = { x: 0.06, y: 0.03 };
 /** 答えからはみ出した字に合わせて広げるときの上限 */
-export const GRADE_PAD_MAX = { x: 0.16, y: 0.06 };
+const GRADE_PAD_MAX = { x: 0.16, y: 0.06 };
 
 /**
  * 採点画面で見せる紙面の範囲（仕様書 13.4.1）。答えの場所に余白をつけ、

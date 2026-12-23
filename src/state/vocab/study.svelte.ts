@@ -1,15 +1,9 @@
+import { errorText } from "../../domain/format";
 import { shuffle } from "../../domain/random";
 import { toLocalIso } from "../../domain/time";
 import { choiceDirection, type VocabMode } from "../../domain/vocab/modes";
 import type { VocabRange, VocabSession } from "../../domain/vocab/records";
-import {
-  blankInfo,
-  isTypedCorrect,
-  makeChoices,
-  normalizeAnswer,
-  normalizeTyped,
-  type Word,
-} from "../../domain/vocab/words";
+import { makeChoices, type Word } from "../../domain/vocab/words";
 import { vocabHistory } from "./history.svelte";
 import { newId } from "../ids";
 import { vocabResult } from "./result.svelte";
@@ -28,8 +22,6 @@ class VocabStudyState {
   /** 4択で選んだ位置 */
   picked = $state<number | null>(null);
   choices = $state.raw<Word[]>([]);
-  typed = $state("");
-  typedOk = $state<boolean | null>(null);
   wrong = $state.raw<number[]>([]);
   saveError = $state("");
 
@@ -63,8 +55,6 @@ class VocabStudyState {
     this.answered = false;
     this.flipped = false;
     this.picked = null;
-    this.typed = "";
-    this.typedOk = null;
     const w = this.current;
     const dir = this.session ? choiceDirection(this.session.mode) : null;
     this.choices =
@@ -100,7 +90,7 @@ class VocabStudyState {
         answeredAt: toLocalIso(new Date()),
       });
     } catch (e) {
-      this.saveError = e instanceof Error ? e.message : String(e);
+      this.saveError = errorText(e);
     }
   }
 
@@ -126,32 +116,9 @@ class VocabStudyState {
     await this.record(this.choices[k]?.n === w.n);
   }
 
-  /** 正しい答え（タイピングは原形、穴埋めは例文の中の形） */
-  expected(): string {
-    const w = this.current;
-    if (!w) return "";
-    if (this.mode === "fill") return blankInfo(w)?.answer ?? w.en;
-    return w.en;
-  }
-
-  async check() {
-    if (this.answered) return;
-    const v = normalizeAnswer(this.typed);
-    if (!v) return;
-    const w = this.current;
-    if (!w) return;
-    const ok =
-      this.mode === "fill"
-        ? normalizeTyped(this.typed) === normalizeTyped(this.expected())
-        : isTypedCorrect(w, this.typed, vocabWords.spellings);
-    this.typedOk = ok;
-    await this.record(ok);
-  }
-
-  /** 「分からない」（タイピング・穴埋め・4択）。不正解として記録し、正しい答えを見せる */
+  /** 4択の「分からない」。不正解として記録し、正しい答えを見せる */
   async giveUp() {
     if (this.answered) return;
-    this.typedOk = false;
     await this.record(false);
   }
 

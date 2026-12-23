@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../../domain/format";
   import Dialog from "../../components/Dialog.svelte";
   import { btn } from "../../components/buttons";
   import {
@@ -107,7 +108,7 @@
       ondone(`${parts.join("、")}の解答記録を追加しました。`);
       reset();
     } catch (e) {
-      error = `保存できませんでした: ${e instanceof Error ? e.message : String(e)}`;
+      error = `保存できませんでした: ${errorText(e)}`;
     } finally {
       busy = false;
     }

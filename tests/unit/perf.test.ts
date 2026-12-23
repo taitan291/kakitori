@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { computeReview } from "../../src/domain/review";
 import {
-  overallStats,
+  kanjiItems,
   statsByQuestion,
-  statsByRound,
-  weakQuestions,
+  weakKanji,
 } from "../../src/domain/kanji/stats";
+import { tally } from "../../src/domain/tally";
 import type { Attempt } from "../../src/domain/types";
 import { seededRng } from "../../src/domain/random";
 import { loadSampleQuestions } from "./helpers";
@@ -23,11 +23,10 @@ describe("計算の速さ（設計計画書 5.3: 解答記録1万件）", () => 
       answeredAt: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString(),
     }));
     const t0 = performance.now();
-    computeReview(attempts, 3);
+    const review = computeReview(attempts, 3);
     const byQ = statsByQuestion(attempts, qs);
-    statsByRound(attempts);
-    overallStats(attempts);
-    weakQuestions(byQ, 2);
+    tally(attempts);
+    weakKanji(kanjiItems(qs, byQ, review), 2);
     const ms = performance.now() - t0;
     expect(ms).toBeLessThan(200);
   });

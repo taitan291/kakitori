@@ -8,9 +8,6 @@ export interface Tally {
   rate: number;
 }
 
-/** 表の並べ替えの向き */
-export type SortDir = "asc" | "desc";
-
 /** 正答率。解答なしは 0 */
 export const rate = (correct: number, total: number): number =>
   total === 0 ? 0 : correct / total;
@@ -81,6 +78,6 @@ export function pickWeak<
 }
 
 /** 最後の解答が×か */
-export function lastWrong(s: Pick<QuestionTally, "history">): boolean {
+function lastWrong(s: Pick<QuestionTally, "history">): boolean {
   return s.history.length > 0 && !s.history[s.history.length - 1];
 }

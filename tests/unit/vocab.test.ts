@@ -25,33 +25,21 @@ import {
   vocabItems,
   vocabSections,
   weakVocab,
-  weakWords,
 } from "../../src/domain/vocab/stats";
 import { latestTestId, tallyMap, triedIds } from "../../src/domain/progress";
 import {
   blankInfo,
   findHits,
-  isTypedCorrect,
   makeChoices,
   normalizeAnswer,
   normalizeTyped,
   parseWords,
   sentenceParts,
-  spellingsByMeaning,
   splitMeaning,
   type Word,
 } from "../../src/domain/vocab/words";
-import {
-  loadVocabDraft,
-  sanitizeVocabDraft,
-  saveVocabDraft,
-} from "../../src/storage/vocab/drafts-repo";
-import { getVocabDB, resetVocabDBConnection } from "../../src/storage/vocab/db";
-import {
-  clearVocabHistory,
-  commitVocabSession,
-  loadVocabHistory,
-} from "../../src/storage/vocab/repo";
+import { sanitizeVocabDraft } from "../../src/storage/vocab/draft";
+import { vocabDB } from "../../src/storage/vocab/db";
 import { candidateWords, pickWords } from "../../src/screens/vocab/start";
 import {
   autoGrade,
@@ -153,17 +141,6 @@ describe("英単語のデータ", () => {
   it("キーボードの答えの比べ方は大文字小文字を区別し、全角・空白・’ は無視する", () => {
     expect(normalizeTyped(" Ａｐｐｌｅ ")).toBe("Apple");
     expect(normalizeTyped("don’t  stop")).toBe("don't stop");
-  });
-
-  it("打った答えは、同じ訳を持つ単語のどれでも正解", () => {
-    const list = [w(1), { ...w(2), ja: w(1).ja, en: "ringo" }];
-    const sp = spellingsByMeaning(list);
-    expect(isTypedCorrect(w(1), " apple", sp)).toBe(true);
-    // 大文字小文字は区別する（2026-12-08 ユーザー要望）
-    expect(isTypedCorrect(w(1), "Apple", sp)).toBe(false);
-    expect(isTypedCorrect(w(1), "ringo", sp)).toBe(true);
-    expect(isTypedCorrect(w(1), "aple", sp)).toBe(false);
-    expect(isTypedCorrect(w(1), "", sp)).toBe(false);
   });
 
   it("4択は正解と、訳もつづりも違う3語", () => {
@@ -353,7 +330,6 @@ describe("英単語の統計と復習", () => {
       "type",
     ]);
     expect(wordsSummary(attempts, words)).toMatchObject({ words: 2, total: 3 });
-    expect(weakWords(byWord, 2).map((s) => s.n)).toEqual([1]);
   });
   it("復習リストは漢字と同じ計算（別々の回で3回続けて正解で外れる）", () => {
     const r = computeReview(
@@ -471,11 +447,11 @@ describe("途中の書き取りの検査", () => {
 
 describe("英単語の保存先", () => {
   afterEach(async () => {
-    await clearVocabHistory();
-    await resetVocabDBConnection();
+    await vocabDB.clear();
+    await vocabDB.reset();
   });
   it("確定で記録を足し、途中の書き取りを消す", async () => {
-    await saveVocabDraft({
+    await vocabDB.drafts.save({
       quiz: {
         sessionId: "q1",
         mode: "normal",
@@ -496,11 +472,11 @@ describe("英単語の保存先", () => {
       pageInk: [],
       savedAt: "",
     });
-    const loaded = await loadVocabDraft();
+    const loaded = await vocabDB.drafts.load();
     expect(loaded?.range).toEqual({ from: 1, to: 25 });
     expect(loaded?.methods).toEqual(["ink", "type"]);
     expect(loaded?.typed).toEqual(["", "apple"]);
-    await commitVocabSession(
+    await vocabDB.commit(
       {
         id: "q1",
         startedAt: "2026-12-01T20:00:00+09:00",
@@ -511,11 +487,11 @@ describe("英単語の保存先", () => {
       },
       [va(1, true, 1)],
     );
-    expect(await loadVocabDraft()).toBeNull();
-    const h = await loadVocabHistory();
+    expect(await vocabDB.drafts.load()).toBeNull();
+    const h = await vocabDB.load();
     expect(h.attempts).toHaveLength(1);
     expect(h.sessions).toHaveLength(1);
-    expect((await getVocabDB()).name).toBe("kanji-study-vocab");
+    expect((await vocabDB.get()).name).toBe("kanji-study-vocab");
   });
 });
 

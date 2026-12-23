@@ -1,24 +1,13 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startQuiz } from "../../src/domain/quiz-session";
-import {
-  addRecords,
-  clearHistory,
-  commitSession,
-  loadHistory,
-} from "../../src/storage/kanji/attempts-repo";
-import { getDB, resetDBConnection } from "../../src/storage/kanji/db";
+import { kanjiDB } from "../../src/storage/kanji/db";
 import {
   readLocal,
   readLocalObject,
   writeLocal,
   writeLocalJson,
 } from "../../src/storage/local";
-import {
-  deleteDraft,
-  loadDraft,
-  saveDraft,
-} from "../../src/storage/kanji/drafts-repo";
 import { sanitizeDraft } from "../../src/storage/draft";
 import {
   DEFAULT_SETTINGS,
@@ -58,52 +47,52 @@ const quiz = () =>
   });
 
 beforeEach(async () => {
-  await resetDBConnection();
+  await kanjiDB.reset();
   indexedDB.deleteDatabase("kanji-study");
 });
 
 describe("IndexedDB", () => {
   it("確定で記録が増え、手書きが消える", async () => {
-    await saveDraft({
+    await kanjiDB.drafts.save({
       quiz: quiz(),
       inks: [[{ type: "pen", width: 0.02, points: [{ x: 0, y: 0 }] }], []],
       savedAt: "t",
     });
-    expect((await loadDraft())?.inks[0]).toHaveLength(1);
-    await commitSession(
+    expect((await kanjiDB.drafts.load())?.inks[0]).toHaveLength(1);
+    await kanjiDB.commit(
       { id: "s1", startedAt: "t", mode: "normal", count: 2 },
       [att("49-1", true, 1), att("49-2", false, 1)],
     );
-    expect(await loadDraft()).toBeNull();
-    const h = await loadHistory();
+    expect(await kanjiDB.drafts.load()).toBeNull();
+    const h = await kanjiDB.load();
     expect(h.attempts).toHaveLength(2);
     expect(h.sessions).toHaveLength(1);
   });
 
   it("統合用の一括追加とクリア", async () => {
-    await addRecords(
+    await kanjiDB.add(
       [{ id: "s2", startedAt: "t", mode: "normal", count: 1 }],
       [att("50-1", true, 2)],
     );
-    await saveDraft({ quiz: quiz(), inks: [[], []], savedAt: "t" });
-    expect((await loadHistory()).attempts).toHaveLength(1);
-    await clearHistory();
-    expect(await loadHistory()).toEqual({ attempts: [], sessions: [] });
-    expect(await loadDraft()).toBeNull();
+    await kanjiDB.drafts.save({ quiz: quiz(), inks: [[], []], savedAt: "t" });
+    expect((await kanjiDB.load()).attempts).toHaveLength(1);
+    await kanjiDB.clear();
+    expect(await kanjiDB.load()).toEqual({ attempts: [], sessions: [] });
+    expect(await kanjiDB.drafts.load()).toBeNull();
   });
 
   it("壊れた下書きは読まない・手書きは検査する", async () => {
-    const db = await getDB();
+    const db = await kanjiDB.get();
     await db.put("draft", { bad: true } as never, "current");
-    expect(await loadDraft()).toBeNull();
+    expect(await kanjiDB.drafts.load()).toBeNull();
     await db.put(
       "draft",
       { quiz: quiz(), inks: ["x"], savedAt: "t" } as never,
       "current",
     );
-    expect((await loadDraft())?.inks).toEqual([[], []]);
-    await deleteDraft();
-    expect(await loadDraft()).toBeNull();
+    expect((await kanjiDB.drafts.load())?.inks).toEqual([[], []]);
+    await kanjiDB.drafts.remove();
+    expect(await kanjiDB.drafts.load()).toBeNull();
   });
 });
 

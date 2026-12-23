@@ -15,7 +15,7 @@ export const ANSWER_COLOR = "#dc2626";
 const INK = "#1c1917";
 const GRAY = "#57534e";
 
-export const fontOf = (size: number, bold = false) =>
+const fontOf = (size: number, bold = false) =>
   `${bold ? 700 : 400} ${size}px ${SHEET_FONT}`;
 
 /** canvas の measureText で文字の幅を測る。canvas が使えなければ近似 */
@@ -63,7 +63,7 @@ export interface DrawOptions {
 }
 
 /** 紙面を描く。px は紙の幅の画素数 */
-export function drawSheet(
+function drawSheet(
   ctx: CanvasRenderingContext2D,
   layout: SheetLayout,
   px: number,
@@ -159,17 +159,4 @@ export async function sheetPdf(
   }
   const jpeg = await toJpeg(canvas);
   return makeImagePdf([{ jpeg, width: canvas.width, height: canvas.height }]);
-}
-
-/** バイト列をファイルとしてダウンロードさせる */
-export function downloadBytes(bytes: Uint8Array, filename: string) {
-  const blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

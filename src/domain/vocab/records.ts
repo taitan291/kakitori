@@ -46,7 +46,7 @@ export function isVocabAttempt(v: unknown): v is VocabAttempt {
   );
 }
 
-export function isVocabRange(v: unknown): v is VocabRange {
+function isVocabRange(v: unknown): v is VocabRange {
   return (
     isObj(v) &&
     Number.isInteger(v.from) &&

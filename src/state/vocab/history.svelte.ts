@@ -1,15 +1,8 @@
 import type { MergePlan } from "../../domain/backup";
 import { DEFAULT_CONFIG } from "../../domain/config";
-import { computeReview, latestResults } from "../../domain/review";
+import { computeReview } from "../../domain/review";
 import type { VocabAttempt, VocabSession } from "../../domain/vocab/records";
-import {
-  addVocabAttempt,
-  addVocabRecords,
-  clearVocabHistory,
-  commitVocabSession,
-  loadVocabHistory,
-  putVocabSession,
-} from "../../storage/vocab/repo";
+import { vocabDB } from "../../storage/vocab/db";
 
 export type VocabMergePlan = MergePlan<VocabSession, VocabAttempt>;
 
@@ -22,13 +15,13 @@ class VocabHistoryState {
   review = $derived(
     computeReview(this.attempts, DEFAULT_CONFIG.graduateStreak),
   );
-  latest = $derived(latestResults(this.attempts));
 
   #loading: Promise<void> | null = null;
 
   load(): Promise<void> {
     if (this.loaded) return Promise.resolve();
-    this.#loading ??= loadVocabHistory()
+    this.#loading ??= vocabDB
+      .load()
       .then((h) => {
         this.attempts = h.attempts;
         this.sessions = h.sessions;
@@ -45,7 +38,7 @@ class VocabHistoryState {
       ...this.sessions.filter((s) => s.id !== session.id),
       session,
     ];
-    await addVocabAttempt(session, attempt);
+    await vocabDB.add([session], [attempt]);
   }
 
   async saveSession(session: VocabSession) {
@@ -53,26 +46,26 @@ class VocabHistoryState {
       ...this.sessions.filter((s) => s.id !== session.id),
       session,
     ];
-    await putVocabSession(session);
+    await vocabDB.add([session], []);
   }
 
   /** 手書きの採点を確定する */
   async commit(session: VocabSession, attempts: VocabAttempt[]) {
-    await commitVocabSession(session, attempts);
+    await vocabDB.commit(session, attempts);
     this.attempts = [...this.attempts, ...attempts];
     this.sessions = [...this.sessions, session];
   }
 
   async merge(plan: VocabMergePlan) {
     await this.load();
-    await addVocabRecords(plan.newSessions, plan.newAttempts);
+    await vocabDB.add(plan.newSessions, plan.newAttempts);
     this.attempts = [...this.attempts, ...plan.newAttempts];
     this.sessions = [...this.sessions, ...plan.newSessions];
   }
 
   async clear() {
     await this.load();
-    await clearVocabHistory();
+    await vocabDB.clear();
     this.attempts = [];
     this.sessions = [];
   }

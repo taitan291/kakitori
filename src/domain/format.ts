@@ -1,3 +1,7 @@
+/** catch した値を、画面に出す言葉にする */
+export const errorText = (e: unknown): string =>
+  e instanceof Error ? e.message : String(e);
+
 /** 正答率（0〜1）を「75%」のように表す */
 export function formatRate(rate: number): string {
   return `${Math.round(rate * 100)}%`;
