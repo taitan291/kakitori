@@ -115,14 +115,26 @@
       vocabWords.list,
       Math.random,
     );
-    await launchPaper(paper, rangeOf(ws), review, selection.label);
+    await launchPaper(
+      paper,
+      rangeOf(ws),
+      review,
+      ws.map((w) => w.n),
+      selection.label,
+    );
   }
 
   /** 選んだ単語をカードで覚える */
   function practice(list: string[]) {
     const ws = toWords(list);
     if (!ws.length) return;
-    vocabStudy.start("flash", ws, rangeOf(ws), false);
+    vocabStudy.start(
+      "flash",
+      ws,
+      rangeOf(ws),
+      false,
+      ws.map((w) => w.n),
+    );
     router.go("en/study");
   }
 </script>

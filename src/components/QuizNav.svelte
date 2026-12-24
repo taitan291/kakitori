@@ -34,12 +34,13 @@
   const cols = $derived(
     [onprev, ondontknow, main].filter((x) => x !== undefined).length,
   );
-  // スマホでも1行に収める
-  const nav = "gap-1 px-1! text-base! whitespace-nowrap sm:text-lg!";
+  // スマホでも1行に収める（横向きは幅の狭い列に置くので、文字の長さで幅を分ける）
+  const nav =
+    "gap-1 px-1! text-base! whitespace-nowrap sm:text-lg! short:flex-auto short:text-base!";
 </script>
 
 <div
-  class="grid gap-2"
+  class="grid gap-2 short:flex"
   class:grid-cols-3={cols === 3}
   class:grid-cols-2={cols === 2}
   data-testid="quiz-nav"
@@ -58,7 +59,7 @@
       disabled={dontKnowDisabled}
       onclick={ondontknow}
       data-testid="dont-know"
-      ><Icon name="dontKnow" class="size-5" />分からない</button
+      ><Icon name="dontKnow" class="size-5 short:hidden" />分からない</button
     >
   {/if}
   {#if main}

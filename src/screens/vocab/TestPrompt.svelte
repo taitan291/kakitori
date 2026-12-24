@@ -30,7 +30,7 @@
   );
 </script>
 
-<div class="rounded-2xl bg-white p-4 group-data-keyboard:py-2">
+<div class="rounded-2xl bg-white p-4 group-data-keyboard:py-2 short:py-2">
   <p class="text-sm text-stone-600">
     <span
       class="mr-1 inline-block rounded border border-stone-400 px-1.5 text-xs font-bold text-stone-700"
@@ -41,11 +41,11 @@
     {word}
     show={kind === "tmean" ? "bold" : "blank"}
     withJa={kind === "tfill"}
-    class="mt-2 text-xl group-data-keyboard:mt-1 group-data-keyboard:text-lg [&_p:first-child]:text-2xl group-data-keyboard:[&_p:first-child]:text-xl"
+    class="mt-2 text-xl group-data-keyboard:mt-1 group-data-keyboard:text-lg short:mt-1 short:text-base [&_p:first-child]:text-2xl group-data-keyboard:[&_p:first-child]:text-xl short:[&_p:first-child]:text-lg"
   />
   {#if kind === "tchoose" && choices.length}
     <ul
-      class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 rounded-lg border-2 border-dotted border-stone-500 px-4 py-2 text-lg font-bold group-data-keyboard:mt-2 group-data-keyboard:py-1"
+      class="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 rounded-lg border-2 border-dotted border-stone-500 px-4 py-2 text-lg font-bold group-data-keyboard:mt-2 group-data-keyboard:py-1 short:mt-1 short:py-0.5 short:text-base"
       lang="en"
       aria-label="語群"
       data-testid="word-box"

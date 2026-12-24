@@ -139,6 +139,26 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     }
   });
 
+  it("英単語のテスト: 飛び飛びに選んだ単語は、中断して再開しても結果に渡る（「続ける」で使う）", async () => {
+    vocabWords.list = parseWords(loadSampleData().vocab).words;
+    await vocabHistory.load();
+    const paper = {
+      mode: "tmean" as const,
+      numbers: [1],
+      kinds: ["tmean" as const],
+      choices: [[]],
+    };
+    await vocabQuiz.start(paper, { from: 1, to: 10 }, false, null, [1, 10]);
+    await vocabQuiz.suspend();
+    await vocabQuiz.checkPending();
+    vocabQuiz.resumePending();
+    await vocabQuiz.finish();
+    vocabQuiz.grade(0, true);
+    expect(await vocabQuiz.confirm()).toBe(true);
+    const { range, pool } = vocabResult.value!;
+    expect(vocabWords.inPool(range, pool).map((w) => w.n)).toEqual([1, 10]);
+  });
+
   it("1問ずつ採点（英単語）: キーボードの答えは答え合わせで自動で○×が付き、大文字小文字を区別する", async () => {
     vocabWords.list = parseWords(loadSampleData().vocab).words;
     await vocabHistory.load();

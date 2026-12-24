@@ -51,6 +51,18 @@ test("解答中に再読み込みしても手書きと位置が残り、再開�
   await expect.poll(() => inkPixels(page)).toBeGreaterThan(50);
 });
 
+test("解答中にブラウザの「戻る」で離れても、ホームから再開できる", async ({
+  page,
+}) => {
+  await startKanji(page, 3);
+  await drawOn(page);
+  await page.goBack();
+  await expect(page.getByTestId("range-count")).toBeVisible();
+  await page.goto("/#/kanji");
+  await page.getByRole("button", { name: "続きから再開する" }).click();
+  await expect.poll(() => inkPixels(page)).toBeGreaterThan(50);
+});
+
 test("1問ずつ採点: 書くたびに答え合わせして○×を付け、最後に結果を見る", async ({
   page,
 }) => {

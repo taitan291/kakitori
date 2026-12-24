@@ -5,6 +5,8 @@ import type { VocabRange } from "../../domain/vocab/records";
 export interface VocabResult {
   mode: VocabMode;
   range: VocabRange;
+  /** 選んだ単語の番号（テストの回などで飛び飛びのとき）。null は range のすべて */
+  pool: number[] | null;
   review: boolean;
   /** 出した単語の番号（出した順） */
   numbers: number[];

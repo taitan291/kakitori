@@ -50,6 +50,8 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
   saveError = $state("");
 
   #timer: ReturnType<typeof setTimeout> | null = null;
+  /** 確定した記録を書いている間か */
+  #confirming = false;
   readonly #store: DraftStore<D>;
 
   constructor(store: DraftStore<D>) {
@@ -214,7 +216,12 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
     const r = confirm(this.quiz, nowIso(), newId);
     if (!r) return false;
     this.cancelTimer();
-    await this.commit(r);
+    this.#confirming = true;
+    try {
+      await this.commit(r);
+    } finally {
+      this.#confirming = false;
+    }
     this.quiz = this.keepConfirmed ? r.state : null;
     this.inks = [];
     this.resetExtras();
@@ -223,8 +230,12 @@ export abstract class HandwrittenQuiz<D extends BaseDraft> {
 
   /** 中断して、あとで再開できるようにする */
   async suspend() {
-    if (!this.quiz) return;
+    const id = this.quiz?.sessionId;
+    // 記録を書いている間に保存すると、確定した回がまた「途中の回」になる
+    if (!id || this.#confirming || this.quiz?.phase === "confirmed") return;
     await this.saveNow();
+    // 保存を待つ間に、破棄や確定で回が変わっていたら何もしない
+    if (this.quiz?.sessionId !== id) return;
     this.pending = this.snapshot();
     this.close();
   }

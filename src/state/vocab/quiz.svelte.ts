@@ -33,6 +33,8 @@ import { vocabWords } from "./words.svelte";
  */
 class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   range = $state.raw<VocabRange>({ from: 1, to: 1 });
+  /** 選んだ単語の番号。null は range のすべて（VocabResult と同じ） */
+  pool = $state.raw<number[] | null>(null);
   methods = $state.raw<InputMethod[]>([]);
   typed = $state.raw<string[]>([]);
   paperMode = $state<TestMode>("exam");
@@ -53,6 +55,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     range: VocabRange,
     review: boolean,
     sheet: SheetLayout | null = null,
+    pool: number[] | null = null,
   ) {
     const numbers = paper.numbers;
     this.begin({
@@ -62,6 +65,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
       each: !sheet && settings.value.gradeEach,
     });
     this.range = range;
+    this.pool = pool;
     this.paperMode = paper.mode;
     this.kinds = [...paper.kinds];
     this.choices = paper.choices.map((c) => [...c]);
@@ -187,6 +191,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     vocabResult.set({
       mode: this.paperMode,
       range: this.range,
+      pool: this.pool,
       review,
       numbers: r.state.questionIds.map(Number),
       wrong: wrongQuestionIds(r.state).map(Number),
@@ -197,6 +202,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     return {
       ...base,
       range: this.range,
+      pool: this.pool,
       methods: this.methods,
       typed: this.typed,
       paperMode: this.paperMode,
@@ -209,6 +215,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
 
   protected restoreExtras(d: VocabDraft) {
     this.range = d.range;
+    this.pool = d.pool;
     this.methods = d.methods;
     this.typed = d.typed;
     this.paperMode = d.paperMode;
@@ -219,6 +226,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   }
 
   protected resetExtras() {
+    this.pool = null;
     this.methods = [];
     this.typed = [];
     this.kinds = [];

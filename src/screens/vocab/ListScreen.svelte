@@ -113,6 +113,7 @@
       { from: Math.min(...ns), to: Math.max(...ns) },
       false,
       sheet,
+      ns,
     );
   }
 
