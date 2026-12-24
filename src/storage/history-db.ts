@@ -44,12 +44,6 @@ export function historyDB<S, A, D>(
   return {
     get,
 
-    /** テスト用: 接続を閉じて作り直せるようにする */
-    async reset() {
-      if (dbPromise) (await dbPromise).close();
-      dbPromise = null;
-    },
-
     async load(): Promise<{ attempts: A[]; sessions: S[] }> {
       const db = await get();
       const [attempts, sessions] = await Promise.all([
