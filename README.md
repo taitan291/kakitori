@@ -44,7 +44,7 @@ KANJI_DATA_DIR=../kakitori-data npm run dev
 
 ## 文書
 
-- [仕様書](docs/spec.md)（問題データの形式は9章）
+- [仕様書](docs/spec.md)（問題データの形式は9章）、[英単語の仕様書](docs/spec-vocab.md)（13章）
 - [設計書](docs/design-plan.md)
 - [Cloudflare Pages の設定](docs/cloudflare-setup.md)（パスワードの変更も）
 - [あとで直すこと](docs/tech-debt.md)

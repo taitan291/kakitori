@@ -219,7 +219,7 @@
         disabled={index >= reach}
         onclick={() => quiz.goTo(index + 1)}>次へ</button
       >
-      <div class="flex w-full justify-end">
+      <div class="flex w-full justify-end short:w-auto">
         {#if peek}
           {#if index < total - 1}
             <button class={btn.primary} onclick={() => quiz.goTo(index + 1)}
@@ -240,7 +240,12 @@
           </button>
         {/if}
       </div>
-      {#if error}<p class="w-full text-red-700" role="alert">{error}</p>{/if}
+      {#if error || quiz.saveError}<p
+          class="w-full text-sm text-red-700"
+          role="alert"
+        >
+          {error || `保存できませんでした: ${quiz.saveError}`}
+        </p>{/if}
     </footer>
   </div>
 {/if}

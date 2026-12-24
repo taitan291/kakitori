@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseQuestions } from "../../src/domain/kanji/questions";
 import type { Attempt, Question } from "../../src/domain/types";
+import type { VocabAttempt } from "../../src/domain/vocab/records";
 import { buildData, readDataDir } from "../../scripts/lib/data-layout";
 
 export function loadFixtureQuestions(): Question[] {
@@ -12,11 +13,6 @@ export function loadFixtureQuestions(): Question[] {
 /** 見本（example/）をビルドと同じ手順でまとめたもの */
 export function loadSampleData() {
   return buildData(readDataDir("example"));
-}
-
-/** 本物と同じ形（第49〜54回、129問）の見本データ。中身は自作 */
-export function loadSampleQuestions(): ReturnType<typeof parseQuestions> {
-  return parseQuestions(loadSampleData().questions);
 }
 
 let n = 0;
@@ -36,3 +32,13 @@ export function att(
     answeredAt: new Date(Date.UTC(2026, 10, 17, 12, sessionNo)).toISOString(),
   };
 }
+
+/** 英単語の解答記録を作る */
+export const vocabAtt = (
+  word: number,
+  correct: boolean,
+  sessionNo: number,
+): VocabAttempt => ({
+  ...att(String(word), correct, sessionNo),
+  mode: "write",
+});

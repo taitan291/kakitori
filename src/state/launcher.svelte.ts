@@ -40,10 +40,11 @@ class Launcher {
     range: VocabRange,
     review: boolean,
     sheet: SheetLayout | null = null,
+    pool: number[] | null = null,
   ) {
     if (paper.numbers.length === 0) return;
     await this.whenFree(vocabQuiz, "テスト", async () => {
-      await vocabQuiz.start(paper, range, review, sheet);
+      await vocabQuiz.start(paper, range, review, sheet, pool);
       router.go(vocabQuiz.route);
     });
   }

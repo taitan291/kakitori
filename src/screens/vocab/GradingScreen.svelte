@@ -64,45 +64,50 @@
     onconfirmed={() => router.go("en/result")}
     class="mx-auto max-w-5xl"
   >
-    <CorrectAnswer {word} {kind} choices={choiceWords} />
+    <!-- スマホの横向きは高さがないので、正しい答えと自分の答えを横に並べる -->
+    <div class="flex min-h-0 flex-1 flex-col gap-3 short:flex-row">
+      <div class="short:min-w-0 short:flex-1 short:overflow-y-auto">
+        <CorrectAnswer {word} {kind} choices={choiceWords} />
+      </div>
 
-    <div
-      class="flex min-h-0 flex-1 flex-col items-center justify-center"
-      bind:clientWidth={box.w}
-      bind:clientHeight={box.h}
-    >
-      {#if sheet && whole}
-        <div
-          class="h-full w-full overflow-auto rounded-xl bg-stone-200 p-2"
-          data-testid="sheet-whole"
-        >
+      <div
+        class="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center"
+        bind:clientWidth={box.w}
+        bind:clientHeight={box.h}
+      >
+        {#if sheet && whole}
           <div
-            class="relative mx-auto bg-white shadow"
-            style:width="{Math.max(200, box.w - 16)}px"
-            style:height="{Math.max(200, box.w - 16) * sheet.height}px"
+            class="h-full w-full overflow-auto rounded-xl bg-stone-200 p-2"
+            data-testid="sheet-whole"
           >
-            <SheetPaper layout={sheet} answers={sheetAnswers} />
-            <div class="absolute inset-0">
-              <InkView
-                ops={vocabQuiz.pageInk}
-                size={Math.max(200, box.w - 16)}
-                aspect={sheet.height}
-                plain
-              />
+            <div
+              class="relative mx-auto bg-white shadow"
+              style:width="{Math.max(200, box.w - 16)}px"
+              style:height="{Math.max(200, box.w - 16) * sheet.height}px"
+            >
+              <SheetPaper layout={sheet} answers={sheetAnswers} />
+              <div class="absolute inset-0">
+                <InkView
+                  ops={vocabQuiz.pageInk}
+                  size={Math.max(200, box.w - 16)}
+                  aspect={sheet.height}
+                  plain
+                />
+              </div>
             </div>
           </div>
-        </div>
-      {:else if sheet && cropRect}
-        <p class="text-xs text-stone-500">自分の手書き（紙面）</p>
-        <SheetCrop
-          layout={sheet}
-          rect={cropRect}
-          ops={vocabQuiz.pageInk}
-          width={cropWidth}
-        />
-      {:else}
-        <OwnAnswer {index} width={inkWidth} />
-      {/if}
+        {:else if sheet && cropRect}
+          <p class="text-xs text-stone-500">自分の手書き（紙面）</p>
+          <SheetCrop
+            layout={sheet}
+            rect={cropRect}
+            ops={vocabQuiz.pageInk}
+            width={cropWidth}
+          />
+        {:else}
+          <OwnAnswer {index} width={inkWidth} />
+        {/if}
+      </div>
     </div>
 
     {#if sheet}

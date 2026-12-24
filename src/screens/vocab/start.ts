@@ -1,4 +1,5 @@
 import { pickRandom } from "../../domain/picker";
+import { formatWordList } from "../../domain/tests";
 import { needsSentence, type VocabMode } from "../../domain/vocab/modes";
 import { EXAM_SIZE, type VocabPaper } from "../../domain/vocab/paper";
 import type { VocabRange } from "../../domain/vocab/records";
@@ -34,16 +35,25 @@ export function pickWords(candidates: readonly Word[], count: number): Word[] {
 export const countFor = (mode: VocabMode, count: number) =>
   mode === "exam" ? EXAM_SIZE : count;
 
+/** 選んだ単語の説明（例: "351〜425"、"351〜375, 401〜425"）。細かく分かれているときは語数だけ */
+export function poolLabel(range: VocabRange, pool: readonly number[] | null) {
+  if (!pool) return `${range.from}〜${range.to}`;
+  const text = formatWordList(pool);
+  return text.split(", ").length <= 2 ? text : `選んだ${pool.length}語`;
+}
+
 /**
  * テストを始める。小テスト形式なら紙面も作る（仕様書 13.4.1）。
+ * pool は選んだ単語の番号（範囲のすべてなら null）。
  * subtitle は紙面の見出しの下に出す範囲（省けば番号の範囲）
  */
 export async function launchPaper(
   paper: VocabPaper,
   range: VocabRange,
   review: boolean,
-  subtitle = `No.${range.from}〜${range.to}`,
+  pool: number[] | null,
+  subtitle = poolLabel(range, pool).replace(/^\d/, "No.$&"),
 ) {
   const sheet = paper.mode === "exam" ? await makeSheet(paper, subtitle) : null;
-  await launcher.launchVocab(paper, range, review, sheet);
+  await launcher.launchVocab(paper, range, review, sheet, pool);
 }

@@ -12,7 +12,13 @@
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
-  import { candidateWords, countFor, launchPaper, pickWords } from "./start";
+  import {
+    candidateWords,
+    countFor,
+    launchPaper,
+    pickWords,
+    poolLabel,
+  } from "./start";
 
   /** 英単語の結果（岩英語の結果画面と同じ。仕様書 13.3） */
   const r = $derived(vocabResult.value);
@@ -20,7 +26,7 @@
   /** 点数のカードの上に出す、何をしたか（モード・範囲・復習） */
   const title = $derived(
     r
-      ? `${MODE_INFO[r.mode].title}・${r.range.from}〜${r.range.to}${r.review ? "・復習" : ""}`
+      ? `${MODE_INFO[r.mode].title}・${poolLabel(r.range, r.pool)}${r.review ? "・復習" : ""}`
       : "",
   );
   const wrongWords = $derived(
@@ -34,13 +40,12 @@
     if (!r) router.go("en", true);
   });
 
-  const rangeWords = () =>
-    r ? vocabWords.inRange(r.range.from, r.range.to) : [];
+  const rangeWords = () => (r ? vocabWords.inPool(r.range, r.pool) : []);
 
   /** 選んだ単語で、同じモードの回を始める */
   async function run(words: Word[]) {
     if (!r || words.length === 0) return;
-    const { mode, range, review } = r;
+    const { mode, range, review, pool } = r;
     if (isTestMode(mode)) {
       const paper = buildPaper(
         mode,
@@ -49,9 +54,9 @@
         vocabWords.list,
         Math.random,
       );
-      await launchPaper(paper, range, review);
+      await launchPaper(paper, range, review, pool);
     } else {
-      vocabStudy.start(mode, words, range, review);
+      vocabStudy.start(mode, words, range, review, pool);
       router.go("en/study");
     }
   }
@@ -102,7 +107,7 @@
       {/if}
       <button
         class={wrongWords.length ? btn.secondary : btn.primary}
-        onclick={again}>続ける（{r.range.from}〜{r.range.to}）</button
+        onclick={again}>続ける（{poolLabel(r.range, r.pool)}）</button
       >
       <button
         class={btn.secondary}

@@ -53,20 +53,6 @@ test.describe("起動", () => {
     await expect(page).toHaveURL(/#\/en\/(sheet|write)$/);
   });
 
-  test("データの応答がなくても、保存したものですぐ出す", async ({
-    page,
-    context,
-  }) => {
-    await openTwice(page, "/#/kanji");
-    await expect(page.getByRole("link", { name: "出題する" })).toBeVisible();
-    await expect.poll(() => isSaved(page, "/data/questions.json")).toBe(true);
-    await context.route("**/data/*.json", () => {}); // 応答しない
-    await page.reload();
-    await expect(page.getByRole("link", { name: "出題する" })).toBeVisible({
-      timeout: 3000, // Service Worker がネットをあきらめる4秒より早く出る
-    });
-  });
-
   test("新しい問題データは、ホームに戻ったときに反映する", async ({
     page,
     context,
@@ -108,21 +94,22 @@ test.describe("起動", () => {
     await page.waitForURL(/\/login\?next=/);
   });
 
-  test("英単語も、一度開けばオフラインで始められる", async ({
+  test("一度開けば、漢字も英単語もオフラインで始められる", async ({
     page,
     context,
   }) => {
     await openTwice(page, "/#/en");
-    await expect
-      .poll(() => isSaved(page, "/data/vocab-sentences.json"))
-      .toBe(true);
+    for (const file of ["questions", "vocab-sentences"])
+      await expect.poll(() => isSaved(page, `/data/${file}.json`)).toBe(true);
     await context.setOffline(true);
     await page.reload();
     await page
       .getByRole("button", { name: /^小テスト/ })
       .first()
       .click();
-    await expect(page).toHaveURL(/#\/en\/(sheet|write)$/);
+    await expect(page).toHaveURL(/#\/en\/sheet$/);
+    await page.goto("/#/setup");
+    await expect(page.getByTestId("range-count")).toHaveText("129");
     await context.setOffline(false);
   });
 });

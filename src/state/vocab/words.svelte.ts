@@ -7,7 +7,10 @@ import {
   type CocetTest,
   type TestPicks,
 } from "../../domain/tests";
-import { sanitizeVocabRange } from "../../domain/vocab/records";
+import {
+  sanitizeVocabRange,
+  type VocabRange,
+} from "../../domain/vocab/records";
 import { joinSentences, parseWords, type Word } from "../../domain/vocab/words";
 import { fetchData, LoginRedirect } from "../fetch-data";
 import { loadTestIndex } from "../test-index";
@@ -136,6 +139,13 @@ class VocabWordsState {
     const r = sanitizeVocabRange(range, this.max);
     const words = this.inRange(r.from, r.to);
     return { tests: [], words, label: `${r.from}〜${r.to}` };
+  }
+
+  /** 選んだ単語（pool がなければ、範囲の中のすべて） */
+  inPool(range: VocabRange, pool: readonly number[] | null): Word[] {
+    return pool
+      ? pool.flatMap((n) => this.byN.get(n) ?? [])
+      : this.inRange(range.from, range.to);
   }
 
   /** 範囲の中の単語（番号順） */
