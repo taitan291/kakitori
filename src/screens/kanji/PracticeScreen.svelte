@@ -58,6 +58,11 @@
   let source = $state<PracticeSource>(
     untrack(() => (reviewList.length ? "review" : "all")),
   );
+  const SOURCE_NAMES: Record<PracticeSource, string> = {
+    review: "復習リスト",
+    missed: "間違えたことがある全部",
+    all: "すべての問題",
+  };
   // 結果画面から来たときの予定（画面を開いたときのものを使い、離れたら消す）
   const plan = practicePlan.current;
   const PLAN_TEXT = {
@@ -96,6 +101,7 @@
   // 範囲。null は「すべての回」（対象を切り替えたら戻す）
   let chosen = $state.raw<RangeSpec | null>(null);
   let rangeOpen = $state(false);
+  let pickerOpen = $state(false);
   const sourceList = $derived(
     source === "review"
       ? reviewList
@@ -156,11 +162,13 @@
           chosen = null;
         })}
     >
-      <option value="review">復習リスト（{reviewList.length}問）</option>
-      <option value="missed"
-        >間違えたことがある全部（{missedList.length}問）</option
+      <option value="review"
+        >{SOURCE_NAMES.review}（{reviewList.length}問）</option
       >
-      <option value="all">すべての問題（{allList.length}問）</option>
+      <option value="missed"
+        >{SOURCE_NAMES.missed}（{missedList.length}問）</option
+      >
+      <option value="all">{SOURCE_NAMES.all}（{allList.length}問）</option>
     </select>
     <label class="flex min-h-9 items-center gap-1.5">
       <input
@@ -205,7 +213,17 @@
             {PLAN_TEXT[plan.kind].note}
           </p>
         {:else}
-          {@render sourcePicker()}
+          <!-- 書いている間は1行にたたみ、手書きの欄を広く取る -->
+          <details class="text-sm" bind:open={pickerOpen}>
+            <summary
+              class="min-h-9 cursor-pointer truncate py-1"
+              data-testid="practice-summary"
+              >{SOURCE_NAMES[source]}・{compactRange(
+                range,
+              )}（{list.length}問）</summary
+            >
+            <div class="space-y-1 pt-1">{@render sourcePicker()}</div>
+          </details>
         {/if}
       </QuizTop>
     {/snippet}

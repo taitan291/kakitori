@@ -223,6 +223,7 @@
 <Dialog
   open={launcher.waiting !== null}
   title="途中の{launcher.waiting?.noun ?? '回'}があります"
+  onclose={() => launcher.cancel()}
 >
   新しく始めると、途中の{launcher.waiting?.noun ??
     "回"}は破棄されます。統計にも残りません。

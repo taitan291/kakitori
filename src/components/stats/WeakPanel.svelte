@@ -18,6 +18,8 @@
     limit?: number;
     /** 出題のボタンの言葉（出題・小テスト） */
     startVerb: string;
+    /** 1回に出す問題数の上限 */
+    startMax: number;
     onstart: (ids: string[]) => void;
     onpractice: (ids: string[]) => void;
     onmore?: () => void;
@@ -28,6 +30,7 @@
     noun,
     limit,
     startVerb,
+    startMax,
     onstart,
     onpractice,
     onmore,
@@ -89,7 +92,9 @@
         disabled={!targets.length}
         onclick={() => onstart([...targets])}
         >{selectable
-          ? `選んだ ${targets.length} 件で${startVerb}`
+          ? targets.length > startMax
+            ? `選んだ ${targets.length} 件から${startMax}問`
+            : `選んだ ${targets.length} 件で${startVerb}`
           : `この苦手で${startVerb}`}</button
       >
       <button

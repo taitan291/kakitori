@@ -61,7 +61,7 @@
   }
 </script>
 
-<Dialog {open} title="統計データをクリア">
+<Dialog {open} title="統計データをクリア" onclose={close}>
   <p class="mb-2">
     解答記録、回の記録、復習リスト、途中の回の手書きを消します。設定と問題データは残ります。
   </p>

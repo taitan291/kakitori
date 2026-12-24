@@ -35,3 +35,19 @@ test("× で復習リストに入り、3回続けて ○ で外れる。統計�
   await page.getByRole("button", { name: "選んだ 1 件で出題" }).click();
   await expect(page.getByTestId("progress")).toHaveText("1 / 1");
 });
+
+test("統計から多めに出題するときは問題数を選ぶ。窓は Esc でも閉じられる", async ({
+  page,
+}) => {
+  await page.goto("/#/stats");
+  const start = page.getByRole("button", { name: /^まだの.*で出題$/ });
+  const dialog = page.getByRole("dialog");
+  await start.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await start.click();
+  await dialog.getByLabel("5問", { exact: true }).check();
+  await dialog.getByRole("button", { name: "5 問で始める" }).click();
+  await expect(page.getByTestId("progress")).toHaveText("1 / 5");
+});
