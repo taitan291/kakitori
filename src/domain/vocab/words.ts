@@ -1,8 +1,9 @@
+import { isObj } from "../guards";
 import { shuffle, type Rng } from "../random";
 
 /**
  * 英単語のデータ（仕様書 13.2）。COCET英単語（岩英語から移したもの）。
- * 本物は非公開リポジトリ kakitori-data の vocab.json。
+ * 本物は非公開リポジトリ kakitori-data の coset/coset.csv。
  */
 export interface Word {
   /** 番号（1から） */
@@ -24,17 +25,58 @@ export interface Word {
 /** 英単語の問題ID。番号の文字列（例: "12"） */
 export type WordId = string;
 
-export const wordId = (w: Pick<Word, "n">): WordId => String(w.n);
-
 export interface ParseWordsResult {
   words: Word[];
   errors: string[];
 }
 
-const TEXT_FIELDS = ["en", "ja", "ex", "exja"] as const;
+/** 最初に読む分（vocab-words.json）と、あとから読む例文（vocab-sentences.json） */
+export type WordHead = Pick<Word, "n" | "en" | "ja" | "ipa">;
+export type WordSentence = Pick<Word, "n" | "ex" | "exja" | "form">;
 
-/** 英単語のデータを検査し、番号順の一覧にする。不正なものはエラーに入れて除く */
-export function parseWords(raw: unknown): ParseWordsResult {
+/** 単語の一覧を、最初に読む分と例文に分ける（ビルドで使う） */
+export function splitSentences(words: readonly Word[]): {
+  heads: WordHead[];
+  sentences: WordSentence[];
+} {
+  return {
+    heads: words.map(({ n, en, ja, ipa }) => ({
+      n,
+      en,
+      ja,
+      ...(ipa ? { ipa } : {}),
+    })),
+    sentences: words.map(({ n, ex, exja, form }) => ({ n, ex, exja, form })),
+  };
+}
+
+/** splitSentences の逆。例文がまだない（配列でない）ときや、番号が合わない単語は、例文なしのまま返す */
+export function joinSentences(heads: unknown, sentences: unknown): unknown {
+  if (!Array.isArray(heads) || !Array.isArray(sentences)) return heads;
+  const byN = new Map(
+    (sentences as unknown[]).filter(isObj).map((s) => [s.n, s]),
+  );
+  return (heads as unknown[]).map((h) =>
+    isObj(h) ? { ...byN.get(h.n), ...h } : h,
+  );
+}
+
+const REQUIRED_FIELDS = ["en", "ja"] as const;
+const SENTENCE_FIELDS = ["ex", "exja"] as const;
+
+/**
+ * 英単語のデータを検査し、番号順の一覧にする。不正なものはエラーに入れて除く。
+ * sentences が "optional" なら、例文がまだない単語も空のまま残す
+ */
+export function parseWords(
+  raw: unknown,
+  { sentences = "required" }: { sentences?: "required" | "optional" } = {},
+): ParseWordsResult {
+  const fields =
+    sentences === "required"
+      ? [...REQUIRED_FIELDS, ...SENTENCE_FIELDS]
+      : REQUIRED_FIELDS;
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const errors: string[] = [];
   if (!Array.isArray(raw))
     return { words: [], errors: ["英単語のデータが配列ではありません"] };
@@ -55,9 +97,7 @@ export function parseWords(raw: unknown): ParseWordsResult {
       errors.push(`番号 ${n} が重複しています`);
       return;
     }
-    const bad = TEXT_FIELDS.find(
-      (k) => typeof o[k] !== "string" || !o[k].trim(),
-    );
+    const bad = fields.find((k) => !text(o[k]));
     if (bad) {
       errors.push(`番号 ${n}: ${bad} がありません`);
       return;
@@ -67,14 +107,11 @@ export function parseWords(raw: unknown): ParseWordsResult {
       typeof o.ipa === "string" ? o.ipa.trim().replace(/^\/|\/$/g, "") : "";
     words.push({
       n,
-      en: (o.en as string).trim(),
-      ja: (o.ja as string).trim(),
-      ex: (o.ex as string).trim(),
-      exja: (o.exja as string).trim(),
-      form:
-        typeof o.form === "string" && o.form.trim()
-          ? o.form.trim()
-          : (o.en as string).trim(),
+      en: text(o.en),
+      ja: text(o.ja),
+      ex: text(o.ex),
+      exja: text(o.exja),
+      form: text(o.form) || text(o.en),
       ...(ipa ? { ipa } : {}),
     });
   });
@@ -180,19 +217,6 @@ export function sentenceParts(w: Word): SentencePart[] {
   return parts;
 }
 
-/** 同じ訳を持つ単語のつづり（タイピングでどれを打っても正解にする） */
-export function spellingsByMeaning(
-  words: readonly Word[],
-): Map<string, string[]> {
-  const m = new Map<string, string[]>();
-  for (const w of words) {
-    const list = m.get(w.ja) ?? [];
-    list.push(normalizeTyped(w.en));
-    m.set(w.ja, list);
-  }
-  return m;
-}
-
 /**
  * 4択の選択肢（岩英語と同じ考え方）。正解と、訳もつづりも違う3語。
  * 範囲の中で品詞が同じものを優先し、足りなければ範囲の外の近い番号から選ぶ。
@@ -233,18 +257,4 @@ export function makeChoices(
     );
   }
   return shuffle([w, ...out], rng);
-}
-
-/**
- * 打った答えが合っているか（タイピングと、書き取りをキーボードで答えたとき）。
- * 同じ訳を持つ単語のどれかと一致すれば正解。spellings は spellingsByMeaning の結果
- */
-export function isTypedCorrect(
-  w: Word,
-  typed: string,
-  spellings: ReadonlyMap<string, readonly string[]>,
-): boolean {
-  const v = normalizeTyped(typed);
-  if (!v) return false;
-  return (spellings.get(w.ja) ?? [normalizeTyped(w.en)]).includes(v);
 }

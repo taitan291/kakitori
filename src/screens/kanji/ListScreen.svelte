@@ -1,8 +1,10 @@
 <script lang="ts">
+  import Icon from "../../components/Icon.svelte";
   import ScreenHeader from "../../components/ScreenHeader.svelte";
   import TestBadge from "./TestBadge.svelte";
   import { SvelteSet } from "svelte/reactivity";
   import FuruText from "./FuruText.svelte";
+  import RoundOptions from "./RoundOptions.svelte";
   import { btn, pressed } from "../../components/buttons";
   import {
     NO_LIST_FILTER,
@@ -96,15 +98,7 @@
         aria-label="回で絞り込む"
       >
         <option value={null}>すべての回</option>
-        {#if roundGroups.length > 1}
-          {#each roundGroups as g (g.test?.id ?? "")}
-            <optgroup label={g.test ? testLabel(g.test) : "その他の回"}>
-              {#each g.rounds as r (r)}<option value={r}>第{r}回</option>{/each}
-            </optgroup>
-          {/each}
-        {:else}
-          {#each rounds as r (r)}<option value={r}>第{r}回</option>{/each}
-        {/if}
+        <RoundOptions groups={roundGroups} />
       </select>
       <input
         type="search"
@@ -195,9 +189,12 @@
                   {/if}
                   <span class="text-sm text-stone-600">{q.yomi}</span>
                 </span>
-                <span class="text-stone-400" aria-hidden="true"
-                  >{open ? "▲" : "▼"}</span
-                >
+                <Icon
+                  name="next"
+                  class="size-5 text-stone-400 {open
+                    ? '-rotate-90'
+                    : 'rotate-90'}"
+                />
               </button>
               {#if open}
                 <div

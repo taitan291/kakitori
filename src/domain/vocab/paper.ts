@@ -36,7 +36,7 @@ export const EXAM_SIZE =
 const EXAM_EXTRA_CHOICES = 2;
 const MIN_CHOICES = 3;
 /** A だけのテストの、1問ごとの語群の語数（2026-12-02 ユーザー要望で 4→3） */
-export const SINGLE_CHOICES = 3;
+const SINGLE_CHOICES = 3;
 
 /** n 問を A・B・C に分ける。10問なら 3・3・4。少ないときは同じ割合で、C を多めに */
 export function examCounts(n: number): Record<TestKind, number> {
@@ -170,4 +170,15 @@ export function autoGrade(
   if (kind !== "tmean")
     return normalizeTyped(v) === normalizeTyped(expectedAnswer(w, kind));
   return gradeMeaning(w, v);
+}
+
+/**
+ * 先頭の大文字を小文字で打っただけの答えか（2026-12-22 ユーザー要望で×の代わりに△と見せる）。
+ * 見た目だけの区別で、採点・記録は autoGrade のとおり×
+ */
+export function isCapitalSlip(w: Word, kind: TestKind, typed: string): boolean {
+  if (kind === "tmean") return false;
+  const answer = normalizeTyped(expectedAnswer(w, kind));
+  const slipped = answer.charAt(0).toLowerCase() + answer.slice(1);
+  return slipped !== answer && normalizeTyped(typed) === slipped;
 }

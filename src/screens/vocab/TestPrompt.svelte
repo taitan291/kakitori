@@ -20,13 +20,13 @@
     method: "ink" | "type";
   } = $props();
 
-  const verb = $derived(method === "type" ? "入力" : "記入");
+  const verb = $derived(method === "type" ? "打つ" : "書く");
   const instruction = $derived(
     kind === "tchoose"
-      ? `空所にあてはまる単語を語群から1つ選び、必要なら適切な形にかえて${verb}しましょう`
+      ? `空欄に入る語を語群から選び、必要なら形を変えて${verb}`
       : kind === "tfill"
-        ? `日本語に合うように、空所に単語を${verb}しましょう`
-        : `太字の単語を日本語にして${verb}しましょう`,
+        ? `和訳に合う語を空欄に${verb}`
+        : `太字の語の意味を日本語で${verb}`,
   );
 </script>
 

@@ -1,29 +1,19 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import Dialog from "../../components/Dialog.svelte";
+  import QuizDialogs from "../../components/QuizDialogs.svelte";
   import Icon from "../../components/Icon.svelte";
   import ToolBar from "../../components/ToolBar.svelte";
   import { btn } from "../../components/buttons";
-  import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
+  import { handleInkKey } from "../../components/keys";
   import SheetInk from "../../handwriting/SheetInk.svelte";
-  import {
-    ERASER_WIDTH,
-    PEN_WIDTHS,
-    canUndo,
-    clearAll,
-    redoStep,
-    undoStep,
-    type Op,
-    type Tool,
-  } from "../../handwriting/strokes";
+  import { InkEditor } from "../../state/ink-editor.svelte";
   import { router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
   import { vocabQuiz } from "../../state/vocab/quiz.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import { circled, sheetAnswerText } from "../../domain/vocab/sheet";
   import SheetPaper from "./SheetPaper.svelte";
-  import { downloadBytes, sheetPdf } from "./sheet-render";
-  import { sheetFileName } from "./sheet-make";
+  import { SheetDownload } from "./sheet-download.svelte";
 
   /**
    * 紙の小テスト（仕様書 13.4.1）。PDF ビューアーのように紙面を拡大・縮小・移動でき、紙面に直接書く。
@@ -36,22 +26,20 @@
   const MIN_ZOOM = 0.5;
   const MAX_ZOOM = 5;
 
-  let tool = $state<Tool>("pen");
   let hand = $state(false);
   let zoom = $state(1);
   let fitWidth = $state(0);
   let scroller: HTMLDivElement | undefined = $state();
-  let redo = $state.raw<Op[]>([]);
-  let blankList = $state<number[]>([]);
-  let confirmBlank = $state(false);
-  let confirmQuit = $state(false);
-  let pdfBusy = $state(false);
-  let menuOpen = $state(false);
-  let pdfError = $state("");
+  let dialogs: QuizDialogs | undefined = $state();
+  const pdf = new SheetDownload();
   let dontKnowOpen = $state(false);
 
   const sheet = $derived(vocabQuiz.sheet);
-  const ops = $derived(vocabQuiz.pageInk);
+  const ink = new InkEditor({
+    ops: () => vocabQuiz.pageInk,
+    save: (next) => vocabQuiz.setPageInk(next),
+    scale: PEN_SCALE,
+  });
   const total = $derived(vocabQuiz.quiz?.questionIds.length ?? 0);
   const size = $derived(Math.max(200, fitWidth * zoom));
   // 「分からない」を押した問題の正しい答え（紙面に赤で書く）。ほかの問題は空
@@ -77,19 +65,6 @@
     ro.observe(el);
     return () => ro.disconnect();
   });
-
-  function setInk(next: Op[], nextRedo: Op[] = []) {
-    vocabQuiz.setPageInk(next);
-    redo = nextRedo;
-  }
-  function undoInk() {
-    const h = undoStep(ops, redo);
-    setInk(h.ops, h.redo);
-  }
-  function redoInk() {
-    const h = redoStep(ops, redo);
-    setInk(h.ops, h.redo);
-  }
 
   let page: HTMLDivElement | undefined = $state();
 
@@ -188,45 +163,11 @@
     };
   });
 
-  async function download(withInk: boolean) {
-    if (!sheet || pdfBusy) return;
-    pdfBusy = true;
-    pdfError = "";
-    menuOpen = false;
-    try {
-      const bytes = await sheetPdf(sheet, withInk ? { ink: ops } : {});
-      downloadBytes(bytes, sheetFileName(withInk ? "written" : "questions"));
-    } catch (e) {
-      pdfError = `PDF を作れませんでした: ${e instanceof Error ? e.message : String(e)}`;
-    } finally {
-      pdfBusy = false;
-    }
-  }
-
-  async function toGrading(force = false) {
-    const blanks = vocabQuiz.blanks();
-    if (blanks.length && !force) {
-      blankList = blanks;
-      confirmBlank = true;
-      return;
-    }
-    confirmBlank = false;
-    await vocabQuiz.finish();
-    router.go("en/grade");
-  }
-
   function onKey(e: KeyboardEvent) {
-    if (shouldIgnoreKey(e, { allowModifiers: true })) return;
-    const shortcut = inkShortcut(e);
-    if (shortcut) {
-      e.preventDefault();
-      if (shortcut === "undo") undoInk();
-      else redoInk();
-    } else if (e.ctrlKey || e.metaKey || e.altKey) {
-      return;
-    } else if (e.key === "e") {
+    if (handleInkKey(e, ink)) return;
+    if (e.key === "e") {
       hand = false;
-      tool = tool === "pen" ? "eraser" : "pen";
+      ink.toggleTool();
     } else if (e.key === "h") hand = !hand;
     else if (e.key === "+" || e.key === "=") void stepZoom(1);
     else if (e.key === "-") void stepZoom(-1);
@@ -249,10 +190,10 @@
         class="{btn.small} shrink-0 px-0"
         aria-label="中断"
         title="中断"
-        onclick={() => (confirmQuit = true)}><Icon name="close" /></button
+        onclick={() => dialogs?.askQuit()}><Icon name="close" /></button
       >
       <span class="font-bold max-md:hidden">小テスト {total}問</span>
-      <details class="relative" bind:open={menuOpen}>
+      <details class="relative" bind:open={pdf.menuOpen}>
         <summary
           class="{zoomBtn} cursor-pointer list-none gap-1 px-2 [&::-webkit-details-marker]:hidden"
           aria-label="PDF"
@@ -264,15 +205,17 @@
         >
           <button
             class={btn.small}
-            disabled={pdfBusy}
-            onclick={() => download(false)}>問題をダウンロード</button
+            disabled={pdf.busy}
+            onclick={() => pdf.save(sheet, "questions", {})}
+            >問題をダウンロード</button
           >
           <button
             class={btn.small}
-            disabled={pdfBusy}
-            onclick={() => download(true)}>書き込みつきでダウンロード</button
+            disabled={pdf.busy}
+            onclick={() => pdf.save(sheet, "written", { ink: ink.ops })}
+            >書き込みつきでダウンロード</button
           >
-          {#if ops.length === 0}
+          {#if ink.ops.length === 0}
             <button
               class="mt-1 border-t border-stone-200 pt-2 text-sm text-stone-600 underline"
               onclick={() => vocabQuiz.useCards()}
@@ -313,27 +256,15 @@
       <button
         class="inline-flex min-h-11 items-center rounded-lg bg-stone-900 px-3 font-bold whitespace-nowrap text-white"
         aria-label="採点へ進む"
-        onclick={() => toGrading()}
+        onclick={() => dialogs?.toGrading()}
         >採点へ<span class="max-sm:hidden">進む</span></button
       >
     </div>
     <div class="px-2 sm:px-3">
-      <ToolBar
-        tool={hand ? "pen" : tool}
-        canUndo={canUndo(ops)}
-        canRedo={redo.length > 0}
-        onTool={(t) => {
-          tool = t;
-          hand = false;
-        }}
-        onUndo={undoInk}
-        onRedo={redoInk}
-        onClear={() => setInk(clearAll(ops))}
-        hand={{ on: hand, toggle: () => (hand = !hand) }}
-      />
+      <ToolBar {ink} hand={{ on: hand, toggle: () => (hand = !hand) }} />
     </div>
-    {#if pdfError}<p class="px-3 text-sm text-red-700" role="alert">
-        {pdfError}
+    {#if pdf.error}<p class="px-3 text-sm text-red-700" role="alert">
+        {pdf.error}
       </p>{/if}
     {#if vocabQuiz.saveError}
       <p class="px-3 text-sm text-red-700" role="alert">
@@ -370,16 +301,14 @@
           {/each}
           {#key sheet}
             <SheetInk
-              {ops}
+              ops={ink.ops}
               {size}
               aspect={sheet.height}
-              tool={hand ? "pen" : tool}
-              width={(tool === "pen"
-                ? PEN_WIDTHS[settings.value.penWidth]
-                : ERASER_WIDTH) * PEN_SCALE}
+              tool={hand ? "pen" : ink.tool}
+              width={ink.width}
               penOnly={settings.value.penOnly}
               {gestures}
-              onchange={(o) => setInk(o)}
+              onchange={ink.write}
             />
           {/key}
         </div>
@@ -434,39 +363,9 @@
   </div>
 {/if}
 
-<Dialog open={confirmBlank} title="書いていない問題があります">
-  {blankList.map((i) => `${i + 1}問目`).join("、")} が未記入です。このまま採点に進みますか？
-  {#snippet actions()}
-    <button class={btn.secondary} onclick={() => (confirmBlank = false)}
-      >戻って書く</button
-    >
-    <button class={btn.primary} onclick={() => toGrading(true)}
-      >採点へ進む</button
-    >
-  {/snippet}
-</Dialog>
-
-<Dialog open={confirmQuit} title="中断しますか？">
-  書いた内容は保存されているので、あとで続きから再開できます。破棄すると統計には記録されません。
-  {#snippet actions()}
-    <button class={btn.secondary} onclick={() => (confirmQuit = false)}
-      >続ける</button
-    >
-    <button
-      class={btn.danger}
-      onclick={async () => {
-        confirmQuit = false;
-        await vocabQuiz.discard();
-        router.go("en");
-      }}>破棄する</button
-    >
-    <button
-      class={btn.primary}
-      onclick={async () => {
-        confirmQuit = false;
-        await vocabQuiz.suspend();
-        router.go("en");
-      }}>あとで再開</button
-    >
-  {/snippet}
-</Dialog>
+<QuizDialogs
+  bind:this={dialogs}
+  quiz={vocabQuiz}
+  home="en"
+  grading="en/grade"
+/>

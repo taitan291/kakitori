@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { errorText } from "../../domain/format";
   import Dialog from "../../components/Dialog.svelte";
   import { btn } from "../../components/buttons";
   import {
@@ -107,7 +108,7 @@
       ondone(`${parts.join("、")}の解答記録を追加しました。`);
       reset();
     } catch (e) {
-      error = `保存できませんでした: ${e instanceof Error ? e.message : String(e)}`;
+      error = `保存できませんでした: ${errorText(e)}`;
     } finally {
       busy = false;
     }
@@ -125,7 +126,7 @@
 
 <Dialog {open} title="JSONを読み込む（統合）">
   <p class="mb-3 text-sm">
-    今の記録に足し合わせます。上書きはしません。同じファイルを2回読み込んでも増えません。漢字と英単語のファイルは、まとめて選べます。
+    今の記録に足します。同じ記録は2回入りません。漢字と英単語のファイルはまとめて選べます。
   </p>
   <input
     bind:this={input}

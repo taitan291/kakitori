@@ -7,8 +7,8 @@ import { vocabQuiz } from "../../src/state/vocab/quiz.svelte";
 import { vocabHistory } from "../../src/state/vocab/history.svelte";
 import { vocabResult } from "../../src/state/vocab/result.svelte";
 import { vocabWords } from "../../src/state/vocab/words.svelte";
-import { loadDraft } from "../../src/storage/kanji/drafts-repo";
-import { loadVocabDraft } from "../../src/storage/vocab/drafts-repo";
+import { kanjiDB } from "../../src/storage/kanji/db";
+import { vocabDB } from "../../src/storage/vocab/db";
 import type { Op } from "../../src/handwriting/strokes";
 import { settings } from "../../src/state/settings.svelte";
 import { loadSampleData } from "./helpers";
@@ -56,7 +56,7 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     // 漢字は確定した回を残して結果画面に出す
     expect(kanjiQuiz.route).toBe("result");
     expect(history.attempts.length).toBe(before + 2);
-    expect(await loadDraft()).toBeNull();
+    expect(await kanjiDB.drafts.load()).toBeNull();
   });
 
   it("英単語のテスト: キーボードの問題は採点に進むと自動で○×が付き、記録は問題の形（A・B・C）になる", async () => {
@@ -83,7 +83,7 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
 
     await vocabQuiz.suspend();
     await vocabQuiz.checkPending();
-    const saved = await loadVocabDraft();
+    const saved = await vocabDB.drafts.load();
     expect(saved?.typed[1]).toBe("studied");
     expect(saved?.kinds).toEqual(["tchoose", "tfill", "tmean", "tmean"]);
     expect(saved?.choices[0]).toEqual([1, 2, 3, 5]);
@@ -111,7 +111,7 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
       "tmean",
     ]);
     expect(vocabHistory.sessions.at(-1)?.mode).toBe("exam");
-    expect(await loadVocabDraft()).toBeNull();
+    expect(await vocabDB.drafts.load()).toBeNull();
   });
 
   it("1問ずつ採点（漢字）: 答え合わせした問題だけ○×を付けられ、先へは進めず、中断しても続きから", async () => {
@@ -153,7 +153,7 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
         true,
         false,
       ]);
-      expect(await loadDraft()).toBeNull();
+      expect(await kanjiDB.drafts.load()).toBeNull();
     } finally {
       settings.update({ gradeEach: false });
     }
@@ -190,6 +190,40 @@ describe("手書きの回（漢字・英単語で共通の流れ）", () => {
     } finally {
       settings.update({ gradeEach: false });
     }
+  });
+
+  it("先頭の大文字のミスは△と見せ、記録は×と同じ。「分からない」は×のまま", async () => {
+    vocabWords.list = parseWords(loadSampleData().vocab).words;
+    await vocabHistory.load();
+    await vocabQuiz.start(
+      {
+        mode: "tfill",
+        numbers: [30, 30, 30],
+        kinds: ["tfill", "tfill", "tfill"],
+        choices: [[], [], []],
+      },
+      { from: 30, to: 30 },
+      false,
+    );
+    vocabQuiz.setMethod(0, "type");
+    vocabQuiz.setTyped(0, "science");
+    vocabQuiz.setTyped(1, "sciense");
+    vocabQuiz.setTyped(2, "science");
+    vocabQuiz.giveUp(2);
+    await vocabQuiz.finish();
+    expect(vocabQuiz.quiz?.grades).toEqual([false, false, false]);
+    expect([0, 1, 2].map((i) => vocabQuiz.isTriangleAt(i))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(await vocabQuiz.confirm()).toBe(true);
+    expect(vocabHistory.attempts.slice(-3).map((a) => a.correct)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(vocabResult.value?.wrong).toEqual([30, 30, 30]);
   });
 
   it("紙面の小テストは、1問ずつ採点の設定でも最後にまとめて採点する", async () => {

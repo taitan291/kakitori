@@ -1,34 +1,20 @@
 <script lang="ts">
+  import { errorText } from "./domain/format";
   import { onMount, untrack } from "svelte";
   import Dialog from "./components/Dialog.svelte";
   import { btn } from "./components/buttons";
   import LoadGate from "./components/LoadGate.svelte";
   import NotFoundScreen from "./screens/common/NotFoundScreen.svelte";
-  import SettingsScreen from "./screens/common/SettingsScreen.svelte";
   import TopScreen from "./screens/common/TopScreen.svelte";
-  import TrialScreen from "./screens/common/TrialScreen.svelte";
-  import KanjiAnswerScreen from "./screens/kanji/AnswerScreen.svelte";
-  import KanjiGradingScreen from "./screens/kanji/GradingScreen.svelte";
   import KanjiHomeScreen from "./screens/kanji/HomeScreen.svelte";
-  import KanjiListScreen from "./screens/kanji/ListScreen.svelte";
-  import KanjiPracticeScreen from "./screens/kanji/PracticeScreen.svelte";
-  import KanjiResultScreen from "./screens/kanji/ResultScreen.svelte";
-  import KanjiReviewScreen from "./screens/kanji/ReviewScreen.svelte";
-  import KanjiSetupScreen from "./screens/kanji/SetupScreen.svelte";
-  import KanjiStatsScreen from "./screens/kanji/StatsScreen.svelte";
-  import VocabAnswerScreen from "./screens/vocab/AnswerScreen.svelte";
-  import VocabSheetScreen from "./screens/vocab/SheetScreen.svelte";
-  import VocabGradingScreen from "./screens/vocab/GradingScreen.svelte";
   import VocabHomeScreen from "./screens/vocab/HomeScreen.svelte";
-  import VocabListScreen from "./screens/vocab/ListScreen.svelte";
-  import VocabResultScreen from "./screens/vocab/ResultScreen.svelte";
-  import VocabStatsScreen from "./screens/vocab/StatsScreen.svelte";
-  import VocabStudyScreen from "./screens/vocab/StudyScreen.svelte";
   import { kanjiQuiz } from "./state/kanji/quiz.svelte";
   import { history } from "./state/kanji/history.svelte";
   import { launcher } from "./state/launcher.svelte";
   import { questions } from "./state/kanji/questions.svelte";
-  import { isVocabRoute, router } from "./state/router.svelte";
+  import { applyWaitingUpdates } from "./state/data-updates";
+  import { pwa } from "./state/pwa.svelte";
+  import { isHomeRoute, isVocabRoute, router } from "./state/router.svelte";
   import { vocabHistory } from "./state/vocab/history.svelte";
   import { vocabWords } from "./state/vocab/words.svelte";
   import { vocabQuiz } from "./state/vocab/quiz.svelte";
@@ -37,6 +23,19 @@
   let startupError = $state("");
   let vocabError = $state("");
   let vocabStarted = false;
+
+  // トップとホーム以外の画面（screens/rest.ts）。最初の画面を出したあとで読む
+  let rest = $state.raw<typeof import("./screens/rest") | null>(null);
+  let restError = $state("");
+  let restStarted = false;
+  function loadRest() {
+    if (restStarted) return;
+    restStarted = true;
+    import("./screens/rest").then(
+      (m) => (rest = m),
+      (e: unknown) => (restError = errorText(e)),
+    );
+  }
 
   onMount(async () => {
     try {
@@ -58,13 +57,13 @@
       // 英単語の記録も読んでおく（JSONの書き出しに入れるため。データ本体は英単語の画面で読む）
       void vocabHistory.load().catch(() => {});
     } catch (e) {
-      startupError = e instanceof Error ? e.message : String(e);
+      startupError = errorText(e);
     }
   });
 
-  // 英単語のデータと記録は、英単語の画面を開いたときに読み込む
-  $effect(() => {
-    if (!isVocabRoute(router.current) || vocabStarted) return;
+  // 英単語のデータと記録は、英単語の画面を開いたときに読み込む（トップでは、少したったら先に読んでおく）
+  function loadVocab() {
+    if (vocabStarted) return;
     vocabStarted = true;
     void (async () => {
       try {
@@ -74,11 +73,16 @@
           vocabQuiz.checkPending(),
         ]);
         // 途中の書き取りがあれば、英単語のホームで「再開 / 破棄」を聞く
-        if (vocabQuiz.pending && router.current !== "en") router.go("en", true);
+        const r = router.current;
+        if (vocabQuiz.pending && r !== "en" && isVocabRoute(r))
+          router.go("en", true);
       } catch (e) {
-        vocabError = e instanceof Error ? e.message : String(e);
+        vocabError = errorText(e);
       }
     })();
+  }
+  $effect(() => {
+    if (isVocabRoute(router.current)) untrack(loadVocab);
   });
 
   const kanjiReady = $derived(questions.status === "ready" && history.loaded);
@@ -101,6 +105,39 @@
     vocabWords.status === "ready" && vocabHistory.loaded,
   );
 
+  /** 今の画面を出せるか（問題データ・記録・画面のプログラムがそろったか） */
+  const screenReady = $derived.by(() => {
+    const r = router.current;
+    if (r === "top" || r === "notfound") return true;
+    if (r === "home") return kanjiReady;
+    if (r === "en") return vocabReady;
+    if (!rest) return false;
+    return isVocabRoute(r)
+      ? vocabReady && vocabWords.sentencesReady
+      : kanjiReady;
+  });
+
+  // トップ・ホーム以外を開いているなら、残りの画面をすぐ読む
+  $effect(() => {
+    const r = router.current;
+    if (!isHomeRoute(r) && r !== "notfound") loadRest();
+  });
+  // 最初の画面を出したら、残りの画面・Service Worker・（トップなら）英単語のデータを読む
+  $effect(() => {
+    if (!screenReady && !startupError && !vocabError) return;
+    loadRest();
+    pwa.register();
+    if (router.current !== "top") return;
+    // 文字のファイルなどの読み込みと重ならないように、少し待つ
+    const timer = setTimeout(loadVocab, 1000);
+    return () => clearTimeout(timer);
+  });
+
+  // トップかホームに戻ったら、待っていた新しい問題データを反映する
+  $effect(() => {
+    if (isHomeRoute(router.current)) untrack(applyWaitingUpdates);
+  });
+
   // 「途中の回があります」の確認は、出した画面の上だけで聞く。別の画面へ移ったら閉じる
   $effect(() => {
     void router.current;
@@ -115,57 +152,59 @@
 {:else if isVocabRoute(router.current)}
   <LoadGate
     error={vocabError ||
-      (vocabWords.status === "error" ? vocabWords.errorMessage : "")}
+      (vocabWords.status === "error" ? vocabWords.errorMessage : "") ||
+      (router.current === "en" ? "" : vocabWords.sentencesError || restError)}
     errorTitle="英単語のデータを読み込めませんでした"
-    ready={vocabReady}
+    ready={screenReady}
   >
-    {#if router.current === "en/list"}
-      <VocabListScreen />
-    {:else if router.current === "en/stats"}
-      <VocabStatsScreen />
-    {:else if router.current === "en/study"}
-      <VocabStudyScreen />
-    {:else if router.current === "en/write"}
-      <VocabAnswerScreen />
-    {:else if router.current === "en/sheet"}
-      <VocabSheetScreen />
-    {:else if router.current === "en/grade"}
-      <VocabGradingScreen />
-    {:else if router.current === "en/result"}
-      <VocabResultScreen />
-    {:else}
+    {#if router.current === "en" || !rest}
       <VocabHomeScreen />
+    {:else if router.current === "en/list"}
+      <rest.VocabListScreen />
+    {:else if router.current === "en/stats"}
+      <rest.VocabStatsScreen />
+    {:else if router.current === "en/study"}
+      <rest.VocabStudyScreen />
+    {:else if router.current === "en/write"}
+      <rest.VocabAnswerScreen />
+    {:else if router.current === "en/sheet"}
+      <rest.VocabSheetScreen />
+    {:else if router.current === "en/grade"}
+      <rest.VocabGradingScreen />
+    {:else if router.current === "en/result"}
+      <rest.VocabResultScreen />
     {/if}
   </LoadGate>
 {:else}
   <LoadGate
     error={startupError ||
-      (questions.status === "error" ? questions.errorMessage : "")}
+      (questions.status === "error" ? questions.errorMessage : "") ||
+      (router.current === "home" ? "" : restError)}
     errorTitle="漢字のデータを読み込めませんでした"
-    ready={kanjiReady}
+    ready={screenReady}
   >
-    {#if router.current === "setup"}
-      <KanjiSetupScreen />
-    {:else if router.current === "review"}
-      <KanjiReviewScreen />
-    {:else if router.current === "practice"}
-      <KanjiPracticeScreen />
-    {:else if router.current === "stats"}
-      <KanjiStatsScreen />
-    {:else if router.current === "list"}
-      <KanjiListScreen />
-    {:else if router.current === "answer"}
-      <KanjiAnswerScreen />
-    {:else if router.current === "grading"}
-      <KanjiGradingScreen />
-    {:else if router.current === "result"}
-      <KanjiResultScreen />
-    {:else if router.current === "settings"}
-      <SettingsScreen />
-    {:else if router.current === "trial"}
-      <TrialScreen />
-    {:else}
+    {#if router.current === "home" || !rest}
       <KanjiHomeScreen />
+    {:else if router.current === "setup"}
+      <rest.KanjiSetupScreen />
+    {:else if router.current === "review"}
+      <rest.KanjiReviewScreen />
+    {:else if router.current === "practice"}
+      <rest.KanjiPracticeScreen />
+    {:else if router.current === "stats"}
+      <rest.KanjiStatsScreen />
+    {:else if router.current === "list"}
+      <rest.KanjiListScreen />
+    {:else if router.current === "answer"}
+      <rest.KanjiAnswerScreen />
+    {:else if router.current === "grading"}
+      <rest.KanjiGradingScreen />
+    {:else if router.current === "result"}
+      <rest.KanjiResultScreen />
+    {:else if router.current === "settings"}
+      <rest.SettingsScreen />
+    {:else if router.current === "trial"}
+      <rest.TrialScreen />
     {/if}
   </LoadGate>
 {/if}
@@ -174,9 +213,8 @@
   open={launcher.waiting !== null}
   title="途中の{launcher.waiting?.noun ?? '回'}があります"
 >
-  採点が終わっていない{launcher.waiting?.noun ??
-    "回"}があります。破棄して新しく始めますか？（破棄した{launcher.waiting
-    ?.noun ?? "回"}は統計に記録されません）
+  新しく始めると、途中の{launcher.waiting?.noun ??
+    "回"}は破棄されます。統計にも残りません。
   {#snippet actions()}
     <button class={btn.secondary} onclick={() => launcher.cancel()}
       >やめる</button

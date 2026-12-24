@@ -68,7 +68,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   └── coset/coset.csv、<テストID>.json
 │
 ├── public/
-│   ├── data/                     ← ビルドで作る（git に入れない）。questions.json・vocab.json・tests.json。ログインで守る
+│   ├── data/                     ← ビルドで作る（git に入れない）。questions.json・vocab.json・vocab-words.json・vocab-sentences.json・tests.json。ログインで守る
 │   ├── icons/                    ← PWA のアイコン
 │   ├── _headers                  ← sw.js・index.html などをキャッシュさせない
 │   └── robots.txt                ← 全部拒否
@@ -83,10 +83,11 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │       └── login-page.ts         ← ログイン画面のHTML文字列（SPAとは独立）
 │
 ├── scripts/
-│   ├── fetch-questions.ts        ← kakitori-data（または見本）から public/data/ の3つを作る
+│   ├── fetch-questions.ts        ← kakitori-data（または見本）から public/data/ のデータを作る
 │   ├── vite-assets.ts            ← フォントを使う文字だけに減らし、アイコンの SVG を SVGO で小さくする（Vite のプラグイン）
 │   ├── validate-questions.ts     ← 問題データの検査（ビルドで実行）
 │   ├── lib/data-layout.ts        ← kanji/・coset/ の並びの読み方（上の2つで共通）
+│   ├── lib/strip-comments.ts     ← ソースからコメントを除く（vite-assets.ts が使う）
 │   ├── lib/unicode-range.ts      ← CSS の unicode-range の読み書き（vite-assets.ts が使う）
 │   └── types/subset-font.d.ts    ← subset-font の型
 │
@@ -118,17 +119,19 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │
 │   ├── storage/                  ← ブラウザの保存先（IndexedDB と localStorage）
 │   │   ├── local.ts              ← localStorage の読み書き（保存できなくても動かす）
+│   │   ├── history-db.ts         ← 記録の IndexedDB（漢字・英単語で共通の読み書き）
 │   │   ├── draft.ts              ← 採点前の回の形と検査（共通）
 │   │   ├── settings.ts           ← 端末の設定（ペンの太さ・ペンのみ＝共通、漢字の最後の出題範囲など）
 │   │   ├── meta.ts、persist.ts   ← 最後に書き出した日時、navigator.storage.persist()
-│   │   ├── kanji/                ← IndexedDB kanji-study: db、attempts-repo、drafts-repo
-│   │   └── vocab/                ← IndexedDB kanji-study-vocab: db、repo、drafts-repo
+│   │   ├── kanji/                ← IndexedDB kanji-study: db
+│   │   └── vocab/                ← IndexedDB kanji-study-vocab: db、draft（採点前の回の形と検査）
 │   │
 │   ├── state/                    ← 画面と保存・ロジックをつなぐ状態（Svelte の runes）
 │   │   ├── router.svelte.ts      ← ハッシュルーター
 │   │   ├── handwritten-quiz.svelte.ts ← 手書きの回の共通部分（自動保存・中断・再開・破棄・採点・確定）
 │   │   ├── launcher.svelte.ts    ← 新しい回を始める窓口（途中の回の破棄を聞く。漢字・英単語で共通）
-│   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、pwa.svelte.ts、ids.ts
+│   │   ├── settings.svelte.ts、fetch-data.ts、test-index.ts、export.ts、download.ts、pwa.svelte.ts、ids.ts
+│   │   ├── ink-editor.svelte.ts  ← 手書きの道具と、1つ戻す・やり直す・全部消す（書く画面で共通）
 │   │   ├── speech.ts             ← 英語の読み上げ（Web Speech API。en-US の声を選ぶ）
 │   │   ├── kanji/                ← questions、history、quiz（kanjiQuiz）、practice-plan
 │   │   └── vocab/                ← words、history、settings、quiz（vocabQuiz）、study（手書き以外の回）、result
@@ -139,13 +142,15 @@ kakitori/                         ← GitHubリポジトリ（公開）
 │   │   │                            GradingScreen、ResultScreen、ListScreen、StatsScreen ＋ 漢字だけの部品
 │   │   └── vocab/                ← HomeScreen、StudyScreen、AnswerScreen、SheetScreen（紙の小テスト）、
 │   │                                GradingScreen、ResultScreen、ListScreen、StatsScreen ＋ 英単語だけの部品
-│   │                                （start.ts: 回の始め方、sheet-make.ts・sheet-render.ts: 紙面を作る・描く）
+│   │                                （start.ts: 回の始め方、sheet-make.ts・sheet-render.ts・
+│   │                                sheet-download.svelte.ts: 紙面を作る・描く・PDF にする）
 │   │
 │   └── components/               ← 漢字・英単語で共通の部品
 │       ├── ScreenHeader.svelte   ← 見出し（戻る・題・設定）
 │       ├── PendingBanner.svelte、UpdateBanner.svelte ← 途中の回の再開 / 破棄、新しい版の案内
 │       ├── GradingFrame.svelte   ← 自己採点の枠（○×の一覧・前へ/次へ・○×・確定）
-│       ├── StatCard.svelte、TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte、Icon.svelte
+│       ├── QuizDialogs.svelte    ← 解く画面の「書いていない問題があります」「中断しますか？」
+│       ├── TabBar.svelte、LoadGate.svelte、Dialog.svelte、CountPicker.svelte、ToolBar.svelte、Icon.svelte
 │       ├── SpeakButton.svelte    ← 読み上げのボタン（🔊）
 │       ├── buttons.ts、keys.ts   ← ボタンとカードの見た目、キー操作の共通の判定
 │       └── layout/               ← 縦横で並びを変える枠（解答・採点）
@@ -160,7 +165,7 @@ kakitori/                         ← GitHubリポジトリ（公開）
 
 ### 3.1 構成についての補足
 
-- **問題データは `public/data/` に置き、実行時に `fetch` する。** JavaScriptに埋め込まない理由は、問題を足したときにアプリ本体を作り直さずに済むことと、Service Worker で別にキャッシュの更新を管理しやすいことです。ミドルウェアで守られます。データはビルドのときに非公開の `kakitori-data` から取ってきます（README の「問題データの取り込み」）。
+- **問題データは `public/data/` に置き、実行時に `fetch` する。** JavaScriptに埋め込まない理由は、問題を足したときにアプリ本体を作り直さずに済むことと、Service Worker で別にキャッシュの更新を管理しやすいことです。ミドルウェアで守られます。データはビルドのときに非公開の `kakitori-data` から取ってきます（取ってくる順番は `scripts/fetch-questions.ts` の先頭）。
 - **英単語のデータと記録は、英単語の画面を開いたときに読み込む**（漢字だけ使うときは読まない）。英単語の記録は、JSONの書き出しのため起動時にも読む。
 - **ログイン画面は SPA の外に置く。** ログイン前はアプリ本体のJavaScriptも守られていて読み込めないため、`functions/lib/login-page.ts` が小さなHTMLを直接返します。
 - **仕様書と設計書はリポジトリの `docs/` が正。** コードと同じ PR で更新します。
@@ -241,9 +246,9 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 | モジュール | 責任 |
 | --- | --- |
-| `kanji/db.ts`、`vocab/db.ts` | IndexedDB の名前（`kanji-study`・`kanji-study-vocab`）、版、ストアの定義。版を上げるときの変換もここに集める |
-| `kanji/attempts-repo.ts`、`vocab/repo.ts` | `attempts`、`sessions` の追加・全件読み込み・一括追加（統合用）・全削除 |
-| `draft.ts`、`kanji/drafts-repo.ts`、`vocab/drafts-repo.ts` | 未完了の回を1件だけ保存・読み込み・削除。英単語は答え方・打った答え・問題の形・語群・紙面も持つ（仕様書 13.4） |
+| `history-db.ts` | 記録の IndexedDB（漢字・英単語で同じ形）。版とストアの定義、`attempts`・`sessions` の追加・全件読み込み・全削除、採点の確定、未完了の回（1件だけ）の保存・読み込み・削除。版を上げるときの変換もここに集める |
+| `kanji/db.ts`、`vocab/db.ts` | 上を使った、漢字（`kanji-study`）と英単語（`kanji-study-vocab`）のデータベース |
+| `draft.ts`、`vocab/draft.ts` | 未完了の回の形と、読んだときの検査。英単語は答え方・打った答え・問題の形・語群・紙面も持つ（仕様書 13.4） |
 | `local.ts` | localStorage の読み書き。読めない・保存できないときも例外を出さずに動かす |
 | `settings.ts` | 端末の設定。読めない・壊れているときは初期値に戻す |
 | `meta.ts` | 最後にJSONを書き出した日時（漢字・英単語で別） |
@@ -271,7 +276,8 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 | `handwritten-quiz.svelte.ts`（`kanji/quiz`・`vocab/quiz` が継ぐ） | `quiz-session` の状態を持ち、手書きの自動保存と、起動時の再開・破棄を扱う |
 | `vocab/study.svelte.ts` | 4択とフラッシュカードの回。1問答えるたびに記録する |
 | `launcher.svelte.ts` | 新しい回を始める。途中の回があれば破棄してよいかを聞く |
-| `fetch-data.ts`、`test-index.ts` | `/data/` の読み込み（ログイン切れの 401 ならログイン画面へ）、テストの一覧 |
+| `fetch-data.ts`、`test-index.ts` | `/data/` の読み込み（保存したものを先に返し、裏で新しくする。ログイン切れの 401 ならログイン画面へ）、テストの一覧 |
+| `data-updates.ts` | あとから届いた新しい問題データを、トップかホームに戻るまで待って反映する |
 | `export.ts` | JSONの書き出し（共有シートかダウンロード） |
 | `router.svelte.ts` | `location.hash` と今の画面を対応させる |
 
@@ -297,8 +303,14 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 #### PWA と Service Worker
 
 - `vite-plugin-pwa` でアプリ本体（HTML、JS、CSS、アイコン）を事前にキャッシュする。
-- 問題データ（`questions.json`・`vocab.json`・`tests.json`）は「まずネット、だめならキャッシュ」の方式でキャッシュし、問題の追加がすぐ反映されるようにする。同梱のフォントは使った分だけキャッシュする（フォントはビルドでこのサイトに出る文字だけに減らしてあり、問題データが変わるとファイル名も変わる）。
+- 問題データ（`questions.json`・`vocab-words.json`・`vocab-sentences.json`・`tests.json`）は、取れるたびに Service Worker がキャッシュを新しくする。画面は**前に保存したものですぐ出し、裏で新しいものを取って、変わっていれば反映する**（`fetch-data.ts`、2026-12-22〜。電波の悪い所で起動が待たされないように）。問題が解答の途中で入れかわらないように、反映はトップかホームにいるときだけ行い、ほかの画面では戻るまで待つ。ログイン切れでログイン画面へ移るのも同じ。同梱のフォントは使った分だけキャッシュする（フォントはビルドでこのサイトに出る文字だけに減らしてあり、問題データが変わるとファイル名も変わる）。
 - **`/login`・`/logout`・`/data/` はページとして扱わない**（`navigateFallbackDenylist` に入れる）。ログイン画面への転送の応答をキャッシュしてしまうと、オフラインで開けなくなるためです。
+- 初回の起動を軽くするため（2026-12-22 ユーザー要望）、次のようにしている。
+  - `index.html` が、開いた画面の問題データをプログラムの読み込みと同時に取り始める。
+  - トップとホーム以外の画面（`screens/rest.ts`）は別のファイルに分け、最初の画面を出したあとで読む。
+  - 英単語の例文は `vocab-sentences.json` に分け、英単語のホームを出したあとで読む。例文を使う画面は、届くまで「読み込み中…」を出す。
+  - 起動してすぐ出る文字は、小さいフォントのファイル（`first-…`）に分ける（`vite-assets.ts` の `FIRST_SCREENS`）。
+  - Service Worker の登録（事前キャッシュ）は、最初の画面を出したあとで行う。
 - 新しい版が出たら、出題中は更新せず、ホーム画面に「更新があります」と出して押したら再読み込みする。
 
 ### 4.3 境界の守り方
@@ -354,7 +366,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 ## 6. ブランチと確かめ方
 
-- `main` へのpushで本番（`kanji.taitan.uk`）にデプロイされる。作業は `develop` から切ったブランチで行い、`develop` 向けの PR でマージする。`main` へは、まとめて `develop` → `main` の PR を merge commit で入れる（squash しない）。詳しくは [CONTRIBUTING.md](../CONTRIBUTING.md)。
+- `main` へのpushで本番（`kakitori.taitan.uk`）にデプロイされる。作業は `develop` から切ったブランチで行い、`develop` 向けの PR でマージする。`main` へは、まとめて `develop` → `main` の PR を merge commit で入れる（squash しない）。詳しくは [CONTRIBUTING.md](../CONTRIBUTING.md)。
 - PR ごとに Cloudflare Pages のプレビューURLができる（ログインもかかる）ので、マージ前に iPad で確認できる。
 - コミットメッセージは `feat:`、`fix:`、`refactor:`、`test:`、`docs:`、`chore:` で始める。
 - CI（GitHub Actions）で、整形確認・ESLint・型チェック・単体テスト・ビルド・E2E（iPad・iPhone・PC）を通す。

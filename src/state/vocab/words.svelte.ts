@@ -1,3 +1,4 @@
+import { errorText } from "../../domain/format";
 import {
   cocetTestWords,
   pickedTests,
@@ -7,11 +8,7 @@ import {
   type TestPicks,
 } from "../../domain/tests";
 import { sanitizeVocabRange } from "../../domain/vocab/records";
-import {
-  parseWords,
-  spellingsByMeaning,
-  type Word,
-} from "../../domain/vocab/words";
+import { joinSentences, parseWords, type Word } from "../../domain/vocab/words";
 import { fetchData, LoginRedirect } from "../fetch-data";
 import { loadTestIndex } from "../test-index";
 import { vocabSettings } from "./settings.svelte";
@@ -25,36 +22,79 @@ export interface VocabSelection {
   label: string;
 }
 
-/** 英単語のデータの取得と保持。英単語の画面を開いたときに読み込む */
+/**
+ * 英単語のデータの取得と保持。英単語のホームを早く出すため、単語・訳（vocab-words.json）を先に読み、
+ * 大きい例文（vocab-sentences.json）はあとから読んで足す（仕様書 13.2）
+ */
 class VocabWordsState {
   status = $state<"idle" | "loading" | "ready" | "error">("idle");
   list = $state.raw<Word[]>([]);
   errorMessage = $state("");
   byN = $derived(new Map(this.list.map((w) => [w.n, w])));
-  /** 同じ訳を持つ単語のつづり（タイピングの正解） */
-  spellings = $derived(spellingsByMeaning(this.list));
   max = $derived(this.list.reduce((m, w) => Math.max(m, w.n), 0));
   /** COCET のテスト（新しい順。仕様書 9.6） */
   tests = $state.raw<CocetTest[]>([]);
+  /** 例文まで読めたか。読めるまで、単語の ex・exja は空 */
+  sentencesReady = $state(false);
+  sentencesError = $state("");
+  #rawWords: unknown = [];
+  #rawSentences: unknown = null;
+  #loadingSentences: Promise<boolean> | null = null;
 
   async load() {
     if (this.status === "loading" || this.status === "ready") return;
     this.status = "loading";
     try {
       const [raw, index] = await Promise.all([
-        fetchData("/data/vocab.json"),
-        loadTestIndex(),
+        fetchData("/data/vocab-words.json", (raw) => {
+          this.#rawWords = raw;
+          this.build();
+        }),
+        loadTestIndex((index) => (this.tests = index.coset)),
       ]);
-      const { words, errors } = parseWords(raw);
-      if (errors.length) console.warn("英単語のデータのエラー", errors);
-      this.list = words;
+      this.#rawWords = raw;
+      this.build();
       this.tests = index.coset;
       this.status = "ready";
+      void this.loadSentences();
     } catch (e) {
       if (e instanceof LoginRedirect) return;
-      this.errorMessage = e instanceof Error ? e.message : String(e);
+      this.errorMessage = errorText(e);
       this.status = "error";
     }
+  }
+
+  /** 例文を読む。読めたら true（読み込み中なら、それを待つ。失敗したあとに呼べばやり直す） */
+  loadSentences(): Promise<boolean> {
+    this.#loadingSentences ??= (async () => {
+      this.sentencesError = "";
+      try {
+        this.#rawSentences = await fetchData(
+          "/data/vocab-sentences.json",
+          (raw) => {
+            this.#rawSentences = raw;
+            this.build();
+          },
+        );
+        this.build();
+        this.sentencesReady = true;
+        return true;
+      } catch (e) {
+        this.#loadingSentences = null;
+        if (!(e instanceof LoginRedirect)) this.sentencesError = errorText(e);
+        return false;
+      }
+    })();
+    return this.#loadingSentences;
+  }
+
+  private build() {
+    const { words, errors } = parseWords(
+      joinSentences(this.#rawWords, this.#rawSentences),
+      { sentences: "optional" },
+    );
+    if (errors.length) console.warn("英単語のデータのエラー", errors);
+    this.list = words;
   }
 
   get(id: string | number): Word | undefined {

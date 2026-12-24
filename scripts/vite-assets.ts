@@ -4,6 +4,7 @@
  * - notoSansJpSubset: Noto Sans JP（@fontsource-variable/noto-sans-jp）は文字の範囲ごとに 124 個の
  *   woff2 に分かれている。その一つ一つを、このサイトに出る文字（src/ の文言と public/data/ の問題データ）
  *   だけに減らし、unicode-range も使う文字だけにする。使う文字がない範囲のファイルは入れない。
+ *   起動してすぐ出る画面の文字は、さらに別の小さいファイル（first-…）に分ける。
  *   字の形・太さの軸（100〜900）・縦書きの字形（vert）は元のまま。
  *   main.ts で `import "virtual:noto-sans-jp.css"` として読む。
  * - materialSymbolsSvgo: Material Symbols の SVG（`?raw` で読むもの）を SVGO で小さくし、
@@ -23,6 +24,7 @@ import { join } from "node:path";
 import subsetFont from "subset-font";
 import { optimize } from "svgo";
 import type { Plugin } from "vite";
+import { stripComments } from "./lib/strip-comments.ts";
 import {
   formatUnicodeRange,
   inRanges,
@@ -33,7 +35,23 @@ const FONT_ID = "virtual:noto-sans-jp.css";
 const FONT_PKG = "node_modules/@fontsource-variable/noto-sans-jp";
 const CACHE_DIR = "node_modules/.cache/kakitori-fonts";
 /** 作り方を変えたら上げる（キャッシュを作り直す） */
-const SUBSET_VERSION = "1";
+const SUBSET_VERSION = "2";
+
+/**
+ * 起動してすぐ出る画面の文言。ここに出る文字は別の小さいファイルに分け、初回の起動で読む量を減らす。
+ * 漏れた文字があっても、ほかのファイルから読まれるだけで表示は変わらない。
+ */
+const FIRST_SCREENS = [
+  "src/screens/common/TopScreen.svelte",
+  "src/screens/kanji/HomeScreen.svelte",
+  "src/screens/vocab/HomeScreen.svelte",
+  "src/components/LoadGate.svelte",
+  "src/components/PendingBanner.svelte",
+  "src/components/ScreenHeader.svelte",
+  "src/components/TabBar.svelte",
+  "src/domain/tests.ts",
+  "src/domain/vocab/modes.ts",
+];
 
 /** 文言や問題データに書かれていないが、出る文字（打った英字、紙面の①〜⑳、かな） */
 const EXTRA_RANGES: readonly (readonly [number, number])[] = [
@@ -65,6 +83,14 @@ function usedChars(root: string): Set<number> {
   return chars;
 }
 
+/** 起動してすぐ出る文字（FIRST_SCREENS の、コメントを除いた文言） */
+function firstChars(root: string): Set<number> {
+  const chars = new Set<number>();
+  for (const file of FIRST_SCREENS)
+    addText(chars, stripComments(readFileSync(join(root, file), "utf8")));
+  return chars;
+}
+
 type Face = {
   block: string;
   file: string;
@@ -90,6 +116,7 @@ async function buildFont(root: string, log: (msg: string) => void) {
     return original;
   }
   const chars = usedChars(root);
+  const first = firstChars(root);
   const pkgVersion = (
     JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as {
       version: string;
@@ -98,6 +125,7 @@ async function buildFont(root: string, log: (msg: string) => void) {
   const key = createHash("sha256")
     .update(`${SUBSET_VERSION}\n${pkgVersion}\n`)
     .update(formatUnicodeRange(chars))
+    .update(`\n${formatUnicodeRange(first)}`)
     .digest("hex")
     .slice(0, 16);
   const outDir = join(root, CACHE_DIR, key);
@@ -120,24 +148,33 @@ async function buildFont(root: string, log: (msg: string) => void) {
   const blocks: string[] = [];
   let before = 0;
   let after = 0;
+  let firstSize = 0;
   for (const [i, face] of faces.entries()) {
-    const codes = [...owner].filter(([, f]) => f === i).map(([c]) => c);
+    const owned = [...owner].filter(([, f]) => f === i).map(([c]) => c);
     const src = readFileSync(join(pkgDir, "files", face.file));
     before += src.length;
-    if (codes.length === 0) continue;
-    const out = await subsetFont(src, String.fromCodePoint(...codes), {
-      targetFormat: "woff2",
-    });
-    after += out.length;
-    writeFileSync(join(outDir, face.file), out);
-    blocks.push(
-      face.block
-        .replace(/url\(\.\/files\//, "url(./")
-        .replace(
-          /unicode-range:\s*[^;]+;/,
-          `unicode-range: ${formatUnicodeRange(codes)};`,
-        ),
-    );
+    // 起動してすぐ出る文字と、それ以外に分ける
+    const parts = [
+      { prefix: "first-", codes: owned.filter((c) => first.has(c)) },
+      { prefix: "", codes: owned.filter((c) => !first.has(c)) },
+    ];
+    for (const { prefix, codes } of parts) {
+      if (codes.length === 0) continue;
+      const out = await subsetFont(src, String.fromCodePoint(...codes), {
+        targetFormat: "woff2",
+      });
+      after += out.length;
+      if (prefix) firstSize += out.length;
+      writeFileSync(join(outDir, prefix + face.file), out);
+      blocks.push(
+        face.block
+          .replace(/url\(\.\/files\//, `url(./${prefix}`)
+          .replace(
+            /unicode-range:\s*[^;]+;/,
+            `unicode-range: ${formatUnicodeRange(codes)};`,
+          ),
+      );
+    }
   }
   writeFileSync(
     cssPath,
@@ -146,7 +183,7 @@ async function buildFont(root: string, log: (msg: string) => void) {
   );
   const kb = (n: number) => `${Math.round(n / 1024)} KB`;
   log(
-    `Noto Sans JP: ${faces.length} 個 ${kb(before)} → ${blocks.length} 個 ${kb(after)}（${chars.size} 文字）`,
+    `Noto Sans JP: ${faces.length} 個 ${kb(before)} → ${blocks.length} 個 ${kb(after)}（${chars.size} 文字。うち起動してすぐ出る文字 ${kb(firstSize)}）`,
   );
   return cssPath;
 }

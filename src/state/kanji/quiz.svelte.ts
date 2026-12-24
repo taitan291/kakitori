@@ -1,11 +1,7 @@
 import type { ConfirmResult } from "../../domain/quiz-session";
 import type { Mode, QuestionId, RangeSpec } from "../../domain/types";
-import {
-  deleteDraft,
-  loadDraft,
-  saveDraft,
-  type Draft,
-} from "../../storage/kanji/drafts-repo";
+import type { Draft } from "../../storage/draft";
+import { kanjiDB } from "../../storage/kanji/db";
 import { HandwrittenQuiz, type BaseDraft } from "../handwritten-quiz.svelte";
 import { settings } from "../settings.svelte";
 import { history } from "./history.svelte";
@@ -18,7 +14,7 @@ class KanjiQuiz extends HandwrittenQuiz<Draft> {
   protected override readonly keepConfirmed = true;
 
   constructor() {
-    super({ load: loadDraft, save: saveDraft, remove: deleteDraft });
+    super(kanjiDB.drafts);
   }
 
   async start(questionIds: QuestionId[], mode: Mode, range?: RangeSpec) {
@@ -50,6 +46,11 @@ class KanjiQuiz extends HandwrittenQuiz<Draft> {
   protected resetExtras() {}
   protected autoGradeAt() {
     return null;
+  }
+
+  /** 漢字に△はない */
+  isTriangleAt(): boolean {
+    return false;
   }
 }
 

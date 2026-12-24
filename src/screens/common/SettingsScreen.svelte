@@ -28,9 +28,9 @@
   });
 
   const persistLabels: Record<PersistState, string> = {
-    persisted: "オン（ブラウザが記録を勝手に消すことはありません）",
+    persisted: "オン",
     "not-persisted":
-      "オフ。ホーム画面に追加して開くと、記録が消えにくくなります",
+      "オフ（ホーム画面に追加して開くと、記録が消えにくくなります）",
     unsupported: "このブラウザでは確認できません",
   };
 
@@ -51,6 +51,10 @@
     lastExport = { ...lastExport, [kind]: getLastExportAt(kind) };
   }
 
+  const counts = $derived({
+    kanji: history.attempts.length,
+    vocab: vocabHistory.attempts.length,
+  });
   const when = (d: Date | null) => (d ? d.toLocaleString("ja-JP") : "まだ");
 </script>
 
@@ -75,7 +79,7 @@
       />
       <span
         >ペン入力のみ（Apple Pencil）<span class="block text-sm text-stone-500"
-          >手のひらや指が画面に触れても線が出ません</span
+          >手のひらや指が触れても線が出ません</span
         ></span
       >
     </label>
@@ -109,40 +113,35 @@
       />
       <span
         >1問ずつ採点する<span class="block text-sm text-stone-500"
-          >漢字の出題と、英単語の書いて答えるテストで使います</span
+          >オフのときは、全部書いてからまとめて採点します。紙面の小テストは、いつもまとめて採点です。次の回から変わります。</span
         ></span
       >
     </label>
-    <p class="text-sm text-stone-500">
-      オンのときは、1問書くごとに「答え合わせ」で正しい答えを見て○×を付けます。オフのときは、全部書いてからまとめて採点します。紙面の小テストは、いつもまとめて採点です。途中の回には効かず、次の回から変わります。
-    </p>
   </section>
 
   <section class="{card} space-y-3">
     <h2 class="font-bold">データ</h2>
-    <p class="text-sm text-stone-600">
-      解答記録 漢字 {history.attempts.length} 件・英単語 {vocabHistory.attempts
-        .length} 件
-    </p>
-    <p class="text-sm text-stone-600" data-testid="last-export">
-      最後の書き出し: 漢字 {when(lastExport.kanji)} ／ 英単語 {when(
-        lastExport.vocab,
-      )}
-    </p>
-    <div class="flex flex-wrap gap-2">
-      <button class={btn.secondary} onclick={() => doExport("kanji")}
-        >漢字のJSONを書き出す</button
-      >
-      <button class={btn.secondary} onclick={() => doExport("vocab")}
-        >英単語のJSONを書き出す</button
-      >
-      <button class={btn.secondary} onclick={() => (importOpen = true)}
-        >JSONを読み込む（統合）</button
-      >
-    </div>
-    <p class="text-sm text-stone-600">
-      漢字と英単語は別々のファイルになります。読み込むときは、何個かまとめて選べます。前の、漢字と英単語が一緒のファイルも読めます。
-    </p>
+    <ul class="divide-y divide-stone-200">
+      {#each ["kanji", "vocab"] as const as kind (kind)}
+        <li class="flex items-center gap-3 py-2" data-testid="data-{kind}">
+          <span class="min-w-0 flex-1"
+            >{kindLabels[kind]}<span class="ml-2 text-sm text-stone-500"
+              >解答 {counts[kind]} 件</span
+            ><span class="block text-sm text-stone-500"
+              >最後の書き出し: {when(lastExport[kind])}</span
+            ></span
+          >
+          <button
+            class={btn.small}
+            aria-label="{kindLabels[kind]}のJSONを書き出す"
+            onclick={() => doExport(kind)}>書き出す</button
+          >
+        </li>
+      {/each}
+    </ul>
+    <button class={btn.small} onclick={() => (importOpen = true)}
+      >JSONを読み込む（統合）</button
+    >
     <p class="text-sm text-stone-600" data-testid="persist">
       データの保護: {persist ? persistLabels[persist] : "確認中…"}
     </p>
@@ -152,8 +151,9 @@
     <p class="text-sm text-stone-600">
       解答記録・復習リスト・途中の回を消します。設定と問題データは残ります。
     </p>
-    <button class={btn.danger} onclick={() => (clearOpen = true)}
-      >統計データをクリア…</button
+    <button
+      class="{btn.small} border-red-300 font-bold text-red-700"
+      onclick={() => (clearOpen = true)}>統計データをクリア…</button
     >
   </section>
 

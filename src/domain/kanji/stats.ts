@@ -1,43 +1,20 @@
-import { parseQuestionId } from "./questions";
 import { toKatakana } from "./kanji-list";
 import {
   groupRow,
   groupSection,
-  statusOf,
+  statItem,
   type GroupSection,
   type StatItem,
   type TallyMap,
 } from "../progress";
 import { groupRoundsByTest, testLabel, type KanjiTest } from "../tests";
-import { sortAttempts } from "../review";
-import {
-  pickWeak,
-  rate,
-  tally,
-  tallyByQuestion,
-  type QuestionTally,
-  type Tally,
-} from "../tally";
+import { pickWeak, tallyByQuestion, type QuestionTally } from "../tally";
 import type { Attempt, Question, QuestionId } from "../types";
 
 export interface QuestionStats extends QuestionTally {
   questionId: QuestionId;
   /** 問題データに無い（削除された）問題なら undefined。仕様書 7.6 */
   question: Question | undefined;
-}
-
-export interface RoundStats extends Tally {
-  round: number;
-}
-
-export interface OverallStats extends Tally {
-  /** 直近の回（sessionId）の結果 */
-  lastSession: {
-    sessionId: string;
-    total: number;
-    correct: number;
-    answeredAt: string;
-  } | null;
 }
 
 /** 漢字（問題）ごとの集計。解答のある問題だけを、問題の並び順（削除された問題は最後）で返す */
@@ -57,56 +34,6 @@ export function statsByQuestion(
     );
 }
 
-/** 回（第49回など）ごとの集計。問題IDから回を取る */
-export function statsByRound(attempts: readonly Attempt[]): RoundStats[] {
-  const map = new Map<number, RoundStats>();
-  for (const a of attempts) {
-    const ref = parseQuestionId(a.questionId);
-    if (!ref) continue;
-    const s = map.get(ref.round) ?? {
-      round: ref.round,
-      total: 0,
-      correct: 0,
-      rate: 0,
-    };
-    s.total++;
-    if (a.correct) s.correct++;
-    map.set(ref.round, s);
-  }
-  return [...map.values()]
-    .map((s) => ({ ...s, rate: rate(s.correct, s.total) }))
-    .sort((a, b) => a.round - b.round);
-}
-
-export function overallStats(attempts: readonly Attempt[]): OverallStats {
-  const sorted = sortAttempts(attempts);
-  const last = sorted[sorted.length - 1];
-  let lastSession: OverallStats["lastSession"] = null;
-  if (last) {
-    const inSession = attempts.filter((a) => a.sessionId === last.sessionId);
-    lastSession = {
-      sessionId: last.sessionId,
-      total: inSession.length,
-      correct: inSession.filter((a) => a.correct).length,
-      answeredAt: last.answeredAt,
-    };
-  }
-  return { ...tally(attempts), lastSession };
-}
-
-/**
- * 苦手な漢字（仕様書 5.3）。minAttempts 回以上解いた問題を、正答率の低い順、
- * 同率なら間違えた回数の多い順に並べる。正答率100%の問題は含めない。
- */
-export function weakQuestions(
-  stats: readonly QuestionStats[],
-  minAttempts: number,
-): QuestionStats[] {
-  return pickWeak(stats, minAttempts, (a, b) =>
-    a.questionId.localeCompare(b.questionId),
-  );
-}
-
 /** 統計の1行（漢字）。範囲のすべての問題について作る */
 export interface KanjiItem extends StatItem {
   question: Question;
@@ -119,20 +46,10 @@ export function kanjiItems(
   review: ReadonlyMap<QuestionId, unknown>,
 ): KanjiItem[] {
   const stats = new Map(byQuestion.map((s) => [s.questionId, s]));
-  const tried = new Set(stats.keys());
-  return list.map((q) => {
-    const s = stats.get(q.id);
-    return {
-      id: q.id,
-      question: q,
-      status: statusOf(q.id, tried, review),
-      total: s?.total ?? 0,
-      correct: s?.correct ?? 0,
-      wrong: s?.wrong ?? 0,
-      rate: s?.rate ?? 0,
-      history: s?.history ?? [],
-    };
-  });
+  return list.map((question) => ({
+    ...statItem(question.id, stats.get(question.id), review),
+    question,
+  }));
 }
 
 /** 苦手な漢字（範囲の中。最後が×のものを先に） */

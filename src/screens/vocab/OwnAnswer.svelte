@@ -17,6 +17,8 @@
   <p class="text-xs text-stone-500">
     {#if graded === null}
       自分の答え（キーボード。自動では判定できなかったので、○×を付けてください）
+    {:else if graded === false && vocabQuiz.isTriangleAt(index)}
+      自分の答え（キーボード。先頭が大文字でないので△です。×と同じ数え方をします）
     {:else}
       自分の答え（キーボード。自動で○×を付けました。違っていたら付け直せます）
     {/if}

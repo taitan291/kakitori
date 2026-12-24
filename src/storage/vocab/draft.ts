@@ -8,9 +8,6 @@ import type { VocabRange } from "../../domain/vocab/records";
 import { sanitizeSheet, type SheetLayout } from "../../domain/vocab/sheet";
 import { sanitizeOps, type Op } from "../../handwriting/strokes";
 import { sanitizeDraft, type Draft } from "../draft";
-import { getVocabDB } from "./db";
-
-export const VOCAB_DRAFT_KEY = "current";
 
 /**
  * 手書きの書き取りの、採点前の回（仕様書 13.4）。同時に1つまで。
@@ -35,18 +32,6 @@ export interface VocabDraft extends Draft {
 }
 
 export type InputMethod = "ink" | "type";
-
-/** 書き込みが確定する（トランザクションが終わる）まで待つ。直後に閉じても消えないように */
-export async function saveVocabDraft(draft: VocabDraft): Promise<void> {
-  const db = await getVocabDB();
-  const tx = db.transaction("draft", "readwrite");
-  await Promise.all([tx.store.put(draft, VOCAB_DRAFT_KEY), tx.done]);
-}
-
-export async function loadVocabDraft(): Promise<VocabDraft | null> {
-  const db = await getVocabDB();
-  return sanitizeVocabDraft(await db.get("draft", VOCAB_DRAFT_KEY));
-}
 
 export function sanitizeVocabDraft(value: unknown): VocabDraft | null {
   const d = sanitizeDraft(value);
@@ -106,9 +91,4 @@ export function sanitizeVocabDraft(value: unknown): VocabDraft | null {
     sheet,
     pageInk,
   };
-}
-
-export async function deleteVocabDraft(): Promise<void> {
-  const db = await getVocabDB();
-  await db.delete("draft", VOCAB_DRAFT_KEY);
 }

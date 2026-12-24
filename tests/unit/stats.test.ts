@@ -3,11 +3,8 @@ import {
   kanjiItems,
   kanjiSections,
   matchesKanji,
-  overallStats,
   statsByQuestion,
-  statsByRound,
   weakKanji,
-  weakQuestions,
 } from "../../src/domain/kanji/stats";
 import { tallyMap, triedIds } from "../../src/domain/progress";
 import { computeReview } from "../../src/domain/review";
@@ -44,26 +41,6 @@ describe("統計", () => {
     expect(s[3]?.question).toBeUndefined(); // 削除された問題
   });
 
-  it("回ごと", () => {
-    expect(statsByRound(a)).toEqual([
-      { round: 49, total: 4, correct: 1, rate: 0.25 },
-      { round: 50, total: 2, correct: 1, rate: 0.5 },
-      { round: 99, total: 1, correct: 1, rate: 1 },
-    ]);
-  });
-
-  it("全体と直近の回", () => {
-    const o = overallStats(a);
-    expect(o.total).toBe(7);
-    expect(o.correct).toBe(3);
-    expect(o.lastSession).toMatchObject({
-      sessionId: "s2",
-      total: 4,
-      correct: 2,
-    });
-    expect(overallStats([]).lastSession).toBeNull();
-  });
-
   it("苦手な漢字: 2回以上、最後が×を先に、正答率の低い順、同率なら間違いの多い順", () => {
     const b = [
       ...a,
@@ -73,9 +50,8 @@ describe("統計", () => {
       att("49-10", false, 5),
       att("49-10", true, 6),
     ];
-    const weak = weakQuestions(statsByQuestion(b, qs), 2).map(
-      (x) => x.questionId,
-    );
+    const items = kanjiItems(qs, statsByQuestion(b, qs), computeReview(b, 3));
+    const weak = weakKanji(items, 2).map((x) => x.id);
     // 最後が×: 49-2（0/2）, 49-1（1/2）。最後が○: 49-10（2/4、間違い2）, 50-1（1/2、間違い1）。49-5 は1回なので除く
     expect(weak).toEqual(["49-2", "49-1", "49-10", "50-1"]);
   });

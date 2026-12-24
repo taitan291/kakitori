@@ -6,18 +6,18 @@ import {
   type QuizState,
 } from "../../domain/quiz-session";
 import type { TestKind, TestMode } from "../../domain/vocab/modes";
-import { autoGrade, type VocabPaper } from "../../domain/vocab/paper";
+import {
+  autoGrade,
+  isCapitalSlip,
+  type VocabPaper,
+} from "../../domain/vocab/paper";
 import type { VocabRange } from "../../domain/vocab/records";
 import type { SheetLayout } from "../../domain/vocab/sheet";
+import type { Word } from "../../domain/vocab/words";
 import { hasInkInRect } from "../../handwriting/crop";
 import { compactOps, type Op } from "../../handwriting/strokes";
-import {
-  deleteVocabDraft,
-  loadVocabDraft,
-  saveVocabDraft,
-  type InputMethod,
-  type VocabDraft,
-} from "../../storage/vocab/drafts-repo";
+import { vocabDB } from "../../storage/vocab/db";
+import type { InputMethod, VocabDraft } from "../../storage/vocab/draft";
 import { HandwrittenQuiz, type BaseDraft } from "../handwritten-quiz.svelte";
 import { settings } from "../settings.svelte";
 import { vocabHistory } from "./history.svelte";
@@ -44,11 +44,7 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
   pageInk = $state.raw<Op[]>([]);
 
   constructor() {
-    super({
-      load: loadVocabDraft,
-      save: saveVocabDraft,
-      remove: deleteVocabDraft,
-    });
+    super(vocabDB.drafts);
   }
 
   /** quiz の mode は「normal（範囲から）/ review（復習リストから）」の意味で使う */
@@ -92,6 +88,13 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
 
   kindAt(i: number): TestKind {
     return this.kinds[i] ?? "tfill";
+  }
+
+  /** i 問目の A の語群の単語（B・C は空） */
+  choiceWordsAt(i: number): Word[] {
+    return (this.choices[i] ?? [])
+      .map((n) => vocabWords.get(n))
+      .filter((w) => w !== undefined);
   }
 
   /** i 問目の答え方を変える。次の問題からもこの答え方で始める */
@@ -157,6 +160,13 @@ class VocabQuiz extends HandwrittenQuiz<VocabDraft> {
     if (this.methods[i] !== "type") return null;
     const w = vocabWords.get(this.quiz?.questionIds[i] ?? "");
     return w ? autoGrade(w, this.kindAt(i), this.typed[i] ?? "") : false;
+  }
+
+  /** キーボードの答えが、先頭の大文字を小文字で打っただけか */
+  isTriangleAt(i: number): boolean {
+    if (this.methods[i] !== "type" || this.gaveUpAt(i)) return false;
+    const w = vocabWords.get(this.quiz?.questionIds[i] ?? "");
+    return w ? isCapitalSlip(w, this.kindAt(i), this.typed[i] ?? "") : false;
   }
 
   protected async commit(r: ConfirmResult) {

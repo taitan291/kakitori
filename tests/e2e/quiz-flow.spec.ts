@@ -149,13 +149,12 @@ test("間違えた問題・まだ解いていない問題を優先する切り�
   await answerOne(page, false, "setup", 49);
   await page.goto("/#/setup");
   await selectOnlyRound(page, 49);
-  await expect(page.getByTestId("priority-count")).toContainText(
-    "最後に間違えた問題 1 問・まだ解いていない問題 21 問",
-  );
   const wrong = page.getByRole("switch", { name: "間違えた問題を優先" });
   const unanswered = page.getByRole("switch", {
     name: "まだ解いていない問題を優先",
   });
+  await expect(wrong).toContainText("1 問");
+  await expect(unanswered).toContainText("21 問");
   await expect(wrong).toHaveAttribute("aria-checked", "false");
   await expect(unanswered).toHaveAttribute("aria-checked", "false");
   await wrong.click();

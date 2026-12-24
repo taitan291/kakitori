@@ -80,7 +80,7 @@
       {#if wrong.length}
         <button class={btn.primary} onclick={retryWrong}>× だけもう一度</button>
         <button class={btn.secondary} onclick={practiceThenRetry}
-          >× を練習してから</button
+          >× を練習してからもう一度</button
         >
       {/if}
       <button class={wrong.length ? btn.secondary : btn.primary} onclick={home}

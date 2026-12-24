@@ -1,8 +1,6 @@
 import { compareRefs, listRounds } from "./questions";
 import type { Question, QuestionId, RangeSpec } from "../types";
 
-export const EMPTY_RANGE: RangeSpec = { spans: [], rounds: [] };
-
 /**
  * 範囲に入る問題のIDを、問題の並び順で重複なく返す（仕様書 9.4）。
  * spans は両端を含み、間の回はすべて含む。from と to が逆でも受け付ける。
@@ -24,22 +22,6 @@ export function resolveRange(
         ),
     )
     .map((q) => q.id);
-}
-
-export function isEmptyRange(range: RangeSpec): boolean {
-  return range.spans.length === 0 && range.rounds.length === 0;
-}
-
-/** 範囲の短い説明（例: "第49回5番〜第50回3番、第53回"） */
-export function describeRange(range: RangeSpec): string {
-  const parts = [
-    ...range.spans.map(
-      ({ from, to }) =>
-        `第${from.round}回${from.number}番〜第${to.round}回${to.number}番`,
-    ),
-    ...[...range.rounds].sort((a, b) => a - b).map((r) => `第${r}回`),
-  ];
-  return parts.length ? parts.join("、") : "（なし）";
 }
 
 /**

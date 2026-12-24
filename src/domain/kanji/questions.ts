@@ -16,7 +16,7 @@ export function compareRefs(a: QuestionRef, b: QuestionRef): number {
 }
 
 /** 部分文字列が何回出てくるか */
-export function countOccurrences(text: string, sub: string): number {
+function countOccurrences(text: string, sub: string): number {
   if (!sub) return 0;
   let n = 0;
   let i = text.indexOf(sub);

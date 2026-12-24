@@ -1,5 +1,4 @@
 import type { VocabPaper } from "../../domain/vocab/paper";
-import type { VocabRange } from "../../domain/vocab/records";
 import { layoutSheet, type SheetLayout } from "../../domain/vocab/sheet";
 import { vocabWords } from "../../state/vocab/words.svelte";
 import { canvasMeasure, loadSheetFonts } from "./sheet-render";
@@ -24,9 +23,6 @@ export async function makeSheet(
     canvasMeasure(),
   );
 }
-
-/** 紙面の見出しの下に出す範囲 */
-export const rangeSubtitle = (r: VocabRange) => `No.${r.from}〜${r.to}`;
 
 /**
  * ダウンロードするファイルの名前（例: cocet-quiz-20261202-questions.pdf）。

@@ -115,14 +115,13 @@
               <button
                 class={btn.primary}
                 onclick={() => onstart(progress.ids.fresh)}
-                >まだの {progress.fresh}{unit}で{startVerb}</button
+                >まだの{progress.fresh}{unit}で{startVerb}</button
               >
             {/if}
             {#if progress.review}
               <button
                 class={progress.fresh ? btn.secondary : btn.primary}
-                onclick={onreview}
-                >復習中の {progress.review}{unit}を復習</button
+                onclick={onreview}>復習中の{progress.review}{unit}を復習</button
               >
             {/if}
           {/snippet}

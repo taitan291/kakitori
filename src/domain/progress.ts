@@ -1,5 +1,5 @@
 import { computeReview, sortAttempts, type AnswerRecord } from "./review";
-import { rate, type Tally } from "./tally";
+import { rate, type QuestionTally, type Tally } from "./tally";
 
 /**
  * 統計の「覚えた／復習中／まだ」（漢字と英単語で共通、2026-12-08〜）。
@@ -27,7 +27,7 @@ export interface ProgressIds extends Progress {
   ids: Record<ItemStatus, string[]>;
 }
 
-export function statusOf(
+function statusOf(
   id: string,
   tried: ReadonlySet<string>,
   review: ReadonlyMap<string, unknown>,
@@ -63,7 +63,7 @@ export function progressOf(
 }
 
 /** 夜の区切り。夜中の0時〜4時に解いたものは前の日（前の夜）に数える */
-export const NIGHT_CUTOFF_HOUR = 4;
+const NIGHT_CUTOFF_HOUR = 4;
 
 /** 解いた時刻（ISO 8601）を、その夜の日付 "YYYY-MM-DD"（端末の時刻で）にする */
 export function nightOf(answeredAt: string): string {
@@ -142,6 +142,23 @@ export interface StatItem {
   history: boolean[];
 }
 
+/** 統計の1行を作る。s はその問題の集計（まだ解いていなければ undefined） */
+export function statItem(
+  id: string,
+  s: QuestionTally | undefined,
+  review: ReadonlyMap<string, unknown>,
+): StatItem {
+  return {
+    id,
+    status: review.has(id) ? "review" : s ? "known" : "fresh",
+    total: s?.total ?? 0,
+    correct: s?.correct ?? 0,
+    wrong: s?.wrong ?? 0,
+    rate: s?.rate ?? 0,
+    history: s?.history ?? [],
+  };
+}
+
 /** 小カテゴリ（漢字は第n回、英単語は小テスト）の1行 */
 export interface GroupRow {
   key: string;
@@ -179,7 +196,7 @@ export function tallyMap(attempts: readonly AnswerRecord[]): TallyMap {
 }
 
 /** ids の問題の解答数・正答率 */
-export function tallyOf(ids: readonly string[], tallies: TallyMap): Tally {
+function tallyOf(ids: readonly string[], tallies: TallyMap): Tally {
   let total = 0;
   let correct = 0;
   for (const id of new Set(ids)) {

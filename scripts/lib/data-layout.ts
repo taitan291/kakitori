@@ -23,7 +23,7 @@ import {
 } from "../../src/domain/tests";
 import { parseWords, type Word } from "../../src/domain/vocab/words";
 
-export const COCET_CSV = "coset/coset.csv";
+const COCET_CSV = "coset/coset.csv";
 
 export interface BuiltData {
   questions: Record<string, Record<string, unknown>>;
@@ -76,22 +76,7 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((f) => f.trim() !== ""));
 }
 
-/** CSV に書き出す（vocab.json から coset.csv を作るときに使う） */
-export function toCsv(rows: readonly (readonly string[])[]): string {
-  const cell = (v: string) =>
-    /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-  return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
-}
-
-export const CSV_COLUMNS = [
-  "n",
-  "en",
-  "ja",
-  "ex",
-  "exja",
-  "form",
-  "ipa",
-] as const;
+const CSV_COLUMNS = ["n", "en", "ja", "ex", "exja", "form", "ipa"] as const;
 /** なくてもよい列 */
 const OPTIONAL_COLUMNS: readonly string[] = ["form", "ipa"];
 
@@ -127,7 +112,7 @@ export function parseCocetCsv(text: string): {
  * coset/<テストID>.json（{"小テストの回": "1-100" か [番号, ...]}）を小テストの一覧にする。
  * 回は数字なら数の順に並べる。
  */
-export function parseCocetTestJson(
+function parseCocetTestJson(
   path: string,
   raw: unknown,
   known: ReadonlySet<number>,

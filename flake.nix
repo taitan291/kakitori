@@ -1,5 +1,5 @@
 {
-  description = "漢字の書き取り練習サイト（kanji.taitan.uk）";
+  description = "漢字の書き取り練習サイト（kakitori.taitan.uk）";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

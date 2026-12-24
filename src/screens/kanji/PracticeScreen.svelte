@@ -4,7 +4,7 @@
   import FuruText from "./FuruText.svelte";
   import AnswerLayout from "../../components/layout/AnswerLayout.svelte";
   import { btn } from "../../components/buttons";
-  import { inkShortcut, shouldIgnoreKey } from "../../components/keys";
+  import { handleInkKey } from "../../components/keys";
   import {
     practiceQuestions,
     type PracticeSource,
@@ -18,17 +18,9 @@
   import type { RangeSpec } from "../../domain/types";
   import RangePicker from "./RangePicker.svelte";
   import HandwritingCanvas from "../../handwriting/HandwritingCanvas.svelte";
-  import {
-    ERASER_WIDTH,
-    PEN_WIDTHS,
-    canUndo,
-    clearAll,
-    redoStep,
-    undoStep,
-    type Op,
-    type Tool,
-  } from "../../handwriting/strokes";
-  import { onDestroy } from "svelte";
+  import type { Op } from "../../handwriting/strokes";
+  import { InkEditor } from "../../state/ink-editor.svelte";
+  import { onDestroy, untrack } from "svelte";
   import { history } from "../../state/kanji/history.svelte";
   import { launcher } from "../../state/launcher.svelte";
   import { practicePlan } from "../../state/kanji/practice-plan.svelte";
@@ -45,15 +37,12 @@
    * 採点も記録もしないので、復習リストや統計は変わらない。手書きも保存しない。
    * 結果画面・復習画面から来たとき（practicePlan がある）は、予定の問題だけを練習し、最後にその回を始める。
    */
-  let source = $state<PracticeSource>("review");
   let shuffled = $state(false);
   let seed = $state(0);
   let hidden = $state(false);
   let index = $state(0);
-  let tool = $state<Tool>("pen");
-  // 問題ごとの手書きとやり直しの列（この画面の中だけ）
+  // 問題ごとの手書き（この画面の中だけ）
   let inks = $state.raw<Record<string, Op[]>>({});
-  let redos = $state.raw<Record<string, Op[]>>({});
 
   const stats = $derived(history.stats(questions.list).byQuestion);
   const reviewList = $derived(
@@ -64,6 +53,10 @@
   );
   const allList = $derived(
     practiceQuestions(questions.list, history.review, stats, "all"),
+  );
+  // 初めは復習リスト。空なら、すぐ練習できるように「すべての問題」にする
+  let source = $state<PracticeSource>(
+    untrack(() => (reviewList.length ? "review" : "all")),
   );
   // 結果画面から来たときの予定（画面を開いたときのものを使い、離れたら消す）
   const plan = practicePlan.current;
@@ -122,21 +115,13 @@
   });
   const question = $derived(list[Math.min(index, list.length - 1)]);
   const ops = $derived(question ? (inks[question.id] ?? []) : []);
-  const redo = $derived(question ? (redos[question.id] ?? []) : []);
-
-  function setInk(next: Op[], nextRedo: Op[] = []) {
-    if (!question) return;
-    inks = { ...inks, [question.id]: next };
-    redos = { ...redos, [question.id]: nextRedo };
-  }
-  function undoInk() {
-    const h = undoStep(ops, redo);
-    setInk(h.ops, h.redo);
-  }
-  function redoInk() {
-    const h = redoStep(ops, redo);
-    setInk(h.ops, h.redo);
-  }
+  const ink = new InkEditor({
+    ops: () => ops,
+    save: (next) => {
+      if (question) inks = { ...inks, [question.id]: next };
+    },
+    key: () => question?.id ?? "",
+  });
   function goTo(i: number) {
     if (i >= 0 && i < list.length) index = i;
   }
@@ -146,19 +131,11 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (shouldIgnoreKey(e, { allowModifiers: true })) return;
-    const shortcut = inkShortcut(e);
-    if (shortcut) {
-      e.preventDefault();
-      if (shortcut === "undo") undoInk();
-      else redoInk();
-    } else if (e.ctrlKey || e.metaKey || e.altKey) {
-      return;
-    } else if (e.key === "ArrowRight") goTo(index + 1);
+    if (handleInkKey(e, ink)) return;
+    if (e.key === "ArrowRight") goTo(index + 1);
     else if (e.key === "ArrowLeft") goTo(index - 1);
     else if (e.key.toLowerCase() === "h") hidden = !hidden;
-    else if (e.key.toLowerCase() === "e")
-      tool = tool === "pen" ? "eraser" : "pen";
+    else if (e.key.toLowerCase() === "e") ink.toggleTool();
   }
 </script>
 
@@ -233,15 +210,7 @@
       </QuizTop>
     {/snippet}
     {#snippet tools()}
-      <ToolBar
-        {tool}
-        canUndo={canUndo(ops)}
-        canRedo={redo.length > 0}
-        onTool={(t) => (tool = t)}
-        onUndo={undoInk}
-        onRedo={redoInk}
-        onClear={() => setInk(clearAll(ops))}
-      />
+      <ToolBar {ink} />
     {/snippet}
     {#snippet text()}
       <div class="flex h-full gap-3 rounded-2xl bg-white p-4">
@@ -262,7 +231,7 @@
               class="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-stone-100 px-3 text-stone-400 [writing-mode:vertical-rl]"
               data-testid="practice-kanji-hidden"
             >
-              かくしています
+              隠しています
             </p>
           {:else}
             <p
@@ -284,13 +253,11 @@
     {#snippet canvas()}
       {#key question.id}
         <HandwritingCanvas
-          {ops}
-          {tool}
-          width={tool === "pen"
-            ? PEN_WIDTHS[settings.value.penWidth]
-            : ERASER_WIDTH}
+          ops={ink.ops}
+          tool={ink.tool}
+          width={ink.width}
           penOnly={settings.value.penOnly}
-          onchange={(o) => setInk(o)}
+          onchange={ink.write}
           label="{question.kanji}の練習欄"
         />
       {/key}
@@ -323,7 +290,7 @@
     </ScreenHeader>
     {@render sourcePicker()}
     <p class="text-stone-600">
-      練習する問題はありません。上で「すべての問題」を選ぶと、まだ間違えていない問題も練習できます。
+      練習する問題はありません。「すべての問題」を選ぶと、まだ間違えていない問題も練習できます。
     </p>
   </div>
 {/if}

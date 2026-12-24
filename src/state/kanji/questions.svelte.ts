@@ -1,3 +1,4 @@
+import { errorText } from "../../domain/format";
 import { parseQuestions } from "../../domain/kanji/questions";
 import type { KanjiTest } from "../../domain/tests";
 import type { Question, QuestionId } from "../../domain/types";
@@ -54,19 +55,23 @@ class QuestionsState {
     this.status = "loading";
     try {
       const [raw, index] = await Promise.all([
-        fetchData("/data/questions.json"),
-        loadTestIndex(),
+        fetchData("/data/questions.json", (raw) => this.setQuestions(raw)),
+        loadTestIndex((index) => (this.tests = index.kanji)),
       ]);
-      const { questions, errors } = parseQuestions(raw);
-      if (errors.length) console.warn("問題データのエラー", errors);
-      this.all = questions;
+      this.setQuestions(raw);
       this.tests = index.kanji;
       this.status = "ready";
     } catch (e) {
       if (e instanceof LoginRedirect) return;
-      this.errorMessage = e instanceof Error ? e.message : String(e);
+      this.errorMessage = errorText(e);
       this.status = "error";
     }
+  }
+
+  private setQuestions(raw: unknown) {
+    const { questions, errors } = parseQuestions(raw);
+    if (errors.length) console.warn("問題データのエラー", errors);
+    this.all = questions;
   }
 
   /** そのテストを選んでいるか（「すべて」のときはどれも選んでいる） */

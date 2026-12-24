@@ -149,12 +149,12 @@
     <div class="flex flex-wrap items-center gap-2 text-sm">
       {#if vocabWords.tests.length > 0}
         <select
-          class="min-h-11 w-full rounded-lg border border-stone-300 bg-white px-2"
+          class="min-h-11 w-36 rounded-lg border border-stone-300 bg-white px-2 sm:w-auto"
           bind:value={view}
           aria-label="表示する範囲"
           data-testid="list-view"
         >
-          <option value="">ホームで選んだ範囲</option>
+          <option value="">ホームの範囲</option>
           {#each vocabWords.tests as t (t.id)}
             <option value={t.id}>{testLabel(t)}（小テストの回ごと）</option>
           {/each}
@@ -163,9 +163,9 @@
       <input
         type="search"
         bind:value={query}
-        placeholder="英単語・意味・番号で探す"
+        placeholder="単語・意味・番号"
         aria-label="文字で探す"
-        class="min-h-11 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-base"
+        class="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-stone-300 bg-white px-3 text-base"
       />
       <!-- 隠すのは漢字の一覧と同じ切り替えのボタン（2026-12-08 ユーザー要望「統一感」） -->
       {#each [["en", "英単語"], ["ja", "意味"]] as const as [h, name] (h)}

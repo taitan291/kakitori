@@ -2,14 +2,9 @@
   import ResultScore from "../../components/ResultScore.svelte";
   import { btn } from "../../components/buttons";
   import { shuffle } from "../../domain/random";
-  import {
-    MODE_INFO,
-    isTestMode,
-    type VocabMode,
-  } from "../../domain/vocab/modes";
+  import { MODE_INFO, isTestMode } from "../../domain/vocab/modes";
   import { buildPaper } from "../../domain/vocab/paper";
   import type { Word } from "../../domain/vocab/words";
-  import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
   import { vocabResult } from "../../state/vocab/result.svelte";
@@ -17,8 +12,7 @@
   import { vocabStudy } from "../../state/vocab/study.svelte";
   import { vocabWords } from "../../state/vocab/words.svelte";
   import Meaning from "./Meaning.svelte";
-  import { candidateWords, makePaper, pickWords } from "./start";
-  import { makeSheet, rangeSubtitle } from "./sheet-make";
+  import { candidateWords, countFor, launchPaper, pickWords } from "./start";
 
   /** 英単語の結果（岩英語の結果画面と同じ。仕様書 13.3） */
   const r = $derived(vocabResult.value);
@@ -43,57 +37,37 @@
   const rangeWords = () =>
     r ? vocabWords.inRange(r.range.from, r.range.to) : [];
 
-  /** 間違えた単語だけでやり直す（テストは同じ形で、前の形の書き取りは B にする） */
-  async function run(mode: VocabMode, words: Word[], review: boolean) {
+  /** 選んだ単語で、同じモードの回を始める */
+  async function run(words: Word[]) {
     if (!r || words.length === 0) return;
-    if (isTestMode(mode) || mode === "write") {
+    const { mode, range, review } = r;
+    if (isTestMode(mode)) {
       const paper = buildPaper(
-        mode === "write" ? "tfill" : mode,
+        mode,
         shuffle(words, Math.random),
         rangeWords(),
         vocabWords.list,
         Math.random,
       );
-      const sheet =
-        paper.mode === "exam"
-          ? await makeSheet(paper, rangeSubtitle(r.range))
-          : null;
-      await launcher.launchVocab(paper, r.range, review, sheet);
+      await launchPaper(paper, range, review);
     } else {
-      vocabStudy.start(mode, words, r.range, review);
+      vocabStudy.start(mode, words, range, review);
       router.go("en/study");
     }
   }
 
   /** 間違えた単語だけで、同じモードをもう一度 */
-  const retry = () => r && run(r.mode, wrongWords, r.review);
+  const retry = () => run(wrongWords);
 
   /** 同じ範囲・同じ設定で続けてやる */
   async function again() {
     if (!r) return;
-    const mode = r.mode === "write" ? "tfill" : r.mode;
     const list = candidateWords(
       rangeWords(),
-      mode,
+      r.mode,
       r.review ? vocabHistory.review : null,
     );
-    if (isTestMode(mode)) {
-      if (!list.length) return;
-      const paper = makePaper(
-        mode,
-        list,
-        vocabSettings.value.count,
-        rangeWords(),
-        vocabWords.list,
-      );
-      const sheet =
-        paper.mode === "exam"
-          ? await makeSheet(paper, rangeSubtitle(r.range))
-          : null;
-      await launcher.launchVocab(paper, r.range, r.review, sheet);
-    } else {
-      await run(mode, pickWords(list, vocabSettings.value.count), r.review);
-    }
+    await run(pickWords(list, countFor(r.mode, vocabSettings.value.count)));
   }
 </script>
 

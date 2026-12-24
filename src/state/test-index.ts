@@ -7,15 +7,26 @@ import { readLocal, writeLocal } from "../storage/local";
 import { fetchData } from "./fetch-data";
 
 let loading: Promise<TestIndex> | null = null;
+/** 新しい一覧を受け取るところ（漢字・英単語） */
+const listeners: ((index: TestIndex) => void)[] = [];
 
 /**
  * テストの一覧（public/data/tests.json、仕様書 9.6）を読む。漢字と英単語で1回だけ取る。
  * 読めなくても、テストを選ばずに全部の問題で動くようにする。
+ * 端末に保存した一覧を返したあとで新しい一覧が届いたら、onUpdate に渡す。
  */
-export function loadTestIndex(): Promise<TestIndex> {
+export function loadTestIndex(
+  onUpdate: (index: TestIndex) => void,
+): Promise<TestIndex> {
+  listeners.push(onUpdate);
   loading ??= (async () => {
     try {
-      return parseTestIndex(await fetchData("/data/tests.json"));
+      return parseTestIndex(
+        await fetchData("/data/tests.json", (raw) => {
+          const index = parseTestIndex(raw);
+          for (const f of listeners) f(index);
+        }),
+      );
     } catch (e) {
       console.warn("テストの一覧を読めません", e);
       loading = null;

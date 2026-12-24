@@ -4,11 +4,10 @@ import { mount } from "svelte";
 import "virtual:noto-sans-jp.css";
 import "./app.css";
 import App from "./App.svelte";
-import { pwa } from "./state/pwa.svelte";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("#app がありません");
 
-pwa.register();
-
+// index.html の「読み込み中…」を消してから出す
+target.replaceChildren();
 export default mount(App, { target });

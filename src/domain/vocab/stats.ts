@@ -9,7 +9,7 @@ import {
   chunk,
   groupRow,
   groupSection,
-  statusOf,
+  statItem,
   type GroupRow,
   type GroupSection,
   type StatItem,
@@ -68,22 +68,11 @@ export interface VocabOverall extends Tally {
   words: number;
 }
 
-export function vocabOverall(attempts: readonly VocabAttempt[]): VocabOverall {
+function vocabOverall(attempts: readonly VocabAttempt[]): VocabOverall {
   return {
     ...tally(attempts),
     words: new Set(attempts.map((a) => a.questionId)).size,
   };
-}
-
-/**
- * 苦手な単語。minAttempts 回以上解いた単語を、正答率の低い順、
- * 同率なら間違えた回数の多い順に並べる。正答率100%の単語は含めない。
- */
-export function weakWords(
-  stats: readonly WordStats[],
-  minAttempts: number,
-): WordStats[] {
-  return pickWeak(stats, minAttempts, (a, b) => a.n - b.n);
 }
 
 /** 文字で探す（英単語・訳。空白区切りはすべてを含むもの） */
@@ -121,22 +110,11 @@ export function vocabItems(
   review: ReadonlyMap<WordId, unknown>,
 ): VocabItem[] {
   const stats = new Map(byWord.map((s) => [s.questionId, s]));
-  const tried = new Set(stats.keys());
-  return words.map((w) => {
-    const id = String(w.n);
-    const s = stats.get(id);
-    return {
-      id,
-      n: w.n,
-      word: w,
-      status: statusOf(id, tried, review),
-      total: s?.total ?? 0,
-      correct: s?.correct ?? 0,
-      wrong: s?.wrong ?? 0,
-      rate: s?.rate ?? 0,
-      history: s?.history ?? [],
-    };
-  });
+  return words.map((word) => ({
+    ...statItem(String(word.n), stats.get(String(word.n)), review),
+    n: word.n,
+    word,
+  }));
 }
 
 /** 苦手な単語（範囲の中。最後が×のものを先に） */

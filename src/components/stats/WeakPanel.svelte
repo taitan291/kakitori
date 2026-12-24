@@ -40,9 +40,10 @@
 
 <section class="{card} space-y-2" data-testid="stats-weak">
   <h2 class="flex items-baseline justify-between font-bold">
-    苦手な{noun}<span class="text-xs font-normal text-stone-500"
-      >{items.length}件・最後が×を先に</span
-    >
+    苦手な{noun}{#if items.length}<span
+        class="text-xs font-normal text-stone-500"
+        >{items.length}件・最後に×だったものが先</span
+      >{/if}
   </h2>
   {#if items.length}
     {#if selectable}
@@ -99,7 +100,7 @@
     </div>
   {:else}
     <p class="text-stone-500">
-      苦手な{noun}はまだありません。{DEFAULT_CONFIG.weakMinAttempts}回以上解いて、一度でも間違えた{noun}がここに並びます。
+      {DEFAULT_CONFIG.weakMinAttempts}回以上解いて、一度でも間違えた{noun}がここに並びます。
     </p>
   {/if}
 </section>

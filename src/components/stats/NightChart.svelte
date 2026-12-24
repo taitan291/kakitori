@@ -11,7 +11,7 @@
 <section class="{card} space-y-2" data-testid="stats-nights">
   <h2 class="flex items-baseline justify-between font-bold">
     夜ごと<span class="text-xs font-normal text-stone-500"
-      >勉強した夜だけ・夜中の4時までは前の夜</span
+      >朝4時までは前の夜に数えます</span
     >
   </h2>
   {#if nights.length}
