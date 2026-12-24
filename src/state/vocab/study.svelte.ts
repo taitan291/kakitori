@@ -23,6 +23,8 @@ class VocabStudyState {
   picked = $state<number | null>(null);
   choices = $state.raw<Word[]>([]);
   wrong = $state.raw<number[]>([]);
+  /** 選んだ単語の番号。null は範囲のすべて（VocabResult と同じ） */
+  pool: number[] | null = null;
   saveError = $state("");
 
   current = $derived(this.queue[this.index]);
@@ -33,7 +35,13 @@ class VocabStudyState {
     return this.index + 1 >= this.queue.length;
   }
 
-  start(mode: VocabMode, words: Word[], range: VocabRange, review: boolean) {
+  start(
+    mode: VocabMode,
+    words: Word[],
+    range: VocabRange,
+    review: boolean,
+    pool: number[] | null = null,
+  ) {
     if (words.length === 0) return;
     const queue = shuffle(words, Math.random);
     this.session = {
@@ -44,6 +52,7 @@ class VocabStudyState {
       range,
       review,
     };
+    this.pool = pool;
     this.queue = queue;
     this.index = 0;
     this.wrong = [];
@@ -62,7 +71,7 @@ class VocabStudyState {
         ? makeChoices(
             w,
             dir,
-            vocabWords.inRange(this.session.range.from, this.session.range.to),
+            vocabWords.inPool(this.session.range, this.pool),
             vocabWords.list,
             Math.random,
           )
@@ -142,6 +151,7 @@ class VocabStudyState {
     vocabResult.set({
       mode: s.mode,
       range: s.range,
+      pool: this.pool,
       review: s.review,
       numbers: this.queue.map((w) => w.n),
       wrong: [...this.wrong],

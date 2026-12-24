@@ -138,6 +138,17 @@
     if (isHomeRoute(router.current)) untrack(applyWaitingUpdates);
   });
 
+  // ブラウザの「戻る」などで解いている画面から離れたら、中断と同じにする。
+  // ホームに「再開 / 破棄」の案内を出すため（仕様書 4.4）
+  $effect(() => {
+    const r = router.current;
+    untrack(() => {
+      if (!["answer", "grading"].includes(r)) void kanjiQuiz.suspend();
+      if (!["en/write", "en/sheet", "en/grade"].includes(r))
+        void vocabQuiz.suspend();
+    });
+  });
+
   // 「途中の回があります」の確認は、出した画面の上だけで聞く。別の画面へ移ったら閉じる
   $effect(() => {
     void router.current;

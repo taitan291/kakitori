@@ -122,6 +122,11 @@
                 onclick: () => kanjiQuiz.goTo(index + 1),
               }}
       />
+      {#if kanjiQuiz.saveError}
+        <p class="mt-2 text-sm text-red-700" role="alert">
+          保存できませんでした: {kanjiQuiz.saveError}
+        </p>
+      {/if}
     {/snippet}
   </AnswerLayout>
 {/if}

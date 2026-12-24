@@ -8,6 +8,9 @@
     "Noto Sans JP Variable", ui-serif, serif;
 }
 
+/* スマホの横向き（高さがない画面） */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
 html,
 body {
   height: 100%;

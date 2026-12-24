@@ -164,6 +164,8 @@
       return;
     }
     const picked = pickWords(list, countFor(mode, vocabSettings.value.count));
+    // テストの回は飛び飛びに選べるので、選んだ単語も渡す（結果画面の「続ける」で使う）
+    const pool = picks ? words.map((w) => w.n) : null;
     if (isTestMode(mode)) {
       const paper = buildPaper(
         mode,
@@ -176,10 +178,11 @@
         paper,
         r,
         target === "review",
+        pool,
         picks ? picksLabel(vocabWords.tests, picks) : undefined,
       );
     } else {
-      vocabStudy.start(mode, picked, r, target === "review");
+      vocabStudy.start(mode, picked, r, target === "review", pool);
       router.go("en/study");
     }
   }

@@ -1,3 +1,4 @@
+import { isIntList } from "../../domain/guards";
 import {
   isTestKind,
   isTestMode,
@@ -15,6 +16,8 @@ import { sanitizeDraft, type Draft } from "../draft";
  */
 export interface VocabDraft extends Draft {
   range: VocabRange;
+  /** 選んだ単語の番号。null は range のすべて */
+  pool: number[] | null;
   /** 各問題の答え方（手書き / キーボード。仕様書 13.4） */
   methods: InputMethod[];
   /** キーボードで打った答え（手書きの問題は空） */
@@ -44,6 +47,8 @@ export function sanitizeVocabDraft(value: unknown): VocabDraft | null {
     Number.isInteger(from) && Number.isInteger(to) && from >= 1 && from <= to
       ? { from, to }
       : { from: 1, to: 1 };
+  const p = (value as { pool?: unknown }).pool;
+  const pool = isIntList(p) && p.length > 0 ? p : null;
   const v = value as {
     methods?: unknown;
     typed?: unknown;
@@ -83,6 +88,7 @@ export function sanitizeVocabDraft(value: unknown): VocabDraft | null {
   return {
     ...d,
     range,
+    pool,
     methods,
     typed,
     paperMode,

@@ -115,21 +115,34 @@
     onconfirmed={() => router.go("en/result")}
     class="mx-auto max-w-5xl"
   >
-    <CorrectAnswer {word} {kind} choices={choiceWords} />
-    <div
-      class="flex min-h-0 flex-1 flex-col items-center justify-center"
-      bind:clientWidth={box.w}
-      bind:clientHeight={box.h}
-    >
-      <OwnAnswer {index} width={inkWidth} />
+    <!-- スマホの横向きは高さがないので、正しい答えと自分の答えを横に並べる -->
+    <div class="flex min-h-0 flex-1 flex-col gap-3 short:flex-row">
+      <div class="short:min-w-0 short:flex-1 short:overflow-y-auto">
+        <CorrectAnswer {word} {kind} choices={choiceWords} />
+      </div>
+      <div
+        class="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center"
+        bind:clientWidth={box.w}
+        bind:clientHeight={box.h}
+      >
+        <OwnAnswer {index} width={inkWidth} />
+      </div>
     </div>
   </GradingFrame>
 {:else if quiz && word}
   <div
     use:fitAboveKeyboard
-    class="group mx-auto flex h-dvh max-w-5xl flex-col gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] data-keyboard:gap-2 data-keyboard:pb-2"
+    class="group mx-auto flex h-dvh max-w-5xl flex-col gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] data-keyboard:gap-2 data-keyboard:pb-2 {method ===
+    'ink'
+      ? 'short:grid short:max-w-none short:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] short:grid-rows-[auto_1fr_auto]'
+      : ''}"
   >
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <!-- 手書きでスマホが横向きのとき（short）は、左に問題文と手書きの欄、右に道具とボタンを置く（仕様書 3.4） -->
+    <div
+      class="flex flex-wrap items-center gap-x-4 gap-y-2 {method === 'ink'
+        ? 'short:col-start-2 short:row-span-2 short:row-start-1 short:self-start'
+        : ''}"
+    >
       <div class="min-w-64 flex-1 group-data-keyboard:min-w-32">
         <QuizTop
           onquit={() => dialogs?.askQuit()}
@@ -163,7 +176,7 @@
     <!-- 画面のキーボードが出て狭いときは、指示文などを隠し、それでも入らなければ中でスクロールする -->
     <div
       bind:this={promptBox}
-      class="group-data-keyboard:min-h-0 group-data-keyboard:overflow-x-hidden group-data-keyboard:overflow-y-auto"
+      class="group-data-keyboard:min-h-0 group-data-keyboard:overflow-x-hidden group-data-keyboard:overflow-y-auto short:col-start-1 short:row-start-1"
     >
       <TestPrompt {word} {kind} choices={choiceWords} {method} />
     </div>
@@ -198,7 +211,9 @@
         </p>
       </div>
     {:else}
-      <div class="min-h-0 flex-1">
+      <div
+        class="min-h-0 flex-1 short:col-start-1 short:row-span-2 short:row-start-2"
+      >
         {#key index}
           <HandwritingCanvas
             ops={ink.ops}
@@ -215,7 +230,7 @@
       </div>
     {/if}
 
-    <div use:keepInputFocus>
+    <div use:keepInputFocus class="short:col-start-2 short:row-start-3">
       <QuizNav
         onprev={() => vocabQuiz.goTo(index - 1)}
         prevDisabled={index === 0}
