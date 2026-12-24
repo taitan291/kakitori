@@ -13,7 +13,7 @@
   import { shuffle } from "../../domain/random";
   import { tally } from "../../domain/tally";
   import { MODE_INFO } from "../../domain/vocab/modes";
-  import { buildPaper } from "../../domain/vocab/paper";
+  import { buildPaper, EXAM_SIZE } from "../../domain/vocab/paper";
   import { blankInfo, type Word } from "../../domain/vocab/words";
   import { cocetTestWords, testLabel } from "../../domain/tests";
   import {
@@ -149,6 +149,7 @@
   {scope}
   onscope={(k) => (statsScope.vocab = k)}
   startVerb="小テスト"
+  startMax={EXAM_SIZE}
   {progress}
   {answered}
   {nights}

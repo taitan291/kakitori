@@ -51,7 +51,11 @@
   }
 </script>
 
-<Dialog open={confirmBlank} title="書いていない問題があります">
+<Dialog
+  open={confirmBlank}
+  title="書いていない問題があります"
+  onclose={() => (confirmBlank = false)}
+>
   {formatBlanks(blankList, total)}このまま採点に進みますか？
   {#snippet actions()}
     <button
@@ -67,7 +71,11 @@
   {/snippet}
 </Dialog>
 
-<Dialog open={confirmQuit} title="中断しますか？">
+<Dialog
+  open={confirmQuit}
+  title="中断しますか？"
+  onclose={() => (confirmQuit = false)}
+>
   書いた内容は保存してあり、続きから再開できます。破棄すると統計に残りません。
   {#snippet actions()}
     <button class={btn.secondary} onclick={() => (confirmQuit = false)}

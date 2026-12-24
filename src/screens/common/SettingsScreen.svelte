@@ -9,6 +9,7 @@
   import { exportBackup } from "../../state/export";
   import { history } from "../../state/kanji/history.svelte";
   import { vocabHistory } from "../../state/vocab/history.svelte";
+  import { routeHash, router } from "../../state/router.svelte";
   import { settings } from "../../state/settings.svelte";
   import ClearDialog from "./ClearDialog.svelte";
   import ImportDialog from "./ImportDialog.svelte";
@@ -59,7 +60,10 @@
 </script>
 
 <div class="mx-auto max-w-2xl space-y-6 p-4 pb-16">
-  <ScreenHeader title="設定・データ管理" back="#/" />
+  <ScreenHeader
+    title="設定・データ管理"
+    back={routeHash(router.settingsFrom)}
+  />
 
   {#if message}<p
       class="rounded-xl bg-emerald-50 p-3 text-emerald-800"

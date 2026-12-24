@@ -138,6 +138,12 @@
     if (isHomeRoute(router.current)) untrack(applyWaitingUpdates);
   });
 
+  // 画面を移ったら上から見せる（前の画面で下へ動かした分が残り、一覧などが途中から開くため）
+  $effect(() => {
+    void router.current;
+    scrollTo(0, 0);
+  });
+
   // ブラウザの「戻る」などで解いている画面から離れたら、中断と同じにする。
   // ホームに「再開 / 破棄」の案内を出すため（仕様書 4.4）
   $effect(() => {
@@ -223,6 +229,7 @@
 <Dialog
   open={launcher.waiting !== null}
   title="途中の{launcher.waiting?.noun ?? '回'}があります"
+  onclose={() => launcher.cancel()}
 >
   新しく始めると、途中の{launcher.waiting?.noun ??
     "回"}は破棄されます。統計にも残りません。

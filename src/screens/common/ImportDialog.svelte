@@ -124,7 +124,7 @@
   }
 </script>
 
-<Dialog {open} title="JSONを読み込む（統合）">
+<Dialog {open} title="JSONを読み込む（統合）" onclose={reset}>
   <p class="mb-3 text-sm">
     今の記録に足します。同じ記録は2回入りません。漢字と英単語のファイルはまとめて選べます。
   </p>

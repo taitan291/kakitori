@@ -1,4 +1,7 @@
 <script lang="ts">
+  import CountPicker from "../../components/CountPicker.svelte";
+  import Dialog from "../../components/Dialog.svelte";
+  import { btn } from "../../components/buttons";
   import StatsView from "../../components/stats/StatsView.svelte";
   import { DEFAULT_CONFIG } from "../../domain/config";
   import {
@@ -16,13 +19,16 @@
     tallyMap,
     triedIds,
   } from "../../domain/progress";
+  import { pickRandom, pickReview, resolveCount } from "../../domain/picker";
   import { shuffle } from "../../domain/random";
   import { testLabel } from "../../domain/tests";
+  import type { Mode } from "../../domain/types";
   import { history } from "../../state/kanji/history.svelte";
   import { practicePlan } from "../../state/kanji/practice-plan.svelte";
   import { questions } from "../../state/kanji/questions.svelte";
   import { launcher } from "../../state/launcher.svelte";
   import { router } from "../../state/router.svelte";
+  import { settings } from "../../state/settings.svelte";
   import { ALL_TESTS, statsScope } from "../../state/stats-scope.svelte";
 
   /**
@@ -75,9 +81,32 @@
     ),
   );
 
+  /** これより多いときは、始める前に問題数を聞く */
+  const ASK_OVER = 10;
+  /** 問題数を選んでいる出題（null なら窓を出さない） */
+  let asking = $state.raw<{ ids: string[]; mode: Mode } | null>(null);
+  let wanted = $state(settings.value.lastCount);
+  const count = $derived(resolveCount(wanted, asking?.ids.length ?? 0));
+
   /** 選んだ漢字だけで出題（仕様書 5.3） */
-  async function start(ids: string[], mode: "normal" | "review" = "normal") {
-    await launcher.launch(shuffle(ids, Math.random), mode);
+  async function start(ids: string[], mode: Mode = "normal") {
+    if (ids.length > ASK_OVER) asking = { ids, mode };
+    else await launcher.launch(shuffle(ids, Math.random), mode);
+  }
+
+  async function startAsked() {
+    if (!asking) return;
+    const { ids, mode } = asking;
+    const picked =
+      mode === "review"
+        ? pickReview(
+            ids.flatMap((id) => history.review.get(id) ?? []),
+            count,
+            Math.random,
+          )
+        : pickRandom(ids, count, Math.random);
+    asking = null;
+    await launcher.launch(picked, mode);
   }
 
   /** 練習してから、その漢字で出題する */
@@ -123,3 +152,20 @@
     </span>
   {/snippet}
 </StatsView>
+
+<Dialog
+  open={asking !== null}
+  title="何問出しますか？"
+  onclose={() => (asking = null)}
+>
+  <CountPicker
+    value={wanted}
+    max={asking?.ids.length ?? 0}
+    onchange={(n) => (wanted = n)}
+  />
+  {#snippet actions()}
+    <button class={btn.secondary} onclick={() => (asking = null)}>やめる</button
+    >
+    <button class={btn.primary} onclick={startAsked}>{count} 問で始める</button>
+  {/snippet}
+</Dialog>

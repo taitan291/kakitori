@@ -12,7 +12,7 @@
   import Meaning from "./Meaning.svelte";
   import Sentence from "./Sentence.svelte";
   import { shuffle } from "../../domain/random";
-  import { buildPaper } from "../../domain/vocab/paper";
+  import { buildPaper, EXAM_SIZE } from "../../domain/vocab/paper";
   import { blankInfo } from "../../domain/vocab/words";
   import { launcher } from "../../state/launcher.svelte";
   import { makeSheet } from "./sheet-make";
@@ -20,16 +20,14 @@
   /**
    * 英単語の一覧（岩英語の単語一覧）。ホームで選んだ範囲の単語を番号順に並べる。
    * テストを選ぶと、小テストの回ごと（日付つき）に分けて並べる（仕様書 9.6）。
-   * ホームで定期テストをいくつか選んでいるときは、テストと小テストの回ごとに分けて並べる。
+   * ホームでテストから選んでいるときも、選んだ小テストの回ごとに分けて並べる。
    * 文字で探すときは全部の単語から探す。英単語か意味を隠して、覚えたかの確認にも使える。
    * 英単語の横に発音記号（アメリカ英語）と読み上げのボタン、開いた例文にも読み上げのボタンを出す。
    * 英単語を隠しているときは発音記号も隠すが、読み上げのボタンは残す（聞いて思い出す練習）。
    */
   const selection = untrack(() => vocabWords.selected());
   /** 表示するもの: "" はホームの範囲、テストIDならそのテストの回ごと */
-  let view = $state(
-    untrack(() => (selection.tests.length === 1 ? selection.tests[0]!.id : "")),
-  );
+  let view = $state("");
   /** ホームで定期テストを選んでいるときの、選んだ小テスト */
   const picks = untrack(() => vocabSettings.value.picks);
   const viewTest = $derived(vocabWords.findTest(view));
@@ -66,7 +64,7 @@
         sub: formatWordList(q.words),
         words: vocabWords.inTest(viewTest, [q.name]),
       }));
-    // ホームでいくつかのテストを選んでいるときは、テストと小テストの回ごとに分ける
+    // ホームでテストから選んでいるときは、選んだ小テストの回ごとに分ける
     if (picks && selection.tests.length > 0)
       return selection.tests.flatMap((t) =>
         t.quizzes
@@ -75,7 +73,10 @@
             return !on || on.includes(q.name);
           })
           .map((q) => ({
-            title: `${testLabel(t)} ${quizLabel(q)}`,
+            title:
+              selection.tests.length > 1
+                ? `${testLabel(t)} ${quizLabel(q)}`
+                : quizLabel(q),
             sub: formatWordList(q.words),
             words: vocabWords.inTest(t, [q.name]),
           })),
@@ -142,8 +143,9 @@
         <button
           class="{btn.small} ml-auto"
           disabled={!examWords.length}
-          title="例文に語がある単語から10問"
-          onclick={startShown}>{count} 語で小テスト</button
+          title="並んでいる単語のうち、例文に語があるものから出します"
+          onclick={startShown}
+          >小テスト（{Math.min(EXAM_SIZE, examWords.length)}問）</button
         >
       {/snippet}
     </ScreenHeader>
