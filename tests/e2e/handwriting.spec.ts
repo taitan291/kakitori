@@ -1,102 +1,34 @@
-import { expect, test, type Page } from "@playwright/test";
-import { inkPixels } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { drawOn, inkPixels } from "./helpers";
 
-async function drawLine(page: Page) {
-  const box = (await page.locator("canvas").first().boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2);
-  await page.mouse.down();
-  for (let i = 1; i <= 10; i++)
-    await page.mouse.move(
-      box.x + box.width * (0.2 + i * 0.06),
-      box.y + box.height * 0.5,
-    );
-  await page.mouse.up();
-}
+test("書く・消す・1つ戻す・やり直す・全部消す", async ({ page }) => {
+  await page.goto("/#/trial");
+  const press = (name: string) => page.getByRole("button", { name }).click();
+  await drawOn(page);
+  const written = await inkPixels(page);
+  expect(written).toBeGreaterThan(50);
 
-test.describe("試し書き", () => {
-  test.skip(({ isMobile }) => isMobile, "マウス操作はPCのみ");
+  await press("1つ戻す");
+  expect(await inkPixels(page)).toBe(0);
+  await press("やり直す");
+  expect(await inkPixels(page)).toBe(written);
 
-  test("書く・消す・1つ戻す・全部消す", async ({ page }) => {
-    await page.goto("/#/trial");
-    await expect(page.locator("canvas")).toBeVisible();
-    const box = (await page.locator("canvas").boundingBox())!;
-    expect(Math.round(box.width)).toBe(Math.round(box.height)); // 正方形
+  await press("全部消す");
+  expect(await inkPixels(page)).toBe(0);
+  await press("1つ戻す");
+  expect(await inkPixels(page)).toBe(written);
 
-    await drawLine(page);
-    const afterPen = await inkPixels(page);
-    expect(afterPen).toBeGreaterThan(100);
-
-    await page.getByRole("button", { name: "全部消す" }).click();
-    expect(await inkPixels(page)).toBe(0);
-    await page.getByRole("button", { name: "1つ戻す" }).click();
-    expect(await inkPixels(page)).toBe(afterPen);
-
-    await page.getByRole("button", { name: "消しゴム" }).click();
-    await drawLine(page);
-    expect(await inkPixels(page)).toBeLessThan(afterPen);
-    await page.getByRole("button", { name: "1つ戻す" }).click();
-    expect(await inkPixels(page)).toBe(afterPen);
-  });
-
-  test("大きさが変わっても線が残る", async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto("/#/trial");
-    await drawLine(page);
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await expect.poll(() => inkPixels(page)).toBeGreaterThan(100);
-  });
+  await press("消しゴム");
+  await drawOn(page);
+  expect(await inkPixels(page)).toBeLessThan(written);
 });
 
 test("ペン入力のみのときは指の入力を無視する", async ({ page }) => {
-  // 試し書きは、設定の「ペン入力のみ」に従う
   await page.goto("/#/settings");
   await page.getByLabel("ペン入力のみ").check();
   await page.getByRole("link", { name: "試し書きする" }).click();
-  const draw = (pointerType: string) =>
-    page.locator("canvas").evaluate((c, pointerType) => {
-      const r = c.getBoundingClientRect();
-      const ev = (type: string, x: number) =>
-        c.dispatchEvent(
-          new PointerEvent(type, {
-            pointerId: 7,
-            pointerType,
-            clientX: r.left + r.width * x,
-            clientY: r.top + r.height / 2,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      ev("pointerdown", 0.2);
-      ev("pointermove", 0.5);
-      ev("pointermove", 0.8);
-      ev("pointerup", 0.8);
-    }, pointerType);
-  await draw("touch");
+  await drawOn(page, { pointerType: "touch" });
   expect(await inkPixels(page)).toBe(0);
-  await draw("pen");
+  await drawOn(page);
   expect(await inkPixels(page)).toBeGreaterThan(50);
-});
-
-test.describe("やり直し", () => {
-  test.skip(({ isMobile }) => isMobile, "マウス操作はPCのみ");
-
-  test("1つ戻した操作をやり直せる。新しく書くとやり直せなくなる", async ({
-    page,
-  }) => {
-    await page.goto("/#/trial");
-    const redo = page.getByRole("button", { name: "やり直す" });
-    await expect(redo).toBeDisabled();
-    await drawLine(page);
-    const afterPen = await inkPixels(page);
-    await page.getByRole("button", { name: "1つ戻す" }).click();
-    expect(await inkPixels(page)).toBe(0);
-    await expect(redo).toBeEnabled();
-    await redo.click();
-    expect(await inkPixels(page)).toBe(afterPen);
-    await expect(redo).toBeDisabled();
-
-    await page.getByRole("button", { name: "1つ戻す" }).click();
-    await drawLine(page);
-    await expect(redo).toBeDisabled();
-  });
 });

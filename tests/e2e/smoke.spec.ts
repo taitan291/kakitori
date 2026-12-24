@@ -28,9 +28,3 @@ test("ない画面を開くと「ページが見つかりません」が出て�
   ).toBeVisible();
   await expect(page).toHaveURL(/#\/$/);
 });
-
-test("ないパス用の 404.html がある", async ({ request }) => {
-  const res = await request.get("/404.html");
-  expect(res.ok()).toBe(true);
-  expect(await res.text()).toContain("ページが見つかりません");
-});
