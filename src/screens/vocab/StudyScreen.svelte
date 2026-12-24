@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
   import { btn } from "../../components/buttons";
+  import { dialogOpen } from "../../components/keys";
   import QuizNav from "../../components/QuizNav.svelte";
   import QuizTop from "../../components/QuizTop.svelte";
   import { MODE_INFO } from "../../domain/vocab/modes";
@@ -44,12 +45,7 @@
     const at = st.index;
     clearTimeout(autoNext);
     autoNext = setTimeout(() => {
-      if (
-        st.answered &&
-        st.index === at &&
-        !document.querySelector('[role="dialog"]')
-      )
-        next();
+      if (st.answered && st.index === at && !dialogOpen()) next();
     }, AUTO_NEXT_MS);
   }
 
@@ -65,7 +61,7 @@
 
   function onKey(e: KeyboardEvent) {
     if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (document.querySelector('[role="dialog"]')) return;
+    if (dialogOpen()) return;
     const onBtn = (e.target as HTMLElement | null)?.tagName === "BUTTON";
     const k = e.key;
     if (mode === "flash") {

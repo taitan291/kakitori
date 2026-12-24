@@ -61,11 +61,13 @@ class Router {
     parseRoute(typeof location === "undefined" ? "" : location.hash),
   );
 
+  /** 設定を開いたホーム（設定の「戻る」の行き先） */
+  settingsFrom: Route = "top";
+
   constructor() {
     if (typeof window !== "undefined") {
-      window.addEventListener(
-        "hashchange",
-        () => (this.current = parseRoute(location.hash)),
+      window.addEventListener("hashchange", () =>
+        this.move(parseRoute(location.hash)),
       );
     }
   }
@@ -74,6 +76,12 @@ class Router {
     const hash = routeHash(route);
     if (replace) history.replaceState(null, "", hash);
     else location.hash = hash;
+    this.move(route);
+  }
+
+  private move(route: Route) {
+    if (route === "settings" && isHomeRoute(this.current))
+      this.settingsFrom = this.current;
     this.current = route;
   }
 }

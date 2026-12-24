@@ -40,6 +40,8 @@
     groupNoun: string;
     /** 出題のボタンの言葉（出題・小テスト） */
     startVerb: string;
+    /** 1回に出す問題数の上限（英単語の小テストは10問）。なければ全部出す */
+    startMax?: number;
     progress: ProgressIds;
     answered: Tally;
     nights: readonly Night[];
@@ -68,6 +70,7 @@
     noun,
     groupNoun,
     startVerb,
+    startMax = Infinity,
     progress,
     answered,
     nights,
@@ -115,13 +118,18 @@
               <button
                 class={btn.primary}
                 onclick={() => onstart(progress.ids.fresh)}
-                >まだの{progress.fresh}{unit}で{startVerb}</button
+                >まだの{progress.fresh}{unit}{progress.fresh > startMax
+                  ? `から${startMax}問`
+                  : `で${startVerb}`}</button
               >
             {/if}
             {#if progress.review}
               <button
                 class={progress.fresh ? btn.secondary : btn.primary}
-                onclick={onreview}>復習中の{progress.review}{unit}を復習</button
+                onclick={onreview}
+                >復習中の{progress.review}{unit}{progress.review > startMax
+                  ? `から${startMax}問`
+                  : "を復習"}</button
               >
             {/if}
           {/snippet}
@@ -141,6 +149,7 @@
           {noun}
           limit={5}
           {startVerb}
+          {startMax}
           {onstart}
           {onpractice}
           onmore={() => (tab = "weak")}
@@ -149,7 +158,15 @@
     </div>
     {#if extra}{@render extra()}{/if}
   {:else if tab === "weak"}
-    <WeakPanel items={weak} {label} {noun} {startVerb} {onstart} {onpractice} />
+    <WeakPanel
+      items={weak}
+      {label}
+      {noun}
+      {startVerb}
+      {startMax}
+      {onstart}
+      {onpractice}
+    />
   {:else}
     <ItemBrowser
       {items}

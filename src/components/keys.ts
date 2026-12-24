@@ -14,8 +14,11 @@ export function shouldIgnoreKey(
     (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName) || t.isContentEditable)
   )
     return true;
-  return document.querySelector('[role="dialog"]') !== null;
+  return dialogOpen();
 }
+
+/** 確認の窓（Dialog.svelte）が開いているか */
+export const dialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 /** 手書きの「1つ戻す」（Ctrl/⌘+Z）と「やり直す」（Ctrl/⌘+Shift+Z、Ctrl+Y）のキーか */
 export function inkShortcut(e: KeyboardEvent): "undo" | "redo" | null {
