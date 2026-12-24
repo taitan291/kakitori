@@ -316,7 +316,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 ### 4.3 境界の守り方
 
 - ESLint の `no-restricted-imports`（`eslint.config.js`）で、`domain/` から `storage/`・`state/`・`screens/`・`svelte` を読み込めないようにする。`storage/` から `screens/` も同様。
-- `domain/` と `handwriting/` の計算は単体テストで確かめる（画面は E2E で確認）。
+- `domain/` と `handwriting/` の計算は単体テストで確かめる（画面は E2E で確認）。壊れると困ること（記録・採点・復習・ログイン・出題の流れ）に絞り、文言や見た目、ほかのテストで通る所には書かない。
 
 ---
 
@@ -343,7 +343,7 @@ DOM、IndexedDB、localStorage、`Date.now()`、`Math.random()` を直接使い�
 
 ### 5.3 計算の速さの目安
 
-統計・復習は生データから毎回計算する（1.2）。解答記録1万件で、復習と統計を合わせて 0.2 秒以内を目安にし、`tests/unit/perf.test.ts` で確かめている。超えるようになったら、確定ごとに差分で更新する形を考える。
+統計・復習は生データから毎回計算する（1.2）。解答記録1万件で、復習と統計を合わせて 0.2 秒以内を目安にする。遅いと感じたら、確定ごとに差分で更新する形を考える。
 
 ### 5.4 tech-debt.md の書き方
 

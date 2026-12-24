@@ -4,12 +4,6 @@ export function makeQuestionId(round: number, number: number): QuestionId {
   return `${round}-${number}`;
 }
 
-export function parseQuestionId(id: QuestionId): QuestionRef | null {
-  const m = /^(\d+)-(\d+)$/.exec(id);
-  if (!m) return null;
-  return { round: Number(m[1]), number: Number(m[2]) };
-}
-
 /** 回の番号、問題番号の順に並べる比較関数 */
 export function compareRefs(a: QuestionRef, b: QuestionRef): number {
   return a.round - b.round || a.number - b.number;
